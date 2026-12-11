@@ -318,19 +318,14 @@
     const SD = window.CALFA_STUDIO || {};
     const MODES = [
       ['beyaz-fon','Beyaz fon','Ana görsel','Saf beyaz fon, yumuşak gölge, ürün kadrajın ortasında. Trendyol ve Hepsiburada ana görsel kurallarına uygun.'],
-      ['aci-seti','Açı seti','Galeri','Ön, çapraz, yan ve arka açılar aynı ışıkta. Müşteri ürünü elinde çeviriyormuş gibi görür.'],
       ['studyo-isigi','Stüdyo ışığı','Galeri','Renkli fon, yön verilmiş ışık ve belirgin gölge. Galeride ürünü öne çıkarır.'],
       ['yasam-alani','Yaşam alanı','Galeri','Ürün, kullanılacağı ortamda: konsol, masa ya da raf. Ölçeği ve havayı birlikte anlatır.'],
-      ['duz-serim','Düz serim','Galeri','Üstten çekim, düz yüzeyde düzenli yerleşim. Dergi, kitap, aksesuar gibi düz ürünler için.'],
-      ['doku-yakin','Doku yakın plan','Galeri','Malzemenin dokusu, dikiş ya da oyma detayı yakından. Kaliteyi gösterir.'],
       ['olcu','Ölçü görseli','Galeri','Satıcının girdiği ölçüler ürünün üstüne çizilir. Calfa ölçü uydurmaz.'],
-      ['renk-varyanti','Renk varyantı','Galeri','Satılan renkler yan yana. Sadece gerçekten satılan renkler gösterilir.'],
       ['ozellik-karti','Özellik kartı','Galeri','Ürün solda, öne çıkan özellikler çizgilerle sağda. Kısa ve okunur.'],
       ['hediye-paketi','Hediye paketi','Kampanya','Kutu, kurdele ve kart ile hediye sunumu. Yılbaşı ve özel günler için.'],
       ['mevsim','Mevsim sahnesi','Kampanya','Kış, bahar ya da yaz havası. Sezon kampanyalarında galeriye eklenir.'],
       ['kampanya','Kampanya','Reklam','Kemer, kaide ve marka renkleri ile kampanya görseli. Yazı alanı boş bırakılır.'],
       ['story','Story ve post','Sosyal medya','9:16 story ve kare post. Üst ve alt güvenli alanlar boş kalır.'],
-      ['hayalet-manken','Hayalet manken','Giyim','Giysi görünmez bir mankene giydirilmiş gibi, içi dolu ve düzgün durur.'],
     ];
     const WHY = {
       'duz-serim':'Düz ürünlerde açılır. Bu ürün ayakta duran bir obje.',

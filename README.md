@@ -72,7 +72,15 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - **Fiyatı geri al:** Fiyat alarmı ve Toplu düzenlemede son gönderim 30 dakika içinde eski fiyatlara döndürülebilir.
 - **E-ihracat:** `/api/fx` (worker) TCMB `today.xml` kurlarını 1 saat önbellekle verir; panelde yurt dışı fiyat hesabı ve beden dönüşüm tablosu.
 - **Stüdyo AI sahne:** `/api/scene` (worker) Supabase oturumunu doğrular, `use_quota` ile kişi başı günde 10, toplam günde 120 sınırını uygular, Workers AI `flux-1-schnell` (4 adım) ile boş sahne üretir. Ürün, tarayıcıda kesilip sahneye gölgesiyle yerleştirilir. Workers AI ücretsiz kotası (günde 10.000 nöron) içinde kalır.
-- Hâlâ yok (ücretsiz yolu olmadığı için): kendiliğinden giden WhatsApp mesajı, e-fatura kesme, e-posta raporu (alan adı gerekir), rakip mağaza adı ve sitelerin otomatik taranması.
+- Hâlâ yok (ücretsiz yolu olmadığı için): kendiliğinden giden WhatsApp mesajı, e-fatura kesme, rakip mağaza adı ve sitelerin otomatik taranması.
+
+### Faz 5: ürün sayfalarındaki vaatler panelde
+
+- `20261212060000_promises.sql`: `reminders` (kampanya, şikâyet, sezon hatırlatması), `manual_sales` (Trendyol dışı satış), `store_members` için `destek` rolü ve `can_answer`, yöneticilerin olay kaydını okuması, `stores.weekly_mail_at`; kurallara `stock_days` ve `ad_budget`.
+- `automation`: zamanı gelen hatırlatmaları bildirir, stok bitiş ve reklam bütçe kurallarını işler, pazartesi 08:00'de haftalık rapor e-postası (`RESEND_API_KEY` sırrı tanımlıysa; `automation/extra.ts` testli).
+- `answer-question`: sadece sahip, yönetici ve müşteri hizmetleri rolü cevap gönderebilir.
+- Panel: elle satış, toplu düzenlemede kategori/marka filtresi ve CSV içe aktarma, teslimi geciken paketler ve mesaj taslakları, puan için haftalık karşılaştırma, raporda cevap süresi ve en az satanlar, Kelime → İlan → E-ihracat aktarımı, Stüdyo hazır modları ve story/post ölçüleri, videoda toplam süre seçeneği, Ekip'te "kim ne yaptı".
+- Yapılamayanlar ürün sayfalarında düzeltildi: siteleri tarayan pazar araştırması ve rakip mağaza takibi, kampanya davet listesi (API yok), e-fatura kesme ve muhasebe API aktarımı, toplu başlık/açıklama, açı seti, hayalet manken, Hepsiburada (yakında).
 
 ### Pazaryeri bilgisi
 - `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).

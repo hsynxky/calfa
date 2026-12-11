@@ -3,6 +3,15 @@
 import { admin, json } from "../_shared/db.ts";
 import { newVapid, sendPush, type Vapid } from "./webpush.ts";
 import { planReprice, quiet, type RV } from "./reprice.ts";
+import { stockDays, weekly, weeklyHtml, type WV } from "./extra.ts";
+
+const RESEND = Deno.env.get("RESEND_API_KEY");
+const FROM = Deno.env.get("REPORT_FROM") ?? "Calfa <calfa@lyeli.com>";
+const SITE = Deno.env.get("SITE_URL") ?? "https://calfa.kyhsynn.workers.dev";
+async function mail(to: string[], subject: string, html: string) {
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: FROM, to, subject, html }) });
+  await r.body?.cancel(); return r.status;
+}
 
 const BASE = Deno.env.get("TRENDYOL_ENV") === "stage" ? "https://stageapigw.trendyol.com" : "https://apigw.trendyol.com";
 type C = { sellerId: string; key: string; secret: string };
@@ -44,7 +53,7 @@ Deno.serve(async (req) => {
   }
   if (got && body.test_push) return json({ status: await sendPush(body.test_push, { title: "Calfa", body: "Deneme" }, vapid) });
 
-  const { data: stores } = await db.from("stores").select("id, name, owner_id, seller_id, connected_at, notify, push_at, weekly_push_at").not("connected_at", "is", null);
+  const { data: stores } = await db.from("stores").select("id, name, owner_id, seller_id, connected_at, notify, push_at, weekly_push_at, weekly_mail_at").not("connected_at", "is", null);
   const report: Record<string, unknown>[] = [];
   for (const s of stores ?? []) {
     const r: Record<string, unknown> = { store: s.id };
@@ -96,6 +105,32 @@ Deno.serve(async (req) => {
         }
       }
 
+      // 2b) Stok bitmeden uyarı: son 7 günün satış hızına göre kalan gün
+      const { data: sd } = await db.from("rules").select("id, params").eq("store_id", s.id).eq("kind", "stock_days").eq("on", true).maybeSingle();
+      if (sd) {
+        const [{ data: sv }, { data: sl }] = await Promise.all([
+          db.from("variants").select("barcode, title, stock, on_sale").eq("store_id", s.id).limit(2000),
+          db.from("order_lines").select("barcode, qty, status").eq("store_id", s.id).gte("order_date", new Date(Date.now() - 7 * 86_400_000).toISOString()).limit(10000),
+        ]);
+        const sold7: Record<string, number> = {};
+        for (const l of sl ?? []) if (!CANCEL.includes(l.status ?? "")) sold7[l.barcode] = (sold7[l.barcode] ?? 0) + l.qty;
+        const days = Math.min(90, Math.max(1, +(sd.params?.days ?? 7)));
+        const list = stockDays(sv ?? [], sold7, days);
+        if (list.length) await db.from("alerts").upsert(list.map((x) => ({ store_id: s.id, rule_id: sd.id, kind: "stock_days", ref: x.barcode, title: `${x.left} günde bitecek: ${x.title}`, body: `Stok ${x.stock} adet, günde ortalama ${x.perDay.toFixed(1)} satış. Tedarik siparişini şimdi ver.` })), { onConflict: "store_id,kind,ref,day", ignoreDuplicates: true });
+        r.stock_days = list.length;
+      }
+
+      // 2c) Reklam günlük bütçe sınırı (rapor satırlarından)
+      const { data: ab } = await db.from("rules").select("id, params").eq("store_id", s.id).eq("kind", "ad_budget").eq("on", true).maybeSingle();
+      if (ab && +ab.params?.daily > 0) {
+        const { data: ar } = await db.from("ad_reports").select("spend, period_start, period_end").eq("store_id", s.id).gte("period_end", new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10));
+        if (ar?.length) {
+          const days = Math.max(1, Math.round((Math.max(...ar.map((x) => +new Date(x.period_end))) - Math.min(...ar.map((x) => +new Date(x.period_start)))) / 86_400_000) + 1);
+          const perDay = ar.reduce((t, x) => t + +x.spend, 0) / days;
+          if (perDay > +ab.params.daily) await db.from("alerts").upsert({ store_id: s.id, rule_id: ab.id, kind: "ad_budget", ref: "b", title: "Reklam bütçesi sınırı aşıldı", body: `Günlük ortalama ${tl0(perDay)}, sınırın ${tl0(+ab.params.daily)}. Trendyol reklam panelinde bütçeyi düşür.` }, { onConflict: "store_id,kind,ref,day", ignoreDuplicates: true });
+        }
+      }
+
       // 3) Anlık bildirim
       const n = { questions: true, alerts: true, weekly: true, push: true, ...((s.notify as Record<string, unknown>) ?? {}) } as Record<string, unknown> & { quiet?: boolean; qf?: number; qt?: number };
       const { data: mem } = await db.from("store_members").select("user_id").eq("store_id", s.id).not("accepted_at", "is", null);
@@ -108,6 +143,35 @@ Deno.serve(async (req) => {
         }
         return sent;
       };
+      // Zamanı gelen hatırlatmalar (kampanya bitişi, şikâyet süresi, sezon hazırlığı): uyarıya düşer, anlık bildirim gider.
+      const { data: due } = await db.from("reminders").select("id, title, note, url").eq("store_id", s.id).is("pushed_at", null).is("done_at", null).lte("due_at", new Date().toISOString()).limit(20);
+      if (due?.length && !quiet(n)) {
+        await db.from("alerts").upsert(due.map((x) => ({ store_id: s.id, kind: "reminder", ref: x.id, title: `Hatırlatma: ${x.title}`, body: x.note ?? "" })), { onConflict: "store_id,kind,ref,day", ignoreDuplicates: true });
+        if (subs?.length) r.reminded = await send({ title: `${s.name} · hatırlatma`, body: due.map((x) => x.title).slice(0, 3).join("\n"), url: due[0].url ?? "/panel.html#ozet", tag: "calfa-rem-" + s.id });
+        await db.from("reminders").update({ pushed_at: new Date().toISOString() }).in("id", due.map((x) => x.id));
+      }
+
+      // Pazartesi 08:00 (İstanbul) haftalık rapor e-postası (e-posta anahtarı tanımlıysa)
+      const istE = new Date(Date.now() + 3 * 3_600_000);
+      if (RESEND && n.email !== false && n.weekly_email && istE.getUTCDay() === 1 && istE.getUTCHours() >= 8 && (!s.weekly_mail_at || Date.now() - new Date(s.weekly_mail_at).getTime() > 3 * 86_400_000)) {
+        const wk = Date.now() - 7 * 86_400_000, wk2 = Date.now() - 14 * 86_400_000;
+        const [{ data: ol }, { data: op }, { data: wv }, { data: bbx }, { count: waiting }] = await Promise.all([
+          db.from("order_lines").select("barcode, product_name, qty, revenue, status, order_number").eq("store_id", s.id).gte("order_date", new Date(wk).toISOString()).limit(10000),
+          db.from("order_lines").select("barcode, product_name, qty, revenue, status, order_number").eq("store_id", s.id).gte("order_date", new Date(wk2).toISOString()).lt("order_date", new Date(wk).toISOString()).limit(10000),
+          db.from("variants").select("barcode, title, sale_price, min_price, cost, commission, vat_rate, cargo_cost, other_cost, stock, on_sale").eq("store_id", s.id).limit(2000),
+          db.from("buybox").select("barcode, buybox_order, buybox_price").eq("store_id", s.id),
+          db.from("questions").select("id", { count: "exact", head: true }).eq("store_id", s.id).in("status", PENDING),
+        ]);
+        const bm = new Map((bbx ?? []).map((b) => [b.barcode, b]));
+        const vars = (wv ?? []).map((v) => ({ ...v, sale_price: v.sale_price == null ? null : +v.sale_price, cost: v.cost == null ? null : +v.cost, commission: v.commission == null ? null : +v.commission, vat_rate: v.vat_rate == null ? null : +v.vat_rate, cargo_cost: v.cargo_cost == null ? null : +v.cargo_cost, other_cost: v.other_cost == null ? null : +v.other_cost, min_price: null, bb_order: bm.get(v.barcode)?.buybox_order ?? null, bb_price: bm.get(v.barcode)?.buybox_price == null ? null : +bm.get(v.barcode)!.buybox_price })) as WV[];
+        const w = weekly(ol ?? [], op ?? [], vars, waiting ?? 0);
+        const { data: own } = await db.auth.admin.getUserById(s.owner_id);
+        const extra = Array.isArray(n.email_to) ? (n.email_to as string[]).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)).slice(0, 5) : [];
+        const to = [...new Set([own?.user?.email, ...extra].filter(Boolean) as string[])];
+        if (to.length) r.mail = await mail(to, `${s.name} · haftalık özet: ${Math.round(w.rev).toLocaleString("tr-TR")} TL ciro`, weeklyHtml(s.name, w, waiting ?? 0, SITE));
+        await db.from("stores").update({ weekly_mail_at: new Date().toISOString() }).eq("id", s.id);
+      }
+
       if (subs?.length) {
         const from = s.push_at ?? new Date(Date.now() - 10 * 60_000).toISOString(), now = new Date().toISOString();
         const [{ data: nq }, { data: na }] = await Promise.all([

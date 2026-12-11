@@ -177,5 +177,5 @@
 .pn-range span{position:absolute;bottom:2px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#14532d;opacity:.55}
 .pn-range b,.pn-range em{position:absolute;bottom:14px;transform:translateX(-50%);font-size:11.5px;font-style:normal;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
 .pn-range b{background:#f6b81a;color:#3d2c00}.pn-range em{bottom:34px;background:#fde4d6;color:#7c2d12}
-body[data-role=izleyici] #b-sync{display:none}
+body[data-role=izleyici] #b-sync,body[data-role=destek] #b-sync{display:none}
 @media print{.sb,.topbar,.pn-tabs,.pn-tools,.pn-head .pn-row,#mu .pn-row{display:none!important}}

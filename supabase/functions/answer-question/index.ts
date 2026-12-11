@@ -21,17 +21,24 @@ Deno.serve(async (req) => {
   if (!body.draft_id) {
     const g0 = checkAnswer(body.text ?? "", { marketplace: "trendyol" });
     if (!g0.ok) return json({ error: "guard", problems: g0.problems }, 422);
-    const { data: q0 } = await user.from("questions").select("id").eq("id", body.question_id!).maybeSingle();
+    const { data: q0 } = await user.from("questions").select("id, store_id").eq("id", body.question_id!).maybeSingle();
     if (!q0) return json({ error: "not found" }, 404);
+    const { data: ok0 } = await user.rpc("can_answer", { s: q0.store_id });
+    if (!ok0) return json({ error: "forbidden" }, 403);
     const { data: nd, error: ne } = await db.from("drafts").insert({ question_id: q0.id, body: "", model: "satici" }).select("id").single();
     if (ne || !nd) return json({ error: "draft create failed" }, 500);
     body.draft_id = nd.id;
   }
 
   // RLS sayesinde kullanıcı yalnızca kendi mağazasının taslağını görebilir.
-  const { data: d } = await user.from("drafts").select("id, body, sent_at, question:questions(id, ext_id, status, store:stores(id, seller_id))").eq("id", body.draft_id).maybeSingle();
+  const { data: d } = await user.from("drafts").select("id, body, sent_at, question:questions(id, ext_id, status, store_id)").eq("id", body.draft_id).maybeSingle();
   if (!d) return json({ error: "not found" }, 404);
-  const q = d.question as unknown as { id: string; ext_id: string; status: string; store: { id: string; seller_id: string } };
+  const q0q = d.question as unknown as { id: string; ext_id: string; status: string; store_id: string };
+  // Sahip, yönetici ve müşteri hizmetleri rolü cevap gönderebilir; izleyici gönderemez.
+  const { data: okA } = await user.rpc("can_answer", { s: q0q.store_id });
+  if (!okA) return json({ error: "forbidden" }, 403);
+  const { data: st } = await db.from("stores").select("id, seller_id").eq("id", q0q.store_id).single();
+  const q = { ...q0q, store: st as { id: string; seller_id: string } };
   if (d.sent_at || q.status === "sent") return json({ error: "already sent" }, 409);
 
   const text = (body.text ?? d.body).trim();
