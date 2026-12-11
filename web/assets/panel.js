@@ -377,6 +377,27 @@ function vKar() {
     <div class="pn-row"><span class="pn-tag">Başabaş fiyat: ${r.breakeven ? tl(r.breakeven) : 'yok'}</span>${t != null ? `<span class="pn-tag ok">%${fmtIn(t)} marj için fiyat: ${tp ? tl(tp) : 'ulaşılamaz'}</span>` : ''}</div>`;
   };
   f.addEventListener('input', out); fillVariantSelect(f); out();
+  karList();
+}
+// Bütün ürünlerin şu anki fiyatla birim kârı; en düşük marj üstte.
+async function karList() {
+  view.insertAdjacentHTML('beforeend', '<section class="pn-card" id="kl"><h2>Ürünlerinin kârlılığı</h2><p class="pn-p">Yükleniyor…</p></section>');
+  if (!S.store.connected_at) { $('#kl').remove(); return; }
+  const vs = await loadVariants(), box = $('#kl'); if (!box) return;
+  const rows = vs.filter((v) => v.on_sale !== false).map((v) => ({ v, p: vProfit(v) }));
+  const known = rows.filter((r) => r.p).sort((a, b) => a.p.margin - b.p.margin), miss = rows.length - known.length;
+  const loss = known.filter((r) => r.p.net < 0).length, thin = known.filter((r) => r.p.net >= 0 && r.p.margin < 0.05).length;
+  S.klf = S.klf || 'all';
+  const F = { all: ['Hepsi', () => true], loss: ['Zararda', (r) => r.p.net < 0], thin: ['Marj %5 altı', (r) => r.p.net >= 0 && r.p.margin < 0.05], good: ['Marj %20 üstü', (r) => r.p.margin >= 0.2] };
+  const draw = () => {
+    const list = known.filter(F[S.klf][1]);
+    box.innerHTML = `<h2>Ürünlerinin kârlılığı</h2><p class="pn-p">Şu anki satış fiyatınla her ürünün birim net kârı. En düşük marj en üstte.</p>
+    <div class="pn-kpis">${kpi('Zararda', loss + ' ürün', '', loss ? 'warn' : '')}${kpi('Marjı %5 altında', thin + ' ürün', '', thin ? 'warn' : '')}${kpi('Maliyeti eksik', miss + ' ürün', miss ? '<a href="#urunler">Maliyet gir</a>' : '')}</div>
+    <div class="pn-tabs" role="tablist">${Object.entries(F).map(([k, [t]]) => `<button role="tab" type="button" data-klf="${k}" aria-selected="${S.klf === k}">${t}</button>`).join('')}</div>
+    ${list.length ? `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Fiyat</th><th class="r">Birim kâr</th><th class="r">Marj</th><th class="r">Başabaş fiyat</th></tr></thead><tbody>${list.slice(0, 300).map(({ v, p }) => `<tr><td>${esc(vName(v))}</td><td class="r">${tl(+v.sale_price)}</td><td class="r"><b class="${p.net < 0 ? 'neg' : ''}">${tl(p.net)}</b></td><td class="r"><span class="pn-tag ${p.net < 0 ? 'bad' : p.margin < 0.05 ? 'wait' : 'ok'}">${pct(p.margin)}</span></td><td class="r">${tl(p.breakeven)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="pn-empty"><b>${known.length ? 'Bu filtrede ürün yok.' : 'Maliyeti girilmiş ürün yok.'}</b><span><a href="#urunler">Ürünler ve maliyet</a> sayfasından alış maliyetini gir.</span></div>`}`;
+  };
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-klf]'); if (b) { S.klf = b.dataset.klf; draw(); } });
+  draw();
 }
 function vKampanya() {
   if (needStore()) return;
@@ -398,6 +419,29 @@ function vKampanya() {
     <p class="pn-p">Kampanyada başabaş fiyat: <b>${tl(priceFor(0, { ...i, commission: cc ?? i.commission }))}</b>.</p>`;
   };
   f.addEventListener('input', out); fillVariantSelect(f); out();
+  if (S.store.connected_at) campAll();
+}
+// Aynı indirim oranı bütün ürünlere uygulanırsa hangileri kârlı kalır.
+async function campAll() {
+  view.insertAdjacentHTML('beforeend', `<section class="pn-card" id="ka"><h2>Bütün ürünlerde dene</h2><p class="pn-p">Davetteki indirim oranını gir; maliyeti girilmiş her ürün için kampanyada kârın ne olur, gör.</p>
+  <form class="pn-form pn-calc" id="f-ka"><div class="pn-grid"><label>İndirim oranı (%)<input name="d" inputmode="decimal" value="20"></label><label>Kampanyada komisyon (%)<input name="c" inputmode="decimal"><small>Boşsa ürünün kendi komisyonu.</small></label><label>En az marj (%)<input name="m" inputmode="decimal" value="5"></label></div></form>
+  <div class="pn-row pn-tools"><span class="pn-sm" id="ka-n"></span><button class="btn sm" type="button" id="ka-csv">Listeyi indir (CSV)</button></div><div id="ka-o"></div></section>`);
+  const vs = (await loadVariants()).filter((v) => v.on_sale !== false && vProfit(v)), f = $('#f-ka'); if (!f) return;
+  let rows = [];
+  const draw = () => {
+    const d = numIn(f.d.value), c = numIn(f.c.value), m = (numIn(f.m.value) ?? 0) / 100;
+    if (d == null || d <= 0 || d >= 100) { $('#ka-o').innerHTML = '<p class="pn-p">0 ile 100 arasında bir indirim oranı gir.</p>'; return; }
+    rows = vs.map((v) => {
+      const i = { price: +v.sale_price * (1 - d / 100), cost: +v.cost, commission: c ?? +v.commission, vat: +(v.vat_rate ?? 20), cargo: +(v.cargo_cost ?? 0), other: +(v.other_cost ?? 0) };
+      const p = profit(i), mp = priceFor(m, i);
+      return { v, i, p, max: mp ? Math.max(0, Math.floor((1 - mp / +v.sale_price) * 1000) / 10) : 0, st: p.net < 0 ? 'bad' : p.margin < m ? 'wait' : 'ok' };
+    }).sort((a, b) => a.p.margin - b.p.margin);
+    const ok = rows.filter((r) => r.st === 'ok').length, bad = rows.filter((r) => r.st === 'bad').length;
+    $('#ka-n').textContent = vs.length ? `${ok} ürün katılabilir, ${rows.length - ok - bad} ürün sınırda, ${bad} ürün zarar eder.` : '';
+    $('#ka-o').innerHTML = vs.length ? `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Kampanya fiyatı</th><th class="r">Birim kâr</th><th class="r">Marj</th><th class="r">En fazla indirim</th></tr></thead><tbody>${rows.slice(0, 300).map((r) => `<tr><td>${esc(vName(r.v))}</td><td class="r">${tl(r.i.price)}</td><td class="r"><b class="${r.p.net < 0 ? 'neg' : ''}">${tl(r.p.net)}</b></td><td class="r"><span class="pn-tag ${r.st}">${pct(r.p.margin)}</span></td><td class="r">%${r.max.toLocaleString('tr-TR')}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">"En fazla indirim": en az marjını koruyarak yapabileceğin en büyük indirim.</p>` : '<div class="pn-empty"><b>Maliyeti girilmiş ürün yok.</b><span><a href="#urunler">Ürünler ve maliyet</a> sayfasından maliyet gir.</span></div>';
+  };
+  f.addEventListener('input', draw); draw();
+  $('#ka-csv').addEventListener('click', () => { if (!rows.length) return toast('Liste boş.', true); csvDl('calfa-kampanya.csv', [['Barkod', 'Ürün', 'Normal fiyat', 'Kampanya fiyatı', 'Birim kâr', 'Marj %', 'En fazla indirim %'], ...rows.map((r) => [r.v.barcode, vName(r.v), r.v.sale_price, r.i.price.toFixed(2), r.p.net.toFixed(2), (r.p.margin * 100).toFixed(1), r.max])]); });
 }
 
 // İlan yazarı
@@ -582,21 +626,25 @@ async function vSatis() {
 async function vStok() {
   if (needStore()) return;
   S.lead = S.lead || 7;
-  view.innerHTML = head('Stok tahmini', 'Son 30 günün satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div>`;
+  view.innerHTML = head('Stok tahmini', 'Son satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div>`;
   bindSync(['products', 'orders']);
   if (!S.store.connected_at) { $('#sk').innerHTML = noConn(); return; }
   const [vs, lines] = await Promise.all([loadVariants(), loadLines(30)]);
   const box = $('#sk'); if (!box) return;
-  const sold = {}; for (const l of lines) if (!CANCEL.includes(l.status)) sold[l.barcode] = (sold[l.barcode] || 0) + l.qty;
+  const sold = {}, sold7 = {}, wk = Date.now() - 7 * DAYMS;
+  for (const l of lines) if (!CANCEL.includes(l.status)) { sold[l.barcode] = (sold[l.barcode] || 0) + l.qty; if (new Date(l.order_date) >= wk) sold7[l.barcode] = (sold7[l.barcode] || 0) + l.qty; }
   const draw = () => {
     const lead = Math.max(1, Math.min(120, parseInt($('#lead').value, 10) || 7)); S.lead = lead;
     const rows = vs.filter((v) => v.on_sale !== false || (sold[v.barcode] || 0) > 0).map((v) => {
-      const d = (sold[v.barcode] || 0) / 30, left = d ? (v.stock ?? 0) / d : Infinity;
+      // Son 7 günün hızı ile 30 günün hızının ortalaması: yeni hızlanan ya da yavaşlayan ürünü daha çabuk yakalar.
+      const d30 = (sold[v.barcode] || 0) / 30, d7 = (sold7[v.barcode] || 0) / 7, d = (d30 + d7) / 2, left = d ? (v.stock ?? 0) / d : Infinity;
       const need = d ? Math.max(0, Math.ceil(d * (lead + 14) - (v.stock ?? 0))) : 0;
-      return { v, d, left, need, st: v.stock === 0 ? 'bad' : left <= lead ? 'bad' : left <= lead + 7 ? 'wait' : 'ok' };
+      const gap = d ? Math.max(0, lead - left) : 0, risk = gap * d * +(v.sale_price || 0);
+      return { v, d, trend: d30 && d7 > d30 * 1.3 ? 'up' : d30 && d7 < d30 * 0.7 ? 'down' : '', left, need, risk, st: v.stock === 0 ? 'bad' : left <= lead ? 'bad' : left <= lead + 7 ? 'wait' : 'ok' };
     }).sort((a, b) => a.left - b.left);
     S.ordList = rows.filter((r) => r.need > 0);
-    box.innerHTML = rows.length ? `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Günlük satış</th><th class="r">Yeter</th><th class="r">Önerilen sipariş</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(vName(r.v))}</td><td class="r">${r.v.stock ?? '-'}</td><td class="r">${r.d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</td><td class="r"><span class="pn-tag ${r.st}">${r.v.stock === 0 ? 'Bitti' : r.left === Infinity ? 'Satış yok' : Math.floor(r.left) + ' gün'}</span></td><td class="r">${r.need ? `<b>${r.need} adet</b>` : '<span class="pn-sm">Gerek yok</span>'}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">Önerilen sipariş: tedarik süresi + 14 günlük satışı karşılayacak miktar.</p>` : '<div class="pn-empty"><b>Ürün yok.</b></div>';
+    const risk = rows.reduce((a, r) => a + r.risk, 0), soon = rows.filter((r) => r.st === 'bad').length;
+    box.innerHTML = rows.length ? `<div class="pn-kpis">${kpi('Sipariş vermen gereken', S.ordList.length + ' ürün')}${kpi('Tedarik süresinde biten', soon + ' ürün', '', soon ? 'warn' : '')}${kpi('Kaçabilecek ciro', tl0(risk), 'şimdi sipariş versen bile', risk ? 'warn' : '')}</div><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Günlük satış</th><th class="r">Yeter</th><th class="r">Önerilen sipariş</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(vName(r.v))}</td><td class="r">${r.v.stock ?? '-'}</td><td class="r">${r.d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}${r.trend ? ` <span class="${r.trend}" title="${r.trend === 'up' ? 'Son 7 günde hızlandı' : 'Son 7 günde yavaşladı'}">${r.trend === 'up' ? '▲' : '▼'}</span>` : ''}</td><td class="r"><span class="pn-tag ${r.st}">${r.v.stock === 0 ? 'Bitti' : r.left === Infinity ? 'Satış yok' : Math.floor(r.left) + ' gün'}</span></td><td class="r">${r.need ? `<b>${r.need} adet</b>` : '<span class="pn-sm">Gerek yok</span>'}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">Günlük satış: son 7 gün ile son 30 günün ortalaması (▲ hızlandı, ▼ yavaşladı). Önerilen sipariş: tedarik süresi + 14 günlük satışı karşılayacak miktar. Kaçabilecek ciro: stok, yeni sipariş gelmeden biterse satılamayacak tahmini tutar.</p>` : '<div class="pn-empty"><b>Ürün yok.</b></div>';
   };
   $('#lead').addEventListener('input', draw); draw();
   $('#b-ord').addEventListener('click', () => { if (!S.ordList?.length) return toast('Şu an sipariş vermen gereken ürün yok.'); csvDl('calfa-tedarik-siparisi.csv', [['Barkod', 'Ürün', 'Stok', 'Önerilen adet'], ...S.ordList.map((r) => [r.v.barcode, vName(r.v), r.v.stock, r.need])]); });
@@ -637,8 +685,8 @@ async function vFiyat() {
     const can = target != null && floor != null && target >= floor;
     return { v, b, floor, target, can };
   }).sort((x, y) => (y.b.buybox_order > 1) - (x.b.buybox_order > 1));
-  const lost = rows.filter((r) => r.b.buybox_order > 1).length;
-  box.innerHTML = `<div class="pn-kpis">${kpi('Buybox sende', rows.length - lost + ' ürün')}${kpi('Buybox başkasında', lost + ' ürün', '', lost ? 'warn' : '')}${kpi('Son kontrol', esc(ago(S.store.buybox_synced_at)))}</div>
+  const lost = rows.filter((r) => r.b.buybox_order > 1).length, able = rows.filter((r) => r.can);
+  box.innerHTML = `${able.length > 1 ? `<div class="pn-row pn-tools"><span class="pn-sm">${able.length} üründe buybox'ı taban fiyatının üstünde kalarak geri alabilirsin.</span><button class="btn pri" type="button" id="fy-all">Hepsini uygula (${able.length})</button></div>` : ''}<div class="pn-kpis">${kpi('Buybox sende', rows.length - lost + ' ürün')}${kpi('Buybox başkasında', lost + ' ürün', '', lost ? 'warn' : '')}${kpi('Son kontrol', esc(ago(S.store.buybox_synced_at)))}</div>
   <div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Senin fiyatın</th><th class="r">Buybox</th><th class="r">Sıra</th><th class="r">Taban fiyat</th><th class="r"></th></tr></thead><tbody>${rows.map((r) => `<tr data-b="${esc(r.v.barcode)}"><td>${esc(vName(r.v))}</td><td class="r">${tl(r.v.sale_price)}</td><td class="r">${tl(r.b.buybox_price)}</td><td class="r"><span class="pn-tag ${r.b.buybox_order === 1 ? 'ok' : 'bad'}">${r.b.buybox_order === 1 ? 'Sende' : r.b.buybox_order + '.'}</span></td>
   <td class="r"><input class="pn-num" inputmode="decimal" data-min value="${fmtIn(r.v.min_price)}" placeholder="${r.floor ? fmtIn(Math.ceil(r.floor)) : 'gir'}" aria-label="${esc(vName(r.v))} taban fiyat"></td>
   <td class="r">${r.target ? (r.can ? `<button class="btn sm pri" type="button" data-to="${r.target}">${tl(r.target)} yap</button>` : `<small class="pn-sm">${r.floor == null ? 'Maliyet ya da taban fiyat gir' : 'Taban fiyatın altında kalıyor'}</small>`) : ''}</td></tr>`).join('')}</tbody></table></div>
@@ -650,6 +698,11 @@ async function vFiyat() {
     const { error } = await sb.from('variants').update({ min_price: val }).eq('store_id', S.store.id).eq('barcode', tr.dataset.b);
     if (error) return toast(error.message, true);
     vs.find((x) => x.barcode === tr.dataset.b).min_price = val; toast('Taban fiyat kaydedildi.'); vFiyat();
+  });
+  $('#fy-all')?.addEventListener('click', (e) => {
+    const b = e.target;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `${able.length} ürünün fiyatını değiştir, emin misin?`; return; }
+    b.dataset.sure = ''; sendPrices(able.map((r) => ({ barcode: r.v.barcode, price: r.target })), b);
   });
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-to]'); if (!b) return;
@@ -671,8 +724,9 @@ async function vToplu() {
     <label>Ne değişsin?<select name="what"><option value="pct">Fiyat, yüzde</option><option value="add">Fiyat, TL ekle/çıkar</option><option value="set">Fiyat, sabit</option><option value="stock">Stok, sabit</option></select></label>
     <label>Değer<input name="val" inputmode="decimal" placeholder="Örnek: -10"></label>
     <label>Yuvarla<select name="round"><option value="">Yuvarlama</option><option value="90">,90 ile bitsin</option><option value="int">Tam sayı</option></select></label>
-    <label>Ara<input name="q" type="search" placeholder="Ürün adı ya da barkod"></label></div></form></section>
-  <div class="pn-row pn-tools"><span class="pn-sm" id="tp-n">0 ürün seçili</span><span class="pn-row"><button class="btn sm" type="button" id="tp-all">Görünenleri seç</button><button class="btn sm" type="button" id="tp-none">Seçimi temizle</button><button class="btn pri" type="button" id="tp-send" disabled>Trendyol'a gönder</button></span></div>
+    <label>Ara<input name="q" type="search" placeholder="Ürün adı ya da barkod"></label>
+    <label>Göster<select name="flt"><option value="">Bütün ürünler</option><option value="loss">Zararda olanlar</option><option value="thin">Marjı %5 altında</option><option value="fat">Marjı %25 üstünde</option><option value="out">Stokta olmayanlar</option><option value="low">Stoğu 5 ve altı</option><option value="nocost">Maliyeti eksik</option></select></label></div></form></section>
+  <div class="pn-row pn-tools"><span class="pn-sm" id="tp-n">0 ürün seçili</span><span class="pn-row"><button class="btn sm" type="button" id="tp-all">Görünenleri seç</button><button class="btn sm" type="button" id="tp-none">Seçimi temizle</button><button class="btn sm" type="button" id="tp-csv">Listeyi indir (CSV)</button><button class="btn pri" type="button" id="tp-send" disabled>Trendyol'a gönder</button></span></div>
   <div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th></th><th>Ürün</th><th class="r">Şimdi</th><th class="r">Yeni</th><th class="r">Yeni birim kâr</th></tr></thead><tbody id="tp-rows"></tbody></table></div>`;
   const f = $('#f-tp');
   const calcNew = (v) => {
@@ -682,7 +736,8 @@ async function vToplu() {
     if (f.round.value === '90') n = Math.floor(n) + 0.9 > n + 0.5 ? Math.floor(n) - 0.1 : Math.floor(n) + 0.9; else if (f.round.value === 'int') n = Math.round(n); else n = Math.round(n * 100) / 100;
     return n > 0 ? Math.round(n * 100) / 100 : null;
   };
-  const shown = () => { const s = (f.q.value || '').toLocaleLowerCase('tr-TR'); return vs.filter((v) => !s || vName(v).toLocaleLowerCase('tr-TR').includes(s) || v.barcode.includes(s)); };
+  const FLT = { loss: (v) => vProfit(v)?.net < 0, thin: (v) => { const p = vProfit(v); return p && p.net >= 0 && p.margin < 0.05; }, fat: (v) => vProfit(v)?.margin >= 0.25, out: (v) => v.stock === 0, low: (v) => v.stock != null && v.stock <= 5, nocost: (v) => v.cost == null };
+  const shown = () => { const s = (f.q.value || '').toLocaleLowerCase('tr-TR'), fl = FLT[f.flt.value]; return vs.filter((v) => (!s || vName(v).toLocaleLowerCase('tr-TR').includes(s) || v.barcode.includes(s)) && (!fl || fl(v))); };
   const draw = () => {
     const isStock = f.what.value === 'stock';
     $('#tp-rows').innerHTML = shown().slice(0, 500).map((v) => {
@@ -697,6 +752,7 @@ async function vToplu() {
   $('#tp-rows').addEventListener('change', (e) => { const tr = e.target.closest('tr'); if (!tr) return; e.target.checked ? sel.add(tr.dataset.b) : sel.delete(tr.dataset.b); draw(); });
   $('#tp-all').addEventListener('click', () => { shown().forEach((v) => sel.add(v.barcode)); draw(); });
   $('#tp-none').addEventListener('click', () => { sel.clear(); draw(); });
+  $('#tp-csv').addEventListener('click', () => csvDl('calfa-urunler.csv', [['Barkod', 'Ürün', 'Fiyat', 'Stok', 'Maliyet', 'Taban fiyat', 'Birim kâr', 'Marj %', 'Yeni değer'], ...shown().map((v) => { const p = vProfit(v), n = sel.has(v.barcode) ? calcNew(v) : null; return [v.barcode, vName(v), v.sale_price, v.stock, v.cost, v.min_price, p ? p.net.toFixed(2) : '', p ? (p.margin * 100).toFixed(1) : '', n ?? '']; })]));
   $('#tp-send').addEventListener('click', (e) => {
     const b = e.target, isStock = f.what.value === 'stock';
     const changes = vs.filter((v) => sel.has(v.barcode)).map((v) => { const n = calcNew(v); return n == null ? null : isStock ? { barcode: v.barcode, stock: n } : { barcode: v.barcode, price: n }; }).filter(Boolean);
@@ -719,10 +775,15 @@ async function vIade() {
   const reasons = {}; for (const c of cl) reasons[c.reason || 'Belirtilmemiş'] = (reasons[c.reason || 'Belirtilmemiş'] || 0) + 1;
   const rs = Object.entries(reasons).sort((a, b) => b[1] - a[1]), max = rs[0]?.[1] || 1;
   const open = cl.filter((c) => ['Created', 'WaitingInAction', 'InAnalysis', 'Unresolved'].includes(c.status));
+  const soldBy = {}; for (const l of lines) if (!CANCEL.includes(l.status)) soldBy[l.barcode] = (soldBy[l.barcode] || 0) + l.qty;
+  const pm = new Map();
+  for (const c of cl) { const k = c.barcode || c.product_name || '-'; const p = pm.get(k) || { name: c.product_name || c.barcode || '-', units: soldBy[c.barcode] || 0, n: 0, rs: {} }; p.n++; p.rs[c.reason || 'Belirtilmemiş'] = (p.rs[c.reason || 'Belirtilmemiş'] || 0) + 1; pm.set(k, p); }
+  const byP = [...pm.values()].map((p) => ({ ...p, rate: p.units ? p.n / p.units : 0, top: Object.entries(p.rs).sort((a, b) => b[1] - a[1])[0][0] })).sort((a, b) => b.rate - a.rate || b.n - a.n);
   const ST = { Created: 'Yeni', WaitingInAction: 'Senden işlem bekliyor', Accepted: 'Kabul edildi', Rejected: 'Reddedildi', Cancelled: 'İptal', InAnalysis: 'İnceleniyor', Unresolved: 'Çözülemedi', WaitingFraudCheck: 'Kontrol ediliyor' };
   box.innerHTML = `<div class="pn-kpis">${kpi('İade talebi', cl.length)}${kpi('İade oranı', units ? '%' + (cl.length / units * 100).toFixed(1) : '-', units ? units + ' satılan adede göre' : '')}${kpi('Açık talep', open.length, '', open.length ? 'warn' : '')}</div>
   ${rs.length ? `<section class="pn-card"><h2>İade nedenleri</h2><div class="pn-bars">${rs.slice(0, 8).map(([r, n]) => `<div class="pn-bar"><span>${esc(r)}</span><i><b style="width:${n / max * 100}%" class="wait"></b></i><small>${n}</small></div>`).join('')}</div>
   <div class="pn-row"><button class="btn pri" type="button" id="b-ai">Calfa nedenleri yorumlasın</button></div><div id="ai-out" aria-live="polite"></div></section>` : ''}
+  ${byP.length ? `<section class="pn-card"><h2>Ürün bazında iade oranı</h2><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Satılan</th><th class="r">İade</th><th class="r">Oran</th><th>En sık neden</th></tr></thead><tbody>${byP.slice(0, 20).map((p) => `<tr><td>${esc(p.name)}</td><td class="r">${p.units}</td><td class="r">${p.n}</td><td class="r"><span class="pn-tag ${p.rate >= 0.15 ? 'bad' : p.rate >= 0.08 ? 'wait' : ''}">${p.units ? pct(p.rate) : '-'}</span></td><td class="pn-sm">${esc(p.top)}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">Oran, son 30 günde satılan adede göre. %15 ve üstü kırmızı.</p></section>` : ''}
   ${cl.length ? `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Tarih</th><th>Ürün</th><th>Neden</th><th>Müşteri notu</th><th>Durum</th></tr></thead><tbody>${cl.map((c) => `<tr><td class="nowrap">${new Date(c.claim_date).toLocaleDateString('tr-TR')}</td><td>${esc(c.product_name || c.barcode || '-')}</td><td>${esc(c.reason || '-')}</td><td class="pn-sm">${esc(c.customer_note || '')}</td><td><span class="pn-tag ${['Created', 'WaitingInAction'].includes(c.status) ? 'bad' : c.status === 'Accepted' ? 'ok' : ''}">${esc(ST[c.status] || c.status || '-')}</span></td></tr>`).join('')}</tbody></table></div>` : `<div class="pn-empty"><b>Son 30 günde iade yok.</b><span>${S.store.orders_synced_at ? '' : '"Trendyol\'dan güncelle" ile iadeleri çek.'}</span></div>`}`;
   $('#b-ai')?.addEventListener('click', async (e) => {
     const b = e.target; b.disabled = true; b.textContent = 'İnceleniyor… (15-20 sn)';
@@ -740,7 +801,7 @@ async function vRapor() {
   bindSync(['orders', 'claims']);
   $('#b-print').addEventListener('click', () => print());
   if (!S.store.connected_at) { $('#rp').innerHTML = noConn(); return; }
-  const [vs, lines, cl, qs] = await Promise.all([loadVariants(), loadLines(14), loadClaims(14), q('questions', 'status, asked_at', (x) => x.gte('asked_at', sinceISO(14)))]);
+  const [vs, lines, cl, qs, bb] = await Promise.all([loadVariants(), loadLines(14), loadClaims(14), q('questions', 'status, asked_at', (x) => x.gte('asked_at', sinceISO(14))), q('buybox', 'barcode, buybox_order')]);
   const box = $('#rp'); if (!box) return;
   const now = Date.now(), inW = (d, w) => { const a = now - new Date(d); return w ? a <= 7 * DAYMS : a > 7 * DAYMS && a <= 14 * DAYMS; };
   const vm = vmapOf(vs), a = aggregate(lines.filter((l) => inW(l.order_date, 1)), vm), b = aggregate(lines.filter((l) => inW(l.order_date, 0)), vm);
@@ -748,11 +809,28 @@ async function vRapor() {
   const q1 = qs.filter((x) => inW(x.asked_at, 1)), sent = q1.filter((x) => x.status === 'sent').length;
   const low = vs.filter((v) => v.on_sale !== false && v.stock != null && v.stock <= 5);
   const fmt = (d) => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  const job = oneJob({ a, vs, q1, sent, low, bb });
   box.innerHTML = `<section class="pn-card"><h2>${esc(S.store.name)} · ${fmt(now - 7 * DAYMS)} - ${fmt(now)}</h2>
   <div class="pn-kpis">${kpi('Ciro', tl0(a.rev), delta(a.rev, b.rev))}${kpi('Tahmini net kâr', a.netCover ? tl0(a.net) : '-', a.netCover ? delta(a.net, b.net) : 'maliyet gir')}${kpi('Sipariş', a.orders, delta(a.orders, b.orders))}${kpi('İade', c1, c0 ? (c1 <= c0 ? '▼ ' : '▲ ') + 'geçen hafta ' + c0 : '')}</div>
+  <div class="pn-job"><small>Bu haftanın tek işi</small><b>${job[0]}</b>${job[1] ? `<a href="${job[1]}">Aç</a>` : ''}</div>
   <h2>En çok satan 5 ürün</h2>${a.rows.length ? `<ol class="pn-top5">${a.rows.slice(0, 5).map((r) => `<li><span>${esc(r.name)}</span><b>${r.units} adet · ${tl0(r.rev)}</b></li>`).join('')}</ol>` : '<p class="pn-p">Bu hafta satış yok.</p>'}
   <h2>Müşteri soruları</h2><p class="pn-p">${q1.length} soru geldi, ${sent} tanesi cevaplandı.</p>
   <h2>Dikkat</h2><ul class="pn-list">${low.length ? `<li>${low.length} ürünün stoğu 5 ya da altında: ${low.slice(0, 5).map((v) => esc(vName(v))).join(', ')}${low.length > 5 ? '…' : ''}</li>` : ''}${a.rows.filter((r) => r.known && r.net < 0).map((r) => `<li>${esc(r.name)} bu hafta zararına satıldı (${tl(r.net)}).</li>`).join('')}${vs.filter((v) => v.cost == null).length ? `<li>${vs.filter((v) => v.cost == null).length} ürünün maliyeti girilmemiş; kâr eksik hesaplanıyor.</li>` : ''}<li>Rapor ${new Date().toLocaleString('tr-TR')} tarihinde hazırlandı.</li></ul></section>`;
+}
+
+// En çok fark yaratacak tek iş: para kaybı > müşteri > stok > buybox > veri eksikliği.
+function oneJob({ a, vs, q1, sent, low, bb }) {
+  const loss = a.rows.filter((r) => r.known && r.net < 0).sort((x, y) => x.net - y.net)[0];
+  if (loss) { const v = vs.find((x) => x.barcode === loss.barcode), be = v && vProfit(v)?.breakeven; return [`${esc(loss.name)} bu hafta ${tl(-loss.net)} zarar ettirdi. Fiyatını ${be ? 'en az ' + tl(be) + ' (başabaş) üstüne' : 'başabaş fiyatın üstüne'} çek ya da kampanyadan çıkar.`, '#kar']; }
+  if (q1.length - sent > 0) return [`${q1.length - sent} müşteri sorusu cevapsız. Bugün cevapla; geciken cevap satıcı puanını düşürür.`, '#sorular'];
+  const out = low.filter((v) => v.stock === 0)[0] || low[0];
+  if (out) return [`${esc(vName(out))} ${out.stock === 0 ? 'stokta yok' : 'stoğu ' + out.stock + ' adede düştü'}. Tedarik siparişini şimdi ver.`, '#stok'];
+  const lost = bb.filter((b) => b.buybox_order > 1).length;
+  if (lost) return [`${lost} üründe buybox başkasında. Fiyat alarmında taban fiyatının üstünde geri alınabilenlere bak.`, '#fiyat'];
+  const nc = vs.filter((v) => v.cost == null).length;
+  if (nc) return [`${nc} ürünün maliyetini gir; kâr ve kampanya önerileri ancak o zaman doğru olur.`, '#urunler'];
+  const top = a.rows[0];
+  return top ? [`${esc(top.name)} en çok satanın. Sezon takvimine bakıp önümüzdeki kampanya için stoğunu ve fiyatını hazırla.`, '#takvim'] : ['Bu hafta için acil bir iş görünmüyor.', ''];
 }
 
 // ---------- Otomatik kurallar
