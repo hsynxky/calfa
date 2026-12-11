@@ -126,7 +126,7 @@
     <div class="cards">
       <div class="card"><p class="l">Ciro</p><p class="v">312.480 TL</p><p class="c">+%14 önceki 30 güne göre</p></div>
       <div class="card"><p class="l">Net kâr</p><p class="v">48.536 TL</p><p class="c">Cironun %15,5'i</p></div>
-      <div class="card"><p class="l">Ortalama cevap süresi</p><p class="v">38 dk</p><p class="c">9 saat sınırının çok altında</p></div>
+      <div class="card"><p class="l">Ortalama cevap süresi</p><p class="v">38 dk</p><p class="c">12 saat sınırının çok altında</p></div>
       <div class="card"><p class="l">Buybox'ta olan ürün</p><p class="v">4 / 6</p><p class="c down">1 ürün kaybedildi, 1 stok yok</p></div>
     </div>
     ${todayBox()}
@@ -370,7 +370,7 @@
   // Mağaza puanı
   let puMp = 'Trendyol';
   const PU = {
-    Trendyol: {s:'9,3', prev:'9,5', hist:[9.6,9.6,9.5,9.5,9.4,9.5,9.3], rows:[['Soru cevaplama süresi','38 dk','9 saat içinde','ok','İyi'],['Kargoya veriş süresi','4 geç sipariş','48 saat içinde','bad','Zayıf'],['Sipariş iptal oranı','%0,4','%2 altında','ok','İyi'],['İade oranı','%3,1','%3 altında','wait','Orta'],['Ürün yorum ortalaması','4,6 / 5','4,3 üstü','ok','İyi']]},
+    Trendyol: {s:'9,3', prev:'9,5', hist:[9.6,9.6,9.5,9.5,9.4,9.5,9.3], rows:[['Soru cevaplama süresi','38 dk','12 saat içinde','ok','İyi'],['Kargoya veriş süresi','4 geç sipariş','48 saat içinde','bad','Zayıf'],['Sipariş iptal oranı','%0,4','%2 altında','ok','İyi'],['İade oranı','%3,1','%3 altında','wait','Orta'],['Ürün yorum ortalaması','4,6 / 5','4,3 üstü','ok','İyi']]},
     Hepsiburada: {s:'4,7', prev:'4,7', hist:[4.6,4.6,4.7,4.7,4.7,4.7,4.7], rows:[['Soru cevaplama süresi','1 sa 12 dk','24 saat içinde','ok','İyi'],['Zamanında kargo','%96','%95 üstü','ok','İyi'],['İptal oranı','%0,8','%2 altında','ok','İyi'],['İade oranı','%2,4','%3 altında','ok','İyi'],['Mağaza puanı','4,7 / 5','4,5 üstü','ok','İyi']]}
   };
   DS.puTodo = DS.puTodo || {};
@@ -530,7 +530,7 @@
           <div class="card"><p class="l">Net kâr</p><p class="v">11.480 TL</p><p class="c">+%6</p></div>
           <div class="card"><p class="l">Buybox</p><p class="v">4 / 6</p><p class="c down">-1 ürün</p></div>
         </div>
-        <ul class="kv-list"><li>Cevap süresi ortalama 38 dk, 9 saat sınırının çok altında</li><li>Ranforce nevresim satışları %22 arttı</li><li>Mağaza puanı 9,5 → 9,3, kargoya veriş süresi yüzünden</li><li>${KM.filter(k => !DS.km[k.id]).length} kampanya daveti karar bekliyor</li></ul>
+        <ul class="kv-list"><li>Cevap süresi ortalama 38 dk, 12 saat sınırının çok altında</li><li>Ranforce nevresim satışları %22 arttı</li><li>Mağaza puanı 9,5 → 9,3, kargoya veriş süresi yüzünden</li><li>${KM.filter(k => !DS.km[k.id]).length} kampanya daveti karar bekliyor</li></ul>
         <div class="ai" style="margin-top:14px"><b>Bu haftanın işi</b><br>Cumartesi kargo kesim saatini 12:00'ye çek. <a class="link" href="#puan">Mağaza puanı</a></div>
       </div>
       <div class="box" style="margin:0"><div class="box-h"><h2>Gönderim</h2></div>
@@ -543,7 +543,7 @@
   M.rpPrev = () => openM(`${mHead('Rapor önizlemesi')}<div class="m-body"><div class="mail-prev"><div class="mp-h"><b>Calfa</b><span>Ayşe Tekstil, haftalık özet: 2-8 Aralık</span></div><p>Merhaba, geçen hafta ciron 74.120 TL oldu (+%9), net kârın 11.480 TL.</p><ul class="kv-list"><li>Buybox: 4 / 6 ürün</li><li>Cevap süresi: 38 dk</li><li>Mağaza puanı: 9,3</li></ul><p><b>Bu haftanın işi:</b> Cumartesi kargo kesim saatini 12:00'ye çek.</p></div><p class="muted" style="margin-top:10px">Önizleme: e-posta gönderilmedi.</p></div><div class="m-foot"><button class="btn pri" type="button" data-mclose>Kapat</button></div>`);
 
   // WhatsApp bildirimleri
-  const BL = [['bb','Buybox kaybı'],['q9','9 saate yaklaşan soru'],['stk','Stok bitişi'],['kg','Geciken kargo'],['pu','Mağaza puanı düşüşü'],['km','Yeni kampanya daveti']];
+  const BL = [['bb','Buybox kaybı'],['q9','12 saate yaklaşan soru'],['stk','Stok bitişi'],['kg','Geciken kargo'],['pu','Mağaza puanı düşüşü'],['km','Yeni kampanya daveti']];
   DS.bl = DS.bl || {bb:[1,1], q9:[1,0], stk:[1,1], kg:[1,0], pu:[0,1], km:[0,1]};
   DS.quiet = DS.quiet || ['22:00','08:00'];
   const BLMSG = {bb:'Buybox kaybedildi: Ranforce nevresim, Hepsiburada. Önerim 1.225 TL.', q9:'2 soru 7 saattir cevapsız. Taslaklar hazır.', stk:'Stok uyarısı: Müslin battaniyesi 6 gün içinde bitecek.', kg:'T-48213 kargoya verilmedi, 7 saat kaldı.', pu:'Trendyol puanın 9,5 → 9,3.', km:'Yeni kampanya daveti: Kupon 50 TL, 20 Aralık\'a kadar.'};
