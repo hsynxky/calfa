@@ -521,19 +521,27 @@
     function ac() { if (!actx) actx = new (W.AudioContext || W.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
 
     // Mikrofon kaydı ve basit ses etkinliği algılama (konuşma bitince kendiliğinden durur).
+    // Mikrofon kaydı ve basit ses etkinliği algılama (konuşma bitince kendiliğinden durur).
+    // o.onSeg(ses, bitti) verilirse konuşma kısa duraklamalarla parçalara bölünür ve parça sürerken de ara ara gönderilir.
     function Mic(o) {
       var stream, src, proc, chunks = [], rate = 16000, speaking = false, heard = false, loud = 0, quietMs = 0, spokeMs = 0, waitMs = 0, floor = 0.004, startIdx = 0, done = false;
+      var segFrom = -1, segMs = 0, sinceMs = 0;
+      function pcm(from, to) {
+        from = Math.max(0, from); var n = 0, i;
+        for (i = from; i < to; i++) n += chunks[i].length;
+        var all = new Float32Array(n), off = 0;
+        for (i = from; i < to; i++) { all.set(chunks[i], off); off += chunks[i].length; }
+        var r = rate / 16000, m = Math.floor(all.length / r), out = new Float32Array(m);
+        for (i = 0; i < m; i++) { var x = i * r, j = Math.floor(x), f = x - j; out[i] = (all[j] || 0) * (1 - f) + (all[j + 1] || 0) * f; }
+        return out;
+      }
+      function closeSeg() { if (segFrom >= 0 && o.onSeg) o.onSeg(pcm(segFrom, chunks.length), true); segFrom = -1; segMs = 0; sinceMs = 0; }
       function finish(ok) {
         if (done) return; done = true;
         try { proc.disconnect(); src.disconnect(); } catch (_) { }
         if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-        var from = Math.max(0, startIdx - 3), n = 0, i;
-        for (i = from; i < chunks.length; i++) n += chunks[i].length;
-        var all = new Float32Array(n), off = 0;
-        for (i = from; i < chunks.length; i++) { all.set(chunks[i], off); off += chunks[i].length; }
-        var r = rate / 16000, m = Math.floor(all.length / r), out = new Float32Array(m);
-        for (i = 0; i < m; i++) { var x = i * r, j = Math.floor(x), f = x - j; out[i] = (all[j] || 0) * (1 - f) + (all[j + 1] || 0) * f; }
-        o.onEnd(ok && heard ? out : null);
+        if (ok) closeSeg(); else segFrom = -1;
+        o.onEnd(ok && heard ? (o.onSeg ? true : pcm(startIdx - 3, chunks.length)) : null);
       }
       return {
         start: function () {
@@ -548,8 +556,15 @@
               chunks.push(new Float32Array(d));
               if (o.onLevel) o.onLevel(Math.min(1, rms * 9));
               var thr = Math.max(0.012, floor * 3);
-              if (rms > thr) { loud++; quietMs = 0; if (!speaking && loud >= 2) { speaking = true; heard = true; if (!startIdx) startIdx = chunks.length - 2; } }
-              else { loud = 0; if (!speaking) floor = floor * 0.95 + rms * 0.05; quietMs += ms; }
+              if (rms > thr) {
+                loud++; quietMs = 0;
+                if (loud >= 2) { if (!speaking) { speaking = true; heard = true; startIdx = chunks.length - 2; } if (segFrom < 0) segFrom = chunks.length - 4; }
+              } else { loud = 0; if (!speaking) floor = floor * 0.95 + rms * 0.05; quietMs += ms; }
+              if (o.onSeg && segFrom >= 0) {
+                segMs += ms; sinceMs += ms;
+                if ((quietMs > 450 && segMs > 500) || segMs > 9000) closeSeg();
+                else if (sinceMs > 900 && quietMs < 300) { sinceMs = 0; o.onSeg(pcm(segFrom, chunks.length), false); }
+              }
               if (speaking) { spokeMs += ms; if (quietMs > (o.silenceMs || 1000) && spokeMs > 350) finish(true); }
               else { waitMs += ms; if (o.noSpeechMs && waitMs > o.noSpeechMs) finish(true); }
               if (spokeMs > (o.maxMs || 15000)) finish(true);
@@ -592,28 +607,50 @@
     }
 
     // ---------- Dikte: mikrofon butonu. Konuşmayı yazıya çevirip kutuya yazar, gönderme kararı kullanıcıda.
-    var dmic = null;
+    var dmic = null, dj = null;
+    // Konuşurken kelimeler yazı kutusunda belirir: her kısa duraklamada parça kesinleşir, parça sürerken ara sonuç gösterilir.
     function dictStart() {
       if (!CAN) return noVoice('Bu tarayıcı mikrofonla yazmayı desteklemiyor. Güncel Chrome, Edge, Safari ya da Firefox ile deneyebilirsin.');
-      (function () {
-        dict = 1; setGo(); form.classList.add('listening'); inp.placeholder = 'Dinliyorum… konuşabilirsin';
-        dmic = Mic({
-          silenceMs: 1500, noSpeechMs: 8000, maxMs: 30000,
-          onLevel: function (l) { go.style.setProperty('--lv', l.toFixed(2)); },
-          onEnd: function (audio) {
-            dmic = null; go.style.removeProperty('--lv');
-            if (!audio || dict === 0) { dictReset(); return; }
-            dict = 2; setGo(); inp.placeholder = 'Yazıya çeviriyorum…';
-            VE.stt(audio)
-              .then(function (t) { t = cleanHeard(t); dictReset(); if (t) { inp.value = (inp.value ? inp.value.trim() + ' ' : '') + t; setGo(); inp.focus(); } else inp.placeholder = 'Anlayamadım, tekrar dener misin?'; })
-              .catch(function () { dictReset(); noVoice('Sesini şu an yazıya çeviremedim. Biraz sonra tekrar deneyebilir ya da yazarak sorabilirsin.'); });
-          }
-        });
-        dmic.start().catch(function (e) { dmic = null; dictReset(); noVoice(micErr(e)); });
-      })();
+      dict = 1; setGo(); form.classList.add('listening'); inp.placeholder = 'Dinliyorum… konuşabilirsin';
+      var job = dj = { base: inp.value.trim(), segs: [], pending: 0, ended: false, failed: false };
+      function show() {
+        if (dj !== job) return;
+        var t = job.segs.map(function (x) { return x.t; }).filter(Boolean).join(' ');
+        inp.value = (job.base ? job.base + ' ' : '') + t; setGo();
+        try { inp.scrollLeft = inp.scrollWidth; } catch (_) { }
+      }
+      function maybeDone() {
+        if (!job.ended || job.pending || dj !== job) return;
+        dj = null; dictReset(); show(); inp.focus();
+        if (job.failed && !job.segs.some(function (x) { return x.t; })) noVoice('Sesini şu an yazıya çeviremedim. Biraz sonra tekrar deneyebilir ya da yazarak sorabilirsin.');
+        else if (!job.segs.some(function (x) { return x.t; })) inp.placeholder = 'Anlayamadım, tekrar dener misin?';
+      }
+      var cur = null;
+      dmic = Mic({
+        silenceMs: 1800, noSpeechMs: 8000, maxMs: 60000,
+        onLevel: function (l) { go.style.setProperty('--lv', l.toFixed(2)); },
+        onSeg: function (audio, final) {
+          if (!cur) { cur = { t: '', v: 0, fin: false }; job.segs.push(cur); }
+          var seg = cur, v = ++seg.v; if (final) { seg.fin = true; cur = null; }
+          job.pending++;
+          VE.stt(audio).then(function (t) {
+            t = cleanHeard(t);
+            if (v >= (seg.shown || 0)) { seg.shown = v; seg.t = t; }
+            show();
+          }).catch(function () { job.failed = true; }).then(function () { job.pending--; maybeDone(); });
+        },
+        onEnd: function () {
+          dmic = null; go.style.removeProperty('--lv');
+          if (dj !== job) return;
+          job.ended = true;
+          if (job.pending) { dict = 2; setGo(); }
+          maybeDone();
+        }
+      });
+      dmic.start().catch(function (e) { dmic = null; dj = null; dictReset(); noVoice(micErr(e)); });
     }
     function dictReset() { dict = 0; form.classList.remove('listening'); inp.placeholder = PH; setGo(); }
-    function dictStop(cancel) { if (!dmic) { if (cancel && dict) dictReset(); return; } if (cancel) { dict = 0; dmic.abort(); dictReset(); } else dmic.stop(); }
+    function dictStop(cancel) { if (cancel) dj = null; if (!dmic) { if (cancel && dict) dictReset(); return; } if (cancel) { dict = 0; dmic.abort(); dictReset(); } else dmic.stop(); }
 
     // ---------- Sesli sohbet: dinle → anla → cevapla → seslendir → tekrar dinle.
     var cv = null;
