@@ -54,7 +54,8 @@ export default {
       try {
         return url.pathname === '/api/stt' ? await stt(request, env) : await tts(request, env);
       } catch (e) {
-        return json({ error: 'failed' }, 502);
+        console.log('voice error', String((e && e.message) || e));
+        return json({ error: 'failed', detail: String((e && e.message) || e).slice(0, 200) }, 502);
       }
     }
     return env.ASSETS.fetch(request);
