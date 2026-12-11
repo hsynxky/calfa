@@ -46,7 +46,6 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 - **Kurallar:** yalnızca uyarı üretir (düşük stok, buybox kaybı, zararına satış, iade artışı, bekleyen soru); fiyat ya da stok değiştirmez.
 - **AI:** `ai-tool` artık `returns` (iade nedeni analizi) ve `translate` (en, de, ar, az, ru, ro) eylemlerini de yapar.
 - **Panel ekranları:** Özet, Satışlar ve kâr (CSV muhasebe dökümü), Stok tahmini, Haftalık rapor (yazdır/PDF), Fiyat alarmı, Toplu düzenleme, Kargo ve iade, E-ihracat, Sezon takvimi, Otomatik kurallar. Panel PWA olarak telefona eklenebilir (`manifest.webmanifest`, `sw.js`).
-- **Site rozetleri:** `assets/status.js` ürün sayfalarına "Panelde / Panelde, kısmen / Yakında" durumunu ekler.
 - **Doğrulanmamış:** buybox isteğindeki `storeFrontCode: TR` başlığı gerçek mağazayla denenmedi.
 
 ## Yardım botu
