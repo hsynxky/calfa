@@ -5,3 +5,6 @@ verify_jwt = false   # cron çağırır; x-cron-secret başlığıyla korunur
 
 [functions.answer-question]
 verify_jwt = true
+
+[functions.ai-check]
+verify_jwt = false   # zamanlayıcının gizli değeriyle korunur
