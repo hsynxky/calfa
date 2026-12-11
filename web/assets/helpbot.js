@@ -323,7 +323,7 @@
 
   // ---------- Arayüz
   // Bot logosu: Calfa'nın C harfi ters çevrilip gülümsemeye, sarı nokta iki göze dönüşür.
-  var LOGO = '<svg viewBox="0 0 100 108" aria-hidden="true"><path class="hb-lb" d="M18 0h64a18 18 0 0 1 18 18v52a18 18 0 0 1-18 18H34L12 104l4-16A18 18 0 0 1 0 70V18A18 18 0 0 1 18 0z" fill="#14532d"/><path class="hb-ls2" transform="translate(50 53) scale(.8) rotate(-90) translate(-50.9 -46)" d="M66 30A22 22 0 1 0 66 62" stroke="#fff" stroke-width="11" stroke-linecap="round" fill="none"/><circle class="hb-eye" cx="34" cy="26" r="7" fill="#f6b81a"/><circle class="hb-eye" cx="66" cy="26" r="7" fill="#f6b81a"/></svg>';
+  var LOGO = '<svg viewBox="0 0 100 108" aria-hidden="true"><path class="hb-lb" d="M18 0h64a18 18 0 0 1 18 18v52a18 18 0 0 1-18 18H34L12 104l4-16A18 18 0 0 1 0 70V18A18 18 0 0 1 18 0z" fill="#14532d"/><path class="hb-ls2" d="M36.9 47.5A18 11.5 0 1 0 63.1 47.5" stroke="#fff" stroke-width="9.5" stroke-linecap="round" fill="none"/><circle class="hb-eye" cx="40" cy="30" r="6" fill="#f6b81a"/><circle class="hb-eye" cx="60" cy="30" r="6" fill="#f6b81a"/></svg>';
   var CSS = '#hb-btn{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:62px;height:62px;border:0;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 8px 18px rgba(20,83,45,.35));transition:transform .2s ease}' +
     '#hb-btn:hover{transform:translateY(-2px) scale(1.04)}#hb-btn:focus-visible{outline:3px solid #f6b81a;outline-offset:4px;border-radius:16px}#hb-btn svg{width:100%;height:100%;display:block}' +
     '#hb-btn .hb-dot{position:absolute;top:-4px;left:-6px;background:#f6b81a;color:#13201a;font:700 11px/1 Figtree,system-ui,sans-serif;padding:5px 7px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.15);transform:translateX(-100%);pointer-events:none}' +
@@ -346,8 +346,8 @@
     '.hb-chips{display:flex;flex-wrap:wrap;gap:6px}.hb-chips button{border:1px solid rgba(20,83,45,.25);background:#fff;color:#14532d;border-radius:999px;padding:6px 11px;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}.hb-chips button:hover{background:#eaf3ec}' +
     '#hb form{display:flex;align-items:center;gap:6px;margin:0 10px 10px;padding:6px 6px 6px 14px;border:1px solid rgba(20,83,45,.16);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(19,32,26,.06),0 12px 28px -18px rgba(19,32,26,.45);transition:border-color .15s,box-shadow .15s}#hb form:focus-within{border-color:#14532d;box-shadow:0 0 0 3px rgba(20,83,45,.12)}' +
     '#hb form input{flex:1;min-width:0;border:0;outline:0;padding:8px 0;font:inherit;color:inherit;background:none}' +
-    '#hb form button{flex:none;position:relative;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:#14532d;color:#fff;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}#hb form button:hover{background:#0f4024;transform:translateY(-1px)}#hb form button svg{width:18px;height:18px}' +
-    '#hb form .hb-go[data-m=mic]{background:#f1f4f2;color:#14532d}#hb form .hb-go[data-m=mic]:hover{background:#e4ebe6}#hb form .hb-go[data-m=stop]{background:#d92d20;box-shadow:0 0 0 calc(3px + var(--lv,0) * 9px) rgba(217,45,32,.18)}#hb form .hb-go[data-m=wait]{background:#cfd9d2;cursor:progress}#hb form .hb-go[data-m=wait] svg{animation:hbspin .9s linear infinite}@keyframes hbspin{to{transform:rotate(360deg)}}#hb form.listening input::placeholder{color:#d92d20}' +
+    '#hb form button{flex:none;position:relative;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:10px;background:#14532d;color:#fff;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}#hb form button:hover{background:#0f4024;transform:translateY(-1px)}#hb form button svg{width:18px;height:18px}' +
+    '#hb form .hb-go[data-m=mic]{background:#f1f4f2;color:#14532d}#hb form .hb-go[data-m=mic]:hover{background:#e4ebe6}#hb form .hb-go[data-m=stop]{background:#14532d}#hb form .hb-go[data-m=wait]{background:#cfd9d2;cursor:progress}#hb form .hb-go[data-m=wait] svg{animation:hbspin .9s linear infinite}@keyframes hbspin{to{transform:rotate(360deg)}}#hb form.listening input::placeholder{color:#14532d}#hb .hb-wave{flex:none;width:84px;height:28px;display:none}#hb form.listening .hb-wave{display:block}' +
 
     '.hb-typing{display:inline-flex;gap:4px;padding:6px 2px}.hb-typing i{width:6px;height:6px;border-radius:50%;background:#14532d;opacity:.35;animation:hbt 1s infinite}.hb-typing i:nth-child(2){animation-delay:.15s}.hb-typing i:nth-child(3){animation-delay:.3s}@keyframes hbt{50%{opacity:1}}' +
     '.hb-pv{align-self:stretch;margin:-2px 0 2px;background:#fff;border:1px solid rgba(20,83,45,.12);border-radius:14px;padding:12px;font-size:13px;line-height:1.4;animation:hbin .25s ease}@keyframes hbin{from{opacity:0;transform:translateY(6px)}}' +
@@ -395,7 +395,7 @@
       '<header>' + LOGO + '<div class="hb-ti"><b>Calfa Yardım Asistanı</b><small>Otomatik yardım asistanı. Şifre ya da API anahtarı yazma.</small></div></header>' +
       '<div id="hb-log" aria-live="polite"></div>' +
       '<form autocomplete="off"><input id="hb-in" maxlength="300" placeholder="Calfa hakkında bir şey sor" aria-label="Sorunu yaz">' +
-      '<button class="hb-go" type="button"></button></form>');
+      '<canvas class="hb-wave" width="168" height="56" aria-hidden="true"></canvas><button class="hb-go" type="button"></button></form>');
     D.body.appendChild(box); D.body.appendChild(btn);
     var log = box.querySelector('#hb-log'), inp = box.querySelector('#hb-in'), store = W.sessionStorage, hist = [];
     try { hist = JSON.parse(store.getItem('calfa-help') || '[]'); } catch (_) { hist = []; }
@@ -606,6 +606,22 @@
     }
 
     // ---------- Dikte: mikrofon butonu. Konuşmayı yazıya çevirip kutuya yazar, gönderme kararı kullanıcıda.
+    // Dikte sırasında sesin yüksekliğine göre kayan dalga çizgileri.
+    var wave = box.querySelector('.hb-wave'), wctx = wave.getContext && wave.getContext('2d'), wl = [], wraf = 0;
+    function waveDraw() {
+      if (!wctx) return;
+      var W2 = wave.width, H2 = wave.height, n = 24, bw = W2 / n;
+      wctx.clearRect(0, 0, W2, H2); wctx.fillStyle = '#14532d';
+      for (var i = 0; i < n; i++) {
+        var v = wl[wl.length - n + i] || 0, h = Math.max(4, Math.min(H2, v * H2 * 1.4));
+        var x = i * bw + bw * 0.25, w = bw * 0.5, y = (H2 - h) / 2, r = w / 2;
+        wctx.globalAlpha = 0.35 + 0.65 * (i / n);
+        wctx.beginPath(); wctx.moveTo(x + r, y); wctx.lineTo(x + w - r, y); wctx.arc(x + w - r, y + r, r, -Math.PI / 2, 0); wctx.lineTo(x + w, y + h - r); wctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2); wctx.lineTo(x + r, y + h); wctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI); wctx.lineTo(x, y + r); wctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5); wctx.fill();
+      }
+      wctx.globalAlpha = 1;
+    }
+    function waveLevel(l) { wl.push(Math.sqrt(l)); if (wl.length > 60) wl.shift(); if (!wraf) wraf = requestAnimationFrame(function () { wraf = 0; waveDraw(); }); }
+    function waveReset() { wl = []; waveDraw(); }
     var dmic = null, dj = null;
     // Konuşurken kelimeler yazı kutusunda belirir: her kısa duraklamada parça kesinleşir, parça sürerken ara sonuç gösterilir.
     function dictStart() {
@@ -627,7 +643,7 @@
       var cur = null;
       dmic = Mic({
         silenceMs: 1800, noSpeechMs: 8000, maxMs: 60000,
-        onLevel: function (l) { go.style.setProperty('--lv', l.toFixed(2)); },
+        onLevel: waveLevel,
         onSeg: function (audio, final) {
           if (!cur) { cur = { t: '', v: 0, fin: false }; job.segs.push(cur); }
           var seg = cur, v = ++seg.v; if (final) { seg.fin = true; cur = null; }
@@ -639,7 +655,7 @@
           }).catch(function () { job.failed = true; }).then(function () { job.pending--; maybeDone(); });
         },
         onEnd: function () {
-          dmic = null; go.style.removeProperty('--lv');
+          dmic = null; waveReset();
           if (dj !== job) return;
           job.ended = true;
           if (job.pending) { dict = 2; setGo(); }
