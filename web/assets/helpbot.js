@@ -495,7 +495,7 @@
 
     var SCRIPT = (D.querySelector('script[src*="helpbot.js"]') || {}).src || (location.origin + '/assets/helpbot.js');
     var CAN = !!(W.Worker && W.WebAssembly && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (W.AudioContext || W.webkitAudioContext));
-    var SIZE = { stt: 80, tts: 95 };
+    var SIZE = { stt: 80, tts: W.navigator.gpu ? 330 : 95 };
     var VE = (function () {
       var wk = null, seq = 0, cb = {}, ready = {}, loading = {}, prog = {}, onProg = null;
       function worker() {
