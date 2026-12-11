@@ -9,9 +9,12 @@ Trendyol'daki cevap bekleyen müşteri sorularını çeker, ilan ve onaylı SSS'
 - `supabase/functions/_shared/` — Trendyol istemcisi, cevap kontrolü (guard), istem ve Claude çağrısı.
 
 ## Ortam değişkenleri (Supabase panelinden girilir)
-- `ANTHROPIC_API_KEY` — Claude API anahtarı
+- `AI_PROVIDER` — `gemini` ya da `claude` (boşsa: `GEMINI_API_KEY` varsa gemini)
+- `GEMINI_API_KEY` — Gemini API anahtarı
+- `GEMINI_MODEL` — isteğe bağlı, varsayılan `gemini-3.8-flash`
+- `ANTHROPIC_API_KEY` — Claude API anahtarı (Claude kullanılırsa)
 - `TRENDYOL_ENV` — `stage` ise test ortamı kullanılır
-- `CALFA_MODEL` — isteğe bağlı, varsayılan `claude-opus-5-5`
+- `CALFA_MODEL` — Claude için isteğe bağlı, varsayılan `claude-opus-5-5`
 
 Satıcıların Trendyol API anahtarlarını satıcılar kendi panelinden girer; kodda veya depoda anahtar tutulmaz.
 
