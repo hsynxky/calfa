@@ -54,9 +54,7 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 `web/assets/helpbot.js` bütün sayfalarda sağ altta logolu bir yardım asistanı açar. Konuya göre önizleme kartı gösterir (`PV`: Stüdyo modları, paketler, hızlı kâr ve kampanya hesabı, buybox, stok, iade, sezon takvimi vb.; hepsi örnek veri). Yapay zekâya bağlı değildir ve ağ isteği yapmaz: bilgi tabanı dosyanın içindeki `KB` listesidir, anahtar kelime ve yazım hatası toleranslı eşleştirmeyle cevap verir. Gündelik sorular (selam, saat, tarih, yüzde ve KDV hesabı, basit aritmetik) da dosyada. Yeni bilgi için `KB`'ye `{ id, k: [anahtar kelimeler], a: 'cevap', l: [[etiket, 'sayfa.html']] }` ekle; `=` ile başlayan kelime yalnızca tam eşleşir.
 
 ### Ses (dikte ve sesli sohbet)
-- Tamamı tarayıcıda, cihaz içinde çalışır; ses sunucuya gitmez. İşçi: `web/assets/voice/worker.js`.
-- Tanıma: Whisper base (MIT) · Seslendirme: Kokoro-82M (Apache-2.0) · Çalıştırıcı: transformers.js (Apache-2.0).
-- Türkçe telaffuz: `web/assets/voice/tr-g2p.js` (kendi kurallarımız, espeak yok).
-- Modeller `/m/...` yolundan, `worker/index.js` üzerinden sabitlenmiş sürümle Hugging Face'ten gelir (izinli liste).
-- `_headers` içindeki COOP/COEP (credentialless) çok çekirdekli çalışma içindir; mikrofon `microphone=(self)` ile açıktır.
-- Seslendirme şimdilik aksanlı (Türkçe eğitilmiş ticari lisanslı ses yok); kendi sesimiz eğitilince değiştirilecek.
+- Tarayıcıya model indirilmez, tarayıcının yerleşik konuşma özellikleri kullanılmaz.
+- `worker/index.js`: `/api/stt` sesi Cloudflare Workers AI üzerinde Whisper Large v3 Turbo (MIT) ile yazıya çevirir (`wrangler.jsonc` içinde `ai` bağlantısı; önizlemeler için `previews` içinde de tanımlı). Workers AI'ın günlük ücretsiz kotası: 10.000 neuron, yaklaşık 200 dakika ses.
+- `/api/tts`: bot sesi. Ses seçilene kadar 501 döner; sesli sohbette cevap yazıyla gösterilir.
+- Yalnızca sitenin kendi sayfaları çağırabilir; ses en fazla yaklaşık 34 saniye.
