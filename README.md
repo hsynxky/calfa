@@ -48,3 +48,7 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 - **Panel ekranları:** Özet, Satışlar ve kâr (CSV muhasebe dökümü), Stok tahmini, Haftalık rapor (yazdır/PDF), Fiyat alarmı, Toplu düzenleme, Kargo ve iade, E-ihracat, Sezon takvimi, Otomatik kurallar. Panel PWA olarak telefona eklenebilir (`manifest.webmanifest`, `sw.js`).
 - **Site rozetleri:** `assets/status.js` ürün sayfalarına "Panelde / Panelde, kısmen / Yakında" durumunu ekler.
 - **Doğrulanmamış:** buybox isteğindeki `storeFrontCode: TR` başlığı gerçek mağazayla denenmedi.
+
+## Yardım botu
+
+`web/assets/helpbot.js` bütün sayfalarda sağ altta logolu bir yardım botu açar. Yapay zekâya bağlı değildir ve ağ isteği yapmaz: bilgi tabanı dosyanın içindeki `KB` listesidir, anahtar kelime ve yazım hatası toleranslı eşleştirmeyle cevap verir. Gündelik sorular (selam, saat, tarih, yüzde ve KDV hesabı, basit aritmetik) da dosyada. Yeni bilgi için `KB`'ye `{ id, k: [anahtar kelimeler], a: 'cevap', l: [[etiket, 'sayfa.html']] }` ekle; `=` ile başlayan kelime yalnızca tam eşleşir.
