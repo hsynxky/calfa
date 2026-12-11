@@ -298,8 +298,7 @@
     '#hb{position:fixed;right:20px;bottom:94px;z-index:2147483000;width:min(400px,calc(100vw - 24px));height:min(620px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fbfaf6;color:#13201a;border:1px solid rgba(20,83,45,.14);border-radius:18px;box-shadow:0 24px 60px rgba(10,30,18,.28);overflow:hidden;font:400 14.5px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;opacity:0;transform:translateY(12px) scale(.98);transform-origin:bottom right;pointer-events:none;visibility:hidden;transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}' +
     '#hb.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .18s ease,transform .18s ease}' +
     '#hb header{position:absolute;top:10px;left:10px;right:10px;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;background:rgba(20,83,45,.96);color:#fff;backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-radius:16px;box-shadow:0 1px 2px rgba(19,32,26,.08),0 14px 30px -16px rgba(20,83,45,.6)}' +
-    '#hb header>svg{width:28px;height:30px;flex:none}#hb header>svg path:first-child{fill:#fff}#hb header>svg path:nth-child(2){stroke:#14532d}#hb header .hb-ti{min-width:0;flex:1}#hb header b{display:flex;align-items:center;gap:6px;font-size:14.5px;letter-spacing:-.01em}#hb header b::after{content:"";width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.2)}#hb header small{display:block;color:rgba(255,255,255,.78);font-size:11px;line-height:1.35}' +
-    '#hb .hb-hb{flex:none;display:grid;place-items:center;background:rgba(255,255,255,.12);border:0;color:#fff;width:32px;height:32px;border-radius:11px;font-size:19px;line-height:1;cursor:pointer;transition:background .15s}#hb .hb-hb:hover{background:rgba(255,255,255,.22)}#hb .hb-hb svg{width:17px;height:17px}#hb .hb-hb[aria-pressed=true]{background:#f6b81a;color:#13201a}' +
+    '#hb header>svg{width:28px;height:30px;flex:none}#hb header>svg path:first-child{fill:#fff}#hb header>svg path:nth-child(2){stroke:#14532d}#hb header .hb-ti{min-width:0;flex:1}#hb header b{display:block;font-size:14.5px;letter-spacing:-.01em}#hb header small{display:block;color:rgba(255,255,255,.78);font-size:11px;line-height:1.35}' +
     '#hb-log{flex:1;overflow-y:auto;padding:94px 16px 12px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}' +
     '.hb-m{white-space:pre-line;word-wrap:break-word}.hb-bot{align-self:stretch;padding:2px 2px 0;color:#13201a}.hb-me{align-self:flex-end;max-width:82%;padding:9px 14px;border-radius:18px;background:#14532d;color:#fff;animation:hbme .28s cubic-bezier(.2,.8,.2,1)}@keyframes hbme{from{opacity:0;transform:translateY(8px) scale(.96)}}' +
     '.hb-w{display:inline;animation:hbw .42s ease both}@keyframes hbw{from{opacity:0;filter:blur(3px)}}.hb-line{display:block;animation:hbl .45s cubic-bezier(.2,.8,.2,1) both}@keyframes hbl{from{opacity:0;transform:translateY(-6px)}}' +
@@ -314,7 +313,15 @@
     '.hb-chips{display:flex;flex-wrap:wrap;gap:6px}.hb-chips button{border:1px solid rgba(20,83,45,.25);background:#fff;color:#14532d;border-radius:999px;padding:6px 11px;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}.hb-chips button:hover{background:#eaf3ec}' +
     '#hb form{display:flex;align-items:center;gap:6px;margin:0 10px 10px;padding:6px 6px 6px 14px;border:1px solid rgba(20,83,45,.16);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(19,32,26,.06),0 12px 28px -18px rgba(19,32,26,.45);transition:border-color .15s,box-shadow .15s}#hb form:focus-within{border-color:#14532d;box-shadow:0 0 0 3px rgba(20,83,45,.12)}' +
     '#hb form input{flex:1;min-width:0;border:0;outline:0;padding:8px 0;font:inherit;color:inherit;background:none}' +
-    '#hb form button{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:11px;background:#14532d;color:#fff;cursor:pointer;transition:transform .15s,background .15s}#hb form button:hover{background:#0f4024;transform:translateY(-1px)}#hb form button:disabled{background:#cfd9d2;cursor:default;transform:none}#hb form button svg{width:18px;height:18px}#hb form .hb-mic{background:#f1f4f2;color:#14532d}#hb form .hb-mic:hover{background:#e4ebe6}#hb form .hb-mic.rec{background:#d92d20;color:#fff;animation:hbrec 1.2s ease-in-out infinite}@keyframes hbrec{50%{box-shadow:0 0 0 6px rgba(217,45,32,.18)}}#hb form.listening input::placeholder{color:#d92d20}' +
+    '#hb form button{flex:none;position:relative;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:#14532d;color:#fff;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}#hb form button:hover{background:#0f4024;transform:translateY(-1px)}#hb form button svg{width:18px;height:18px}' +
+    '#hb form .hb-go[data-m=mic]{background:#f1f4f2;color:#14532d}#hb form .hb-go[data-m=mic]:hover{background:#e4ebe6}#hb form .hb-go[data-m=stop]{background:#d92d20;box-shadow:0 0 0 calc(3px + var(--lv,0) * 9px) rgba(217,45,32,.18)}#hb form .hb-go[data-m=wait]{background:#cfd9d2;cursor:progress}#hb form .hb-go[data-m=wait] svg{animation:hbspin .9s linear infinite}@keyframes hbspin{to{transform:rotate(360deg)}}#hb form.listening input::placeholder{color:#d92d20}' +
+    '#hb form .hb-vc{background:#13201a}#hb form .hb-vc:hover{background:#000}#hb form .hb-vc i{display:block;width:2.5px;margin:0 1.25px;border-radius:2px;background:#fff;height:6px}#hb form .hb-vc span{display:flex;align-items:center;height:18px}#hb form .hb-vc i:nth-child(2){height:12px}#hb form .hb-vc i:nth-child(3){height:16px}#hb form .hb-vc i:nth-child(4){height:9px}#hb form .hb-vc:hover i{animation:hbbar .9s ease-in-out infinite}#hb form .hb-vc:hover i:nth-child(2){animation-delay:.12s}#hb form .hb-vc:hover i:nth-child(3){animation-delay:.24s}#hb form .hb-vc:hover i:nth-child(4){animation-delay:.36s}@keyframes hbbar{50%{transform:scaleY(.45)}}' +
+    '#hb.voice form,#hb.voice #hb-log{visibility:hidden}.hb-vo{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:96px 24px 24px;background:radial-gradient(120% 70% at 50% 42%,#f3f7f1 0,#fbfaf6 60%);animation:hbfade .3s ease both;text-align:center}' +
+    '.hb-orb{position:relative;width:132px;height:132px;cursor:pointer;margin-bottom:6px}.hb-orb i{position:absolute;inset:0;border-radius:50%}.hb-orb i:nth-child(1){background:radial-gradient(circle at 35% 30%,#3a9a62,#14532d 62%,#0c3a20);box-shadow:0 18px 40px -12px rgba(20,83,45,.55);transform:scale(calc(1 + var(--lv,0) * .22));transition:transform .08s linear}.hb-orb i:nth-child(2){inset:-10px;border:2px solid rgba(20,83,45,.18);transform:scale(calc(1 + var(--lv,0) * .35))}.hb-orb i:nth-child(3){inset:-22px;border:2px solid rgba(246,184,26,0);transition:border-color .3s}' +
+    '.hb-vo[data-s=listening] .hb-orb i:nth-child(2){animation:hbbreath 2.4s ease-in-out infinite}@keyframes hbbreath{50%{inset:-16px;border-color:rgba(20,83,45,.3)}}.hb-vo[data-s=thinking] .hb-orb i:nth-child(3),.hb-vo[data-s=loading] .hb-orb i:nth-child(3){border-color:rgba(246,184,26,.95) transparent transparent transparent;animation:hbspin 1s linear infinite}.hb-vo[data-s=speaking] .hb-orb i:nth-child(1){background:radial-gradient(circle at 35% 30%,#ffd76a,#f6b81a 45%,#14532d 100%)}' +
+    '.hb-vs{font-weight:700;font-size:15px;color:#14532d}.hb-vt{max-width:320px;min-height:42px;max-height:120px;overflow:auto;font-size:13.5px;line-height:1.45;color:#55635b;white-space:pre-line}.hb-vp{width:200px;height:6px;border-radius:99px;background:#e4ebe6;overflow:hidden}.hb-vp i{display:block;height:100%;width:0;background:#14532d;transition:width .3s}' +
+    '.hb-vx{border:0;border-radius:999px;padding:10px 18px;background:#13201a;color:#fff;font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer}.hb-vx:hover{background:#000}' +
+    '.hb-sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;background:#fff;border:1px solid rgba(20,83,45,.16);border-radius:16px;padding:14px;box-shadow:0 18px 40px -14px rgba(19,32,26,.45);animation:hbcard .35s cubic-bezier(.2,.8,.2,1) both;font-size:13.5px}.hb-sheet p{margin:6px 0 12px;color:#3d4a43;line-height:1.45}.hb-sheet div{display:flex;gap:8px}.hb-sheet button{border:0;border-radius:999px;padding:9px 14px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}.hb-sy{background:#14532d;color:#fff}.hb-sn{background:#f1f4f2;color:#14532d}' +
 
     '.hb-typing{display:inline-flex;gap:4px;padding:6px 2px}.hb-typing i{width:6px;height:6px;border-radius:50%;background:#14532d;opacity:.35;animation:hbt 1s infinite}.hb-typing i:nth-child(2){animation-delay:.15s}.hb-typing i:nth-child(3){animation-delay:.3s}@keyframes hbt{50%{opacity:1}}' +
     '.hb-pv{align-self:stretch;margin:-2px 0 2px;background:#fff;border:1px solid rgba(20,83,45,.12);border-radius:14px;padding:12px;font-size:13px;line-height:1.4;animation:hbin .25s ease}@keyframes hbin{from{opacity:0;transform:translateY(6px)}}' +
@@ -359,12 +366,11 @@
     D.body.classList.add('hb-on');
     var btn = el('button', { id: 'hb-btn', type: 'button', 'aria-label': 'Yardım botunu aç', 'aria-expanded': 'false', 'aria-controls': 'hb', title: 'Yardım' }, LOGO + '<span class="hb-dot">Yardım?</span>');
     var box = el('section', { id: 'hb', role: 'dialog', 'aria-label': 'Calfa yardım', 'aria-hidden': 'true' },
-      '<header>' + LOGO + '<div class="hb-ti"><b>Calfa Yardım Asistanı</b><small>Otomatik yardım asistanı. Şifre ya da API anahtarı yazma.</small></div>' +
-      '<button class="hb-hb hb-spk" type="button" aria-pressed="false" aria-label="Cevapları sesli oku" title="Cevapları sesli oku"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>' +
-      '<button class="hb-hb hb-dl" type="button" aria-label="Sohbet dökümünü indir" title="Sohbet dökümünü indir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg></button>' +
-      '<button class="hb-hb hb-x" type="button" aria-label="Kapat">×</button></header>' +
+      '<header>' + LOGO + '<div class="hb-ti"><b>Calfa Yardım Asistanı</b><small>Otomatik yardım asistanı. Şifre ya da API anahtarı yazma.</small></div></header>' +
       '<div id="hb-log" aria-live="polite"></div>' +
-      '<form autocomplete="off"><input id="hb-in" maxlength="300" placeholder="Calfa hakkında bir şey sor" aria-label="Sorunu yaz"><button class="hb-mic" type="button" aria-label="Sesle sor" title="Sesle sor" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" aria-label="Gönder" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>');
+      '<form autocomplete="off"><input id="hb-in" maxlength="300" placeholder="Calfa hakkında bir şey sor" aria-label="Sorunu yaz">' +
+      '<button class="hb-vc" type="button" aria-label="Sesli sohbet" title="Sesli sohbet"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>' +
+      '<button class="hb-go" type="button"></button></form>');
     D.body.appendChild(box); D.body.appendChild(btn);
     var log = box.querySelector('#hb-log'), inp = box.querySelector('#hb-in'), store = W.sessionStorage, hist = [];
     try { hist = JSON.parse(store.getItem('calfa-help') || '[]'); } catch (_) { hist = []; }
@@ -430,11 +436,12 @@
       following = true; var ty = el('div', { class: 'hb-m hb-bot' }, '<span class="hb-typing"><i></i><i></i><i></i></span>'); log.appendChild(ty); follow();
       setTimeout(function () {
         ty.remove();
-        var r = answer(q);
-        push({ t: r.a, l: r.l || null, pv: r.pv || null, relLabel: r.relLabel || null, chips: !!r.chips, rel: (r.rel || []).map(function (x) { return [x.l[0][0], x.k[0].replace(/^=/, '')]; }) }, true);
-        if (W.__hbSay) W.__hbSay(r.a);
+        push(botMsg(answer(q)), true);
       }, 260 + Math.min(500, q.length * 8));
     }
+    function botMsg(r) { return { t: r.a, l: r.l || null, pv: r.pv || null, relLabel: r.relLabel || null, chips: !!r.chips, rel: (r.rel || []).map(function (x) { return [x.l[0][0], x.k[0].replace(/^=/, '')]; }) }; }
+    // Sesli sohbette soru ve cevap beklemeden sohbet geçmişine yazılır.
+    function reply(q) { push({ me: 1, t: q }); var r = answer(q); push(botMsg(r), true); return r; }
     function open(v) {
       box.classList.toggle('on', v); btn.classList.toggle('open', v);
       btn.setAttribute('aria-expanded', v); box.setAttribute('aria-hidden', !v);
@@ -445,57 +452,285 @@
           else push({ t: special('@greet'), chips: true }, true);
         }
         log.scrollTop = log.scrollHeight; setTimeout(function () { inp.focus(); }, 60);
-      }
-      try { store.setItem('calfa-help-open', v ? '1' : ''); } catch (_) { }
+      } else { dictStop(true); convEnd(); }
     }
+    // Açık kalma durumu saklanmaz: bir bağlantıya tıklayınca yalnızca o sayfa açılır, bot kapalı gelir.
+    try { store.removeItem('calfa-help-open'); store.removeItem('calfa-help-speak'); } catch (_) { }
     btn.onclick = function () { open(!box.classList.contains('on')); };
-    box.querySelector('.hb-x').onclick = function () { open(false); btn.focus(); };
-    var sendBtn = box.querySelector('form button[type=submit]');
-    voice();
-    inp.addEventListener('input', function () { sendBtn.disabled = !inp.value.trim(); });
-    box.querySelector('form').onsubmit = function (e) { e.preventDefault(); var v = inp.value; inp.value = ''; sendBtn.disabled = true; ask(v); };
+    // Pencere dışında herhangi bir yere dokununca kapanır.
+    D.addEventListener('pointerdown', function (e) {
+      if (!box.classList.contains('on')) return;
+      if (box.contains(e.target) || btn.contains(e.target)) return;
+      open(false);
+    }, true);
+    box.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && !e.defaultPrevented) open(false); });
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) { open(false); btn.focus(); } });
-    try { if (store.getItem('calfa-help-open')) open(true); } catch (_) { }
-    // ---------- Ses: tarayıcının yerleşik konuşma tanıma ve sesli okuma özellikleri (ek ücret, kütüphane ya da sunucu yok).
-    var speakOn = false, spokenAsk = false;
-    try { speakOn = store.getItem('calfa-help-speak') === '1'; } catch (_) { }
-    var spk = box.querySelector('.hb-spk');
-    function trVoice() { var vs = W.speechSynthesis ? W.speechSynthesis.getVoices() : []; return vs.filter(function (v) { return /^tr/i.test(v.lang); })[0] || null; }
-    function say(t) {
-      if (!W.speechSynthesis || !(speakOn || spokenAsk)) return;
-      spokenAsk = false; W.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(t).replace(/[•→]/g, ' ').replace(/\bTL\b/g, 'lira').replace(/%\s?(\d)/g, 'yüzde $1'));
-      u.lang = 'tr-TR'; u.rate = 1.02; var v = trVoice(); if (v) u.voice = v; W.speechSynthesis.speak(u);
-    }
-    W.__hbSay = say;
-    function setSpk(v) { speakOn = v; spk.setAttribute('aria-pressed', v); try { store.setItem('calfa-help-speak', v ? '1' : ''); } catch (_) { } if (!v && W.speechSynthesis) W.speechSynthesis.cancel(); }
-    if (!W.speechSynthesis) spk.hidden = true; else { setSpk(speakOn); spk.onclick = function () { setSpk(!speakOn); if (speakOn) say('Sesli okuma açık.'); }; }
-    box.querySelector('.hb-dl').onclick = function () {
-      var d = new Date(), out = ['Calfa Yardım Asistanı sohbet dökümü', d.toLocaleString('tr-TR'), ''];
-      hist.forEach(function (m) { out.push((m.me ? 'Sen: ' : 'Asistan: ') + m.t); (m.l || []).forEach(function (x) { out.push('  - ' + x[0] + ': ' + location.origin + '/' + x[1]); }); out.push(''); });
-      var a = el('a', { href: URL.createObjectURL(new Blob(['﻿' + out.join('\r\n')], { type: 'text/plain;charset=utf-8' })), download: 'calfa-yardim-' + d.toISOString().slice(0, 10) + '.txt' });
-      D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+
+    // ---------- Ses: tanıma (Whisper, MIT) ve seslendirme (Kokoro-82M, Apache-2.0) cihazın kendisinde çalışır.
+    // Tarayıcının yerleşik konuşma özellikleri kullanılmaz; ses hiçbir sunucuya gönderilmez.
+    var form = box.querySelector('form'), go = box.querySelector('.hb-go'), vc = box.querySelector('.hb-vc');
+    var IC = {
+      mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+      send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg>',
+      stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></svg>',
+      wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>'
     };
-    function voice() {
-      var SR = W.SpeechRecognition || W.webkitSpeechRecognition, mic = box.querySelector('.hb-mic'), form = box.querySelector('form');
-      if (!SR) return;
-      mic.hidden = false;
-      var rec = null, ph = inp.placeholder;
-      var stop = function () { mic.classList.remove('rec'); form.classList.remove('listening'); inp.placeholder = ph; mic.setAttribute('aria-label', 'Sesle sor'); };
-      mic.onclick = function () {
-        if (rec) { rec.stop(); return; }
-        if (W.speechSynthesis) W.speechSynthesis.cancel();
-        rec = new SR(); rec.lang = 'tr-TR'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-        try { if ('processLocally' in rec) rec.processLocally = false; } catch (_) { }
-        var finalText = '';
-        rec.onresult = function (e) {
-          var t = ''; for (var i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else t += e.results[i][0].transcript; }
-          inp.value = (finalText + t).trim(); sendBtn.disabled = !inp.value;
+    var LBL = { mic: 'Sesle yaz', send: 'Gönder', stop: 'Dinlemeyi bitir', wait: 'Yazıya çevriliyor' };
+    var dict = 0, PH = inp.placeholder;
+    function setGo() {
+      var m = dict === 1 ? 'stop' : dict === 2 ? 'wait' : (inp.value.trim() ? 'send' : 'mic');
+      if (go.getAttribute('data-m') === m) return;
+      go.setAttribute('data-m', m); go.innerHTML = IC[m]; go.setAttribute('aria-label', LBL[m]); go.title = LBL[m];
+    }
+    setGo();
+    inp.addEventListener('input', setGo);
+    form.onsubmit = function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v || dict) return; inp.value = ''; setGo(); ask(v); };
+    go.onclick = function () {
+      var m = go.getAttribute('data-m');
+      if (m === 'send') form.requestSubmit ? form.requestSubmit() : form.onsubmit({ preventDefault: function () { } });
+      else if (m === 'mic') dictStart();
+      else if (m === 'stop') dictStop();
+    };
+    vc.onclick = function () { convStart(); };
+
+    var SCRIPT = (D.querySelector('script[src*="helpbot.js"]') || {}).src || (location.origin + '/assets/helpbot.js');
+    var CAN = !!(W.Worker && W.WebAssembly && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (W.AudioContext || W.webkitAudioContext));
+    var SIZE = { stt: 80, tts: 95 };
+    var VE = (function () {
+      var wk = null, seq = 0, cb = {}, ready = {}, loading = {}, prog = {}, onProg = null;
+      function worker() {
+        if (wk) return wk;
+        wk = new Worker(new URL('voice/worker.js', SCRIPT), { type: 'module' });
+        wk.onmessage = function (e) {
+          var m = e.data || {};
+          if (m.t === 'progress') {
+            var p = prog[m.part] || (prog[m.part] = {}); p[m.file] = [m.loaded, m.total || m.loaded];
+            if (onProg) onProg(pct());
+          } else if (m.t === 'ready') { m.parts.forEach(function (x) { ready[x] = 1; }); (loading.cbs || []).forEach(function (f) { f(); }); }
+          else if (m.t === 'error' && m.id == null) { (loading.errs || []).forEach(function (f) { f(m.message); }); }
+          else if (cb[m.id]) cb[m.id](m);
         };
-        rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') push({ t: 'Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki mikrofon simgesinden izin verip tekrar deneyebilirsin.' }, true); else if (e.error === 'no-speech') inp.placeholder = ph; };
-        rec.onend = function () { rec = null; stop(); var v = inp.value.trim(); if (finalText.trim() && v) { inp.value = ''; sendBtn.disabled = true; spokenAsk = true; ask(v); } };
-        try { rec.start(); mic.classList.add('rec'); form.classList.add('listening'); inp.placeholder = 'Dinliyorum… konuşabilirsin'; mic.setAttribute('aria-label', 'Dinlemeyi durdur'); } catch (_) { rec = null; stop(); }
+        wk.onerror = function (e) { var msg = (e && e.message) || 'worker'; (loading.errs || []).forEach(function (f) { f(msg); }); Object.keys(cb).forEach(function (k) { cb[k]({ t: 'error', message: msg }); }); };
+        return wk;
+      }
+      function pct() {
+        var l = 0, t = 0; Object.keys(prog).forEach(function (k) { Object.keys(prog[k]).forEach(function (f) { l += prog[k][f][0]; t += prog[k][f][1]; }); });
+        return t ? Math.min(99, Math.round(l / t * 100)) : 0;
+      }
+      return {
+        isReady: function (parts) { return parts.every(function (p) { return ready[p]; }); },
+        init: function (parts, progress) {
+          onProg = progress || null;
+          return new Promise(function (res, rej) {
+            if (parts.every(function (p) { return ready[p]; })) return res();
+            (loading.cbs = loading.cbs || []).push(function () { if (parts.every(function (p) { return ready[p]; })) res(); });
+            (loading.errs = loading.errs || []).push(rej);
+            worker().postMessage({ t: 'init', parts: parts });
+          });
+        },
+        stt: function (audio) {
+          return new Promise(function (res, rej) {
+            var id = ++seq; cb[id] = function (m) { delete cb[id]; if (m.t === 'error') rej(m.message); else res(m.text || ''); };
+            worker().postMessage({ t: 'stt', id: id, audio: audio }, [audio.buffer]);
+          });
+        },
+        tts: function (text, onChunk) {
+          var id = ++seq; cb[id] = function (m) { if (m.t === 'error' || m.last) delete cb[id]; onChunk(m); };
+          worker().postMessage({ t: 'tts', id: id, text: text });
+          return id;
+        },
+        cancel: function () { if (wk) wk.postMessage({ t: 'cancel' }); Object.keys(cb).forEach(function (k) { delete cb[k]; }); }
       };
+    })();
+
+    var actx = null;
+    function ac() { if (!actx) actx = new (W.AudioContext || W.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+
+    // Mikrofon kaydı ve basit ses etkinliği algılama (konuşma bitince kendiliğinden durur).
+    function Mic(o) {
+      var stream, src, proc, chunks = [], rate = 16000, speaking = false, heard = false, loud = 0, quietMs = 0, spokeMs = 0, waitMs = 0, floor = 0.004, startIdx = 0, done = false;
+      function finish(ok) {
+        if (done) return; done = true;
+        try { proc.disconnect(); src.disconnect(); } catch (_) { }
+        if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+        var from = Math.max(0, startIdx - 3), n = 0, i;
+        for (i = from; i < chunks.length; i++) n += chunks[i].length;
+        var all = new Float32Array(n), off = 0;
+        for (i = from; i < chunks.length; i++) { all.set(chunks[i], off); off += chunks[i].length; }
+        var r = rate / 16000, m = Math.floor(all.length / r), out = new Float32Array(m);
+        for (i = 0; i < m; i++) { var x = i * r, j = Math.floor(x), f = x - j; out[i] = (all[j] || 0) * (1 - f) + (all[j + 1] || 0) * f; }
+        o.onEnd(ok && heard ? out : null);
+      }
+      return {
+        start: function () {
+          var ctx = ac();
+          return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (s) {
+            if (done) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+            stream = s; rate = ctx.sampleRate; src = ctx.createMediaStreamSource(s); proc = ctx.createScriptProcessor(2048, 1, 1);
+            proc.onaudioprocess = function (e) {
+              if (done) return;
+              var d = e.inputBuffer.getChannelData(0), sum = 0; for (var i = 0; i < d.length; i++) sum += d[i] * d[i];
+              var rms = Math.sqrt(sum / d.length), ms = d.length / rate * 1000;
+              chunks.push(new Float32Array(d));
+              if (o.onLevel) o.onLevel(Math.min(1, rms * 9));
+              var thr = Math.max(0.012, floor * 3);
+              if (rms > thr) { loud++; quietMs = 0; if (!speaking && loud >= 2) { speaking = true; heard = true; if (!startIdx) startIdx = chunks.length - 2; } }
+              else { loud = 0; if (!speaking) floor = floor * 0.95 + rms * 0.05; quietMs += ms; }
+              if (speaking) { spokeMs += ms; if (quietMs > (o.silenceMs || 1000) && spokeMs > 350) finish(true); }
+              else { waitMs += ms; if (o.noSpeechMs && waitMs > o.noSpeechMs) finish(true); }
+              if (spokeMs > (o.maxMs || 15000)) finish(true);
+            };
+            src.connect(proc); proc.connect(ctx.destination);
+          });
+        },
+        stop: function () { finish(true); },
+        abort: function () { finish(false); }
+      };
+    }
+
+    // Seslendirme: gelen ses parçalarını sırayla çalar.
+    var Player = (function () {
+      var srcs = [], next = 0, an = null, endCb = null, lastDone = false, pending = 0;
+      function analyser() { if (!an) { an = ac().createAnalyser(); an.fftSize = 256; an.connect(ac().destination); } return an; }
+      return {
+        level: function () { if (!an || !srcs.length) return 0; var a = new Uint8Array(an.fftSize); an.getByteTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) { var v = (a[i] - 128) / 128; s += v * v; } return Math.min(1, Math.sqrt(s / a.length) * 5); },
+        reset: function (onEnd) { this.stop(); endCb = onEnd; lastDone = false; pending = 0; next = 0; },
+        push: function (audio, rate, last) {
+          var ctx = ac(); if (last) lastDone = true;
+          if (!audio || !audio.length) { if (last && !pending && endCb) { var f = endCb; endCb = null; f(); } return; }
+          var b = ctx.createBuffer(1, audio.length, rate); b.copyToChannel ? b.copyToChannel(audio, 0) : b.getChannelData(0).set(audio);
+          var s = ctx.createBufferSource(); s.buffer = b; s.connect(analyser());
+          var at = Math.max(ctx.currentTime + 0.05, next); s.start(at); next = at + b.duration; pending++; srcs.push(s);
+          s.onended = function () { pending--; srcs = srcs.filter(function (x) { return x !== s; }); if (lastDone && !pending && endCb) { var f = endCb; endCb = null; f(); } };
+        },
+        stop: function () { endCb = null; srcs.forEach(function (s) { try { s.onended = null; s.stop(); } catch (_) { } }); srcs = []; pending = 0; next = 0; }
+      };
+    })();
+
+    var BAD = /altyaz[ıi]|abone ol|izlediğiniz için|teşekkürler izlediğiniz|www\.|\.com/i;
+    function cleanHeard(t) { t = String(t || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); if (!t || BAD.test(t) || !/[a-zçğıöşü0-9]/i.test(t)) return ''; return t; }
+    function noVoice(msg) { push({ t: msg }, true); }
+    function micErr(e) {
+      var n = e && (e.name || e.message || e);
+      if (/NotAllowed|Permission|denied/i.test(n)) return 'Mikrofon izni verilmedi. Adres çubuğundaki kilit ya da mikrofon simgesinden izin verip tekrar deneyebilirsin.';
+      if (/NotFound|DevicesNotFound/i.test(n)) return 'Bir mikrofon bulamadım. Mikrofonun bağlı olduğundan emin olup tekrar dene.';
+      return 'Sesli özellik şu an başlatılamadı. Yazarak sormaya devam edebilirsin.';
+    }
+
+    // İlk kullanımda modellerin bir kez indirileceğini söyler ve onay ister.
+    function consent(parts, ok) {
+      try { if (W.localStorage.getItem('calfa-voice-ok')) return ok(); } catch (_) { }
+      var mb = parts.reduce(function (s, p) { return s + SIZE[p]; }, 0);
+      var sh = el('div', { class: 'hb-sheet', role: 'dialog', 'aria-label': 'Sesli kullanım' },
+        '<b>Sesli kullanım</b><p>Konuşma modelleri bir kez indirilir (yaklaşık ' + mb + ' MB), sonra tarayıcında saklanır. Sesin cihazından çıkmaz: ' + (parts.length > 1 ? 'tanıma ve seslendirme' : 'yazıya çevirme') + ' tarayıcının içinde yapılır. Mobil veride Wi-Fi önerilir.</p><div><button type="button" class="hb-sy">İndir ve başla</button><button type="button" class="hb-sn">Vazgeç</button></div>');
+      box.appendChild(sh); sh.querySelector('.hb-sy').focus();
+      sh.querySelector('.hb-sn').onclick = function () { sh.remove(); inp.focus(); };
+      sh.querySelector('.hb-sy').onclick = function () { sh.remove(); try { W.localStorage.setItem('calfa-voice-ok', '1'); } catch (_) { } ok(); };
+    }
+
+    // ---------- Dikte: mikrofon butonu. Konuşmayı yazıya çevirip kutuya yazar, gönderme kararı kullanıcıda.
+    var dmic = null;
+    function dictStart() {
+      if (!CAN) return noVoice('Bu tarayıcı cihaz içi ses tanımayı desteklemiyor. Güncel Chrome, Edge, Safari ya da Firefox ile deneyebilirsin.');
+      consent(['stt'], function () {
+        dict = 1; setGo(); form.classList.add('listening'); inp.placeholder = 'Dinliyorum… konuşabilirsin';
+        var loadErr = null;
+        VE.init(['stt'], function (p) { if (dict === 2) inp.placeholder = 'Ses modeli indiriliyor… %' + p; }).catch(function (e) { loadErr = e; });
+        dmic = Mic({
+          silenceMs: 1500, noSpeechMs: 8000, maxMs: 30000,
+          onLevel: function (l) { go.style.setProperty('--lv', l.toFixed(2)); },
+          onEnd: function (audio) {
+            dmic = null; go.style.removeProperty('--lv');
+            if (!audio || dict === 0) { dictReset(); return; }
+            dict = 2; setGo(); inp.placeholder = VE.isReady(['stt']) ? 'Yazıya çeviriyorum…' : 'Ses modeli indiriliyor…';
+            VE.init(['stt'], function (p) { if (dict === 2) inp.placeholder = 'Ses modeli indiriliyor… %' + p; })
+              .then(function () { if (dict === 2) inp.placeholder = 'Yazıya çeviriyorum…'; return VE.stt(audio); })
+              .then(function (t) { t = cleanHeard(t); dictReset(); if (t) { inp.value = (inp.value ? inp.value.trim() + ' ' : '') + t; setGo(); inp.focus(); } else inp.placeholder = 'Anlayamadım, tekrar dener misin?'; })
+              .catch(function () { dictReset(); noVoice('Ses modeli yüklenemedi. Bağlantını kontrol edip tekrar deneyebilirsin.'); });
+          }
+        });
+        dmic.start().catch(function (e) { dmic = null; dictReset(); noVoice(micErr(e)); });
+      });
+    }
+    function dictReset() { dict = 0; form.classList.remove('listening'); inp.placeholder = PH; setGo(); }
+    function dictStop(cancel) { if (!dmic) { if (cancel && dict) dictReset(); return; } if (cancel) { dict = 0; dmic.abort(); dictReset(); } else dmic.stop(); }
+
+    // ---------- Sesli sohbet: dinle → anla → cevapla → seslendir → tekrar dinle.
+    var cv = null;
+    function convUI() {
+      var o = el('div', { class: 'hb-vo', role: 'region', 'aria-label': 'Sesli sohbet' },
+        '<div class="hb-orb" aria-hidden="true"><i></i><i></i><i></i></div><div class="hb-vs" aria-live="polite"></div><div class="hb-vt"></div>' +
+        '<div class="hb-vp" hidden><i></i></div><div class="hb-vb"><button type="button" class="hb-vx">Sesli sohbeti bitir</button></div>');
+      box.appendChild(o); box.classList.add('voice');
+      o.querySelector('.hb-vx').onclick = function () { convEnd(); inp.focus(); };
+      o.querySelector('.hb-orb').onclick = function () { if (cv && cv.state === 'speaking') { Player.stop(); VE.cancel(); listen(); } else if (cv && cv.state === 'listening' && cv.mic) cv.mic.stop(); };
+      return o;
+    }
+    function setState(s, txt) {
+      if (!cv) return; cv.state = s; cv.ui.setAttribute('data-s', s);
+      cv.ui.querySelector('.hb-vs').textContent = txt || { loading: 'Hazırlanıyor…', listening: 'Dinliyorum', thinking: 'Düşünüyorum…', speaking: 'Konuşuyor · sözünü kesmek için dokun' }[s] || '';
+    }
+    function caption(t) { if (cv) cv.ui.querySelector('.hb-vt').textContent = t || ''; }
+    function anim() {
+      if (!cv) return;
+      var l = cv.state === 'speaking' ? Player.level() : cv.state === 'listening' ? (cv.lv || 0) : 0;
+      cv.sm = (cv.sm || 0) * 0.7 + l * 0.3;
+      cv.ui.style.setProperty('--lv', cv.sm.toFixed(3));
+      cv.raf = requestAnimationFrame(anim);
+    }
+    function convStart() {
+      if (cv) return;
+      if (!CAN) return noVoice('Bu tarayıcı cihaz içi sesli sohbeti desteklemiyor. Güncel Chrome, Edge, Safari ya da Firefox ile deneyebilirsin.');
+      dictStop(true);
+      consent(['stt', 'tts'], function () {
+        ac();
+        cv = { ui: convUI(), state: '' }; anim();
+        var bar = cv.ui.querySelector('.hb-vp'), i = bar.querySelector('i');
+        if (!VE.isReady(['stt', 'tts'])) { bar.hidden = false; setState('loading', 'Ses modelleri hazırlanıyor… ilk seferde biraz sürer'); }
+        else setState('loading');
+        VE.init(['stt', 'tts'], function (p) { i.style.width = p + '%'; if (cv) setState('loading', 'Ses modelleri indiriliyor… %' + p); })
+          .then(function () { if (!cv) return; bar.hidden = true; var hi = 'Merhaba, seni dinliyorum. Calfa hakkında ne öğrenmek istersin?'; caption(hi); speak(hi); })
+          .catch(function () { convEnd(); noVoice('Ses modelleri yüklenemedi. Bağlantını kontrol edip tekrar deneyebilirsin.'); });
+      });
+    }
+    function listen() {
+      if (!cv) return;
+      setState('listening'); cv.lv = 0;
+      var my = cv;
+      cv.mic = Mic({
+        silenceMs: 900, noSpeechMs: 0, maxMs: 15000,
+        onLevel: function (l) { if (cv === my) my.lv = l; },
+        onEnd: function (audio) {
+          if (cv !== my) return; my.mic = null;
+          if (!audio) return listen();
+          setState('thinking');
+          VE.stt(audio).then(function (t) {
+            if (cv !== my) return;
+            t = cleanHeard(t);
+            if (!t) { caption('Seni duyamadım, tekrar söyler misin?'); return listen(); }
+            caption('“' + t + '”');
+            var r = reply(t);
+            setTimeout(function () { if (cv === my) { caption(r.a); speak(r.a); } }, 250);
+          }).catch(function () { if (cv === my) listen(); });
+        }
+      });
+      cv.mic.start().catch(function (e) { var m = micErr(e); convEnd(); noVoice(m); });
+    }
+    function speak(text) {
+      if (!cv) return;
+      setState('speaking'); var my = cv;
+      Player.reset(function () { if (cv === my) listen(); });
+      VE.tts(text, function (m) {
+        if (cv !== my) return;
+        if (m.t === 'error') { Player.stop(); return listen(); }
+        Player.push(m.audio, m.rate || 24000, m.last);
+      });
+    }
+    function convEnd() {
+      if (!cv) return;
+      var c = cv; cv = null;
+      cancelAnimationFrame(c.raf); if (c.mic) c.mic.abort(); Player.stop(); VE.cancel();
+      c.ui.remove(); box.classList.remove('voice');
     }
     W.calfaHelp = { open: function () { open(true); }, ask: function (q) { open(true); ask(q); }, answer: answer };
   }
