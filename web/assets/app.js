@@ -290,14 +290,14 @@
   const su = $('#signup');
   if (su) {
     const k = location.hash.slice(1); if (['baslangic','pro','isletme'].includes(k)) ss.set('calfa-plan', k);
-    su.addEventListener('submit', e => { e.preventDefault(); if (!valid(su)) return; store.set('calfa-auth', su.magaza.value.trim() || 'Mağazam'); store.set('calfa-demo', ''); ss.set('calfa-splash', '1'); goDash(); });
+    su.addEventListener('submit', e => { e.preventDefault(); if (!valid(su)) return; store.set('calfa-auth', (su.magaza ? su.magaza.value.trim() : '') || 'Mağazam'); store.set('calfa-demo', ''); ss.set('calfa-splash', '1'); goDash(); });
   }
   const lg = $('#login');
   if (lg) {
     if (location.hash === '#panel') $('#login-msg').hidden = false;
     lg.addEventListener('submit', e => { e.preventDefault(); if (!valid(lg)) return; store.set('calfa-auth', 'Ayşe Tekstil'); store.set('calfa-demo', ''); ss.set('calfa-splash', '1'); goDash(); });
     const gb = $('#g-login');
-    if (gb) gb.addEventListener('click', () => { gb.classList.add('busy'); gb.disabled = true; gb.querySelector('span').textContent = 'Google hesabın açılıyor'; setTimeout(() => { store.set('calfa-auth', 'Ayşe Tekstil'); store.set('calfa-demo', ''); ss.set('calfa-splash', '1'); goDash(); }, 700); });
+    if (gb && false) gb.addEventListener('click', () => { gb.classList.add('busy'); gb.disabled = true; gb.querySelector('span').textContent = 'Google hesabın açılıyor'; setTimeout(() => { store.set('calfa-auth', 'Ayşe Tekstil'); store.set('calfa-demo', ''); ss.set('calfa-splash', '1'); goDash(); }, 700); });
     $('#forgot').addEventListener('click', () => { $('#login-msg').hidden = false; $('#login-msg').textContent = 'Önizleme: gerçekte e-posta adresine şifre sıfırlama bağlantısı gönderilir.'; });
   }
 

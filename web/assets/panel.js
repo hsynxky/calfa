@@ -26,7 +26,7 @@ async function boot() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { location.replace('giris.html'); return; }
   S.user = data.session.user;
-  $('#pn-me').textContent = S.user.email;
+  $('#pn-me').textContent = [[S.user.user_metadata?.ad, S.user.user_metadata?.soyad].filter(Boolean).join(' '), S.user.email || (S.user.phone ? '+' + String(S.user.phone).replace(/^\+/, '') : '')].filter(Boolean).join(' · ');
   await loadStores();
   $('#pn-wait').remove(); $('#shell').hidden = false;
   route();
@@ -80,14 +80,56 @@ $('#sb-shade').addEventListener('click', () => sbSet(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sbSet(false); });
 
 // ---------- mağaza ----------
+// Mağaza bağlamadan önce e-posta doğrulanır (kayıtta yalnızca telefon doğrulanıyor).
+const mailOk = () => !!(S.user.email && S.user.email_confirmed_at);
+function vMail() {
+  const pending = S.user.new_email || S.mailPending || '';
+  view.innerHTML = `
+  <h1 class="pn-h">Mağazanı bağlamadan önce</h1>
+  <section class="pn-card">
+    <h2>E-posta adresini doğrula</h2>
+    <p class="pn-p">Bağlantı uyarıları, haftalık özet ve önemli bildirimler bu adrese gelecek. Adresine 6 haneli bir kod göndereceğiz.</p>
+    <form id="f-mail" class="pn-form">
+      <label>E-posta<input name="email" type="email" autocomplete="email" required value="${esc(pending)}"></label>
+      <button class="btn pri" type="submit">Kod gönder</button>
+    </form>
+    <form id="f-mcode" class="pn-form" ${pending ? '' : 'hidden'}>
+      <p class="pn-p" id="mc-msg">${pending ? esc(pending) + ' adresine gönderdiğimiz 6 haneli kodu yaz.' : ''}</p>
+      <label>6 haneli kod<input name="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="pn-code" required></label>
+      <button class="btn pri" type="submit">Doğrula</button>
+    </form>
+  </section>`;
+  const fm = $('#f-mail'), fc = $('#f-mcode');
+  fm.addEventListener('submit', async (e) => {
+    e.preventDefault(); const b = fm.querySelector('button'); b.disabled = true;
+    const email = fm.email.value.trim();
+    const { error } = await sb.auth.updateUser({ email });
+    b.disabled = false;
+    if (error) return toast(/already|registered|exists/i.test(error.message) ? 'Bu e-posta başka bir hesapta kayıtlı.' : 'Kod gönderilemedi: ' + error.message, true);
+    S.mailPending = email; fc.hidden = false; $('#mc-msg').textContent = email + ' adresine gönderdiğimiz 6 haneli kodu yaz.'; fc.kod.focus();
+    toast('Kod gönderildi. Gereksiz klasörüne de bak.');
+  });
+  fc.kod.addEventListener('input', () => { fc.kod.value = fc.kod.value.replace(/\D/g, '').slice(0, 6); });
+  fc.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = S.mailPending || fm.email.value.trim();
+    const { error } = await sb.auth.verifyOtp({ email, token: fc.kod.value, type: 'email_change' });
+    if (error) return toast('Kod hatalı ya da süresi dolmuş.', true);
+    const { data } = await sb.auth.getUser(); S.user = data.user || S.user;
+    $('#pn-me').textContent = S.user.email || '';
+    toast('E-postan doğrulandı.'); vMagaza();
+  });
+}
+
 function vMagaza() {
+  if (!mailOk()) return vMail();
   const s = S.store, meta = S.user.user_metadata || {};
   view.innerHTML = `
   <h1 class="pn-h">${s ? 'Mağaza ve bağlantı' : 'Mağazanı ekle'}</h1>
   <section class="pn-card">
     <h2>Mağaza bilgisi</h2>
     <form id="f-store" class="pn-form">
-      <label>Mağaza adı<input name="name" required maxlength="120" value="${esc(s?.name ?? meta.magaza ?? '')}"></label>
+      <label>Mağaza adı<input name="name" required maxlength="120" value="${esc(s?.name ?? '')}"></label>
       <label>Trendyol satıcı numarası (Satıcı ID)<input name="seller_id" inputmode="numeric" pattern="[0-9]{3,20}" required value="${esc(s?.seller_id ?? '')}"><small>Trendyol satıcı panelinde Hesap Bilgilerim, Entegrasyon Bilgileri sayfasında API bilgilerinin yanında yazar.</small></label>
       <button class="btn pri" type="submit">${s ? 'Kaydet' : 'Mağazayı ekle'}</button>
     </form>

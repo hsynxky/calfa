@@ -16,3 +16,12 @@ verify_jwt = true
 [auth.email.template.confirmation]
 subject = "Calfa hesabını onayla"
 content_path = "./supabase/templates/confirm.html"
+
+[auth.email.template.email_change]
+subject = "Calfa e-posta doğrulama kodun"
+content_path = "./supabase/templates/email_change.html"
+
+# Kayıt ve giriş: telefon + SMS kodu (Twilio Verify; bilgiler Supabase panelinde).
+[auth.sms]
+enable_signup = true
+enable_confirmations = true

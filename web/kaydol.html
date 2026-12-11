@@ -41,17 +41,21 @@
   <form class="form" id="signup" novalidate>
     <div class="gate-msg" id="gate-msg" hidden><div><b>Dashboard için hesabını aç.</b><span>Kaydolduktan sonra panelin açılır. Önce bakmak istersen örnek mağazayla demoyu inceleyebilirsin.</span></div><a class="btn btn-line" href="dashboard.html#demo" data-demo>Demoyu incele</a></div>
     <h2 class="form-h">Kaydol</h2>
+    <div class="otp-step" data-step1>
     <div class="f2"><label>Adın<input name="ad" autocomplete="given-name" required aria-describedby="h-ad"><span class="help" id="h-ad"></span></label>
     <label>Soyadın<input name="soyad" autocomplete="family-name" required aria-describedby="h-soyad"><span class="help" id="h-soyad"></span></label></div>
-    <label>E-posta<input name="eposta" type="email" autocomplete="email" required aria-describedby="h-ep"><span class="help" id="h-ep"></span></label>
-    <label>Cep telefonu<input name="tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx" required aria-describedby="h-tel"><span class="help" id="h-tel"></span></label>
-    <label>Şifre<input name="sifre" type="password" autocomplete="new-password" required minlength="8" aria-describedby="h-sf"><span class="help" id="h-sf">En az 8 karakter.</span></label>
-    <label>Mağaza adı<input name="magaza" autocomplete="organization" required aria-describedby="h-mg"><span class="help" id="h-mg"></span></label>
-    <label>Pazaryeri<select name="pazaryeri"><option>Trendyol</option><option>Hepsiburada</option><option selected>İkisinde de</option></select></label>
+    <label>Cep telefonu<input name="tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx" required aria-describedby="h-tel"><span class="help" id="h-tel">Bu numaraya 6 haneli bir doğrulama kodu göndereceğiz.</span></label>
     <label class="cb"><input type="checkbox" name="kvkk" required aria-describedby="h-kv"><span><a class="link" href="kullanim-sartlari.html">Kullanım şartlarını</a> ve <a class="link" href="kvkk.html">KVKK aydınlatma metnini</a> okudum.</span></label><span class="help" id="h-kv"></span>
-    <button class="btn btn-primary" type="submit">Hesabımı oluştur</button>
+    <button class="btn btn-primary" type="submit">Doğrulama kodu gönder</button>
+    </div>
+    <div class="otp" id="su-otp" hidden>
+      <p class="otp-msg" id="su-otp-msg"></p>
+      <label>6 haneli kod<input name="kod" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" aria-describedby="h-su-kod"><span class="help" id="h-su-kod"></span></label>
+      <button class="btn btn-primary" type="button" data-verify>Doğrula ve hesabımı aç</button>
+      <p class="auth-alt"><button class="textbtn link" type="button" data-resend disabled>Kodu tekrar gönder</button> · <button class="textbtn link" type="button" data-change>Numarayı değiştir</button></p>
+    </div>
     <p class="auth-alt">Zaten hesabın var mı? <a class="link" href="giris.html">Giriş yap</a></p>
-    <p class="note">Önizleme: bilgilerin bir yere gönderilmez, şifren kaydedilmez.</p>
+    <p class="note">Mağaza bilgisini ve e-postanı kayıttan sonra, mağazanı bağlarken isteyeceğiz.</p>
   </form>
 </div></section>
 </main>
