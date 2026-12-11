@@ -53,6 +53,10 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 
 `web/assets/helpbot.js` bütün sayfalarda sağ altta logolu bir yardım asistanı açar. Konuya göre önizleme kartı gösterir (`PV`: Stüdyo modları, paketler, hızlı kâr ve kampanya hesabı, buybox, stok, iade, sezon takvimi vb.; hepsi örnek veri). Yapay zekâya bağlı değildir ve ağ isteği yapmaz: bilgi tabanı dosyanın içindeki `KB` listesidir, anahtar kelime ve yazım hatası toleranslı eşleştirmeyle cevap verir. Gündelik sorular (selam, saat, tarih, yüzde ve KDV hesabı, basit aritmetik) da dosyada. Yeni bilgi için `KB`'ye `{ id, k: [anahtar kelimeler], a: 'cevap', l: [[etiket, 'sayfa.html']] }` ekle; `=` ile başlayan kelime yalnızca tam eşleşir.
 
+### Pazaryeri bilgisi
+- `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV).
+- `src: 1` olan cevapların sonuna "kurallar değişebilir, güncel bilgi satıcı panelinde" notu eklenir. Rakamlar Aralık 2026 rehberlerinden alındı; yılda en az iki kez kontrol edilmeli.
+
 ### Ses (mikrofonla yazma)
 - Tarayıcıya model indirilmez, tarayıcının yerleşik konuşma özellikleri kullanılmaz.
 - `worker/index.js`: `/api/stt` sesi Cloudflare Workers AI üzerinde Whisper Large v3 Turbo (MIT) ile yazıya çevirir (`wrangler.jsonc` içinde `ai` bağlantısı; önizlemeler için `previews` içinde de tanımlı). Workers AI'ın günlük ücretsiz kotası: 10.000 neuron, yaklaşık 200 dakika ses.
