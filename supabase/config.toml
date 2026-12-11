@@ -1,0 +1,7 @@
+project_id = "kzoeppzgjjutfthitnjp"
+
+[functions.poll-questions]
+verify_jwt = false   # cron çağırır; x-cron-secret başlığıyla korunur
+
+[functions.answer-question]
+verify_jwt = true

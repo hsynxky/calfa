@@ -1,0 +1,6 @@
+{
+  "name": "calfa",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --experimental-transform-types --no-warnings --test tests/*.test.ts" }
+}
