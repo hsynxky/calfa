@@ -1,39 +1,62 @@
-// Calfa site worker: serves static files from web/ and proxies the in-browser
-// voice models (/m/...) from Hugging Face so they load same-origin (Hugging Face sends
-// no CORS header for this site). Only pinned, allow-listed model repos are served.
-const MODELS = {
-  'onnx-community/whisper-base': '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c',
-  'onnx-community/Kokoro-82M-v1.0-ONNX': '1939ad2a8e416c0acfeecc08a694d14ef25f2231',
-};
-const FILE_RE = /^[A-Za-z0-9_\-./]+$/;
+// Calfa site worker: serves static files from web/ and the voice endpoints of the help bot.
+// /api/stt: speech to text with Whisper Large v3 Turbo (MIT) on Cloudflare Workers AI.
+// /api/tts: text to speech (see TTS below; returns 501 while no voice is configured).
+const MAX_AUDIO = 1_100_000; // about 34 s of 16 kHz 16-bit mono WAV
+const MAX_TEXT = 600;
 
-async function model(request, url, ctx) {
-  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method', { status: 405 });
-  const m = url.pathname.match(/^\/m\/([^/]+\/[^/]+)\/resolve\/([^/]+)\/(.+)$/);
-  if (!m) return new Response('not found', { status: 404 });
-  const repo = m[1], rev = m[2], file = m[3];
-  const sha = MODELS[repo];
-  if (!sha || (rev !== 'main' && rev !== sha) || !FILE_RE.test(file) || file.includes('..')) {
-    return new Response('not found', { status: 404 });
-  }
-  const up = await fetch('https://huggingface.co/' + repo + '/resolve/' + sha + '/' + file, { redirect: 'follow' });
-  if (up.status === 404) return new Response('not found', { status: 404, headers: { 'cache-control': 'public, max-age=3600' } });
-  if (!up.ok) return new Response('upstream ' + up.status, { status: 502 });
-  const h = new Headers();
-  h.set('content-type', up.headers.get('content-type') || 'application/octet-stream');
-  const len = up.headers.get('content-length');
-  if (len) h.set('content-length', len);
-  // Files are pinned to a commit, so browsers may keep them for a year.
-  h.set('cache-control', 'public, max-age=31536000, immutable');
-  h.set('x-content-type-options', 'nosniff');
-  const res = new Response(up.body, { status: 200, headers: h });
-  return request.method === 'HEAD' ? new Response(null, { status: res.status, headers: res.headers }) : res;
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+// Only the site's own pages may call the endpoints.
+function sameSite(request, url) {
+  const site = request.headers.get('sec-fetch-site');
+  if (site && site !== 'same-origin') return false;
+  const origin = request.headers.get('origin');
+  return !origin || origin === url.origin;
+}
+
+function b64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+async function stt(request, env) {
+  const len = +request.headers.get('content-length') || 0;
+  if (len > MAX_AUDIO) return json({ error: 'too_long' }, 413);
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > MAX_AUDIO) return json({ error: 'bad_audio' }, 400);
+  const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', {
+    audio: b64(buf),
+    language: 'tr',
+    task: 'transcribe',
+    vad_filter: true,
+    initial_prompt: 'Calfa, Trendyol, Hepsiburada, kâr, KDV, buybox, stüdyo, panel.',
+  });
+  return json({ text: String((r && r.text) || '').trim() });
+}
+
+async function tts(request, env) {
+  return json({ error: 'no_voice' }, 501);
 }
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/m/')) return model(request, url, ctx);
+    if (url.pathname === '/api/stt' || url.pathname === '/api/tts') {
+      if (request.method !== 'POST') return json({ error: 'method' }, 405);
+      if (!sameSite(request, url)) return json({ error: 'forbidden' }, 403);
+      try {
+        return url.pathname === '/api/stt' ? await stt(request, env) : await tts(request, env);
+      } catch (e) {
+        return json({ error: 'failed' }, 502);
+      }
+    }
     return env.ASSETS.fetch(request);
   },
 };
