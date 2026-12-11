@@ -7,6 +7,7 @@ const ORIGIN = self.location.origin;
 T.env.allowLocalModels = false;
 T.env.remoteHost = ORIGIN + '/m/';
 T.env.remotePathTemplate = '{model}/resolve/{revision}/';
+if (self.crossOriginIsolated) T.env.backends.onnx.wasm.numThreads = Math.min(8, Math.max(1, (navigator.hardwareConcurrency || 4) - 1));
 
 const STT = { id: 'onnx-community/whisper-base', rev: '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c' };
 const TTS = { id: 'onnx-community/Kokoro-82M-v1.0-ONNX', rev: '1939ad2a8e416c0acfeecc08a694d14ef25f2231' };
@@ -72,10 +73,10 @@ function chunks(text) {
   return out;
 }
 
-async function speak(text, speed, voice) {
+async function speak(text, speed, voice, fix) {
   const { tok, model } = tts;
   const vb = await voiceData(voice || VOICE);
-  const ph = phonemize(text);
+  const ph = fix ? fix(phonemize(text)) : phonemize(text);
   if (!ph) return null;
   const { input_ids } = tok(ph, { truncation: true });
   const n = Math.min(Math.max(input_ids.dims.at(-1) - 2, 0), 509);
@@ -107,7 +108,7 @@ self.onmessage = async (e) => {
       const list = chunks(m.text);
       for (let i = 0; i < list.length; i++) {
         if (job !== ttsJob) return;
-        const r = await speak(list[i], m.speed, m.voice);
+        const r = await speak(list[i], m.speed, m.voice, m.fix ? new Function('p', 'return ' + m.fix) : null);
         if (job !== ttsJob) return;
         if (r) postMessage({ t: 'tts', id: m.id, audio: r.audio, rate: 24000, ph: r.ph, last: i === list.length - 1 }, [r.audio.buffer]);
       }
