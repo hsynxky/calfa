@@ -1,7 +1,7 @@
 // AI araçları: ilan yazarı (listing) ve Calfa'ya sor (ask). Mağaza başına günlük sınır var.
 import { admin, asUser, json } from "../_shared/db.ts";
 import { generateJson } from "../_shared/ai.ts";
-import { ASK_SCHEMA, ASK_SYSTEM, buildAskPrompt, buildListingPrompt, checkListing, LISTING_SCHEMA, LISTING_SYSTEM, type AskVariant } from "../_shared/tools.ts";
+import { ASK_SCHEMA, ASK_SYSTEM, buildAskPrompt, buildListingPrompt, buildReturnsPrompt, buildTranslatePrompt, checkListing, LANGS, LISTING_SCHEMA, LISTING_SYSTEM, RETURNS_SCHEMA, RETURNS_SYSTEM, TRANSLATE_SCHEMA, TRANSLATE_SYSTEM, type AskVariant } from "../_shared/tools.ts";
 
 const DAILY = Number(Deno.env.get("AI_DAILY_LIMIT") ?? "60");
 
@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   const user = asUser(req);
   const { data: u } = await user.auth.getUser();
   if (!u?.user) return json({ error: "unauthorized" }, 401);
-  let b: { store_id?: string; action?: string; product?: string; note?: string; question?: string };
+  let b: { store_id?: string; action?: string; product?: string; note?: string; question?: string; lang?: string };
   try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   const { data: s } = await user.from("stores").select("id").eq("id", b.store_id ?? "").maybeSingle();
   if (!s) return json({ error: "not found" }, 404);
@@ -42,6 +42,23 @@ Deno.serve(async (req) => {
       await db.from("events").insert({ store_id: s.id, actor: u.user.id, kind: "ai_tool", detail: { action: "ask", model: r.model, refused: r.refused } });
       if (!r.data || typeof r.data.answer !== "string") return json({ error: "Bu soruya cevap üretilemedi." }, 422);
       return json({ ok: true, answer: r.data.answer, refs: Array.isArray(r.data.refs) ? r.data.refs.map(String) : [], model: r.model });
+    }
+    if (b.action === "returns") {
+      const { data: cl } = await user.from("claims").select("product_name, reason, customer_note").eq("store_id", s.id).gte("claim_date", new Date(Date.now() - 30 * 86_400_000).toISOString()).limit(400);
+      if (!cl?.length) return json({ error: "Son 30 günde iade kaydı yok." }, 404);
+      const r = await generateJson(RETURNS_SYSTEM, buildReturnsPrompt(cl), RETURNS_SCHEMA);
+      await db.from("events").insert({ store_id: s.id, actor: u.user.id, kind: "ai_tool", detail: { action: "returns", model: r.model, refused: r.refused } });
+      if (!r.data || typeof r.data.summary !== "string") return json({ error: "Analiz üretilemedi." }, 422);
+      return json({ ok: true, summary: r.data.summary, items: Array.isArray(r.data.items) ? r.data.items.slice(0, 6) : [], total: cl.length });
+    }
+    if (b.action === "translate") {
+      if (!LANGS[b.lang ?? ""]) return json({ error: "Dil desteklenmiyor." }, 400);
+      const { data: p } = await user.from("products").select("title, description, attributes").eq("store_id", s.id).eq("ext_id", b.product ?? "").maybeSingle();
+      if (!p) return json({ error: "Ürün bulunamadı." }, 404);
+      const r = await generateJson(TRANSLATE_SYSTEM, buildTranslatePrompt(p, b.lang!), TRANSLATE_SCHEMA);
+      await db.from("events").insert({ store_id: s.id, actor: u.user.id, kind: "ai_tool", detail: { action: "translate", lang: b.lang, model: r.model, refused: r.refused } });
+      if (!r.data || typeof r.data.title !== "string") return json({ error: "Çeviri üretilemedi." }, 422);
+      return json({ ok: true, title: String(r.data.title).slice(0, 100), description: String(r.data.description ?? ""), notes: Array.isArray(r.data.notes) ? r.data.notes.map(String) : [] });
     }
     return json({ error: "unknown action" }, 400);
   } catch (e) {

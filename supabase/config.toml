@@ -18,6 +18,12 @@ verify_jwt = true
 [functions.ai-tool]
 verify_jwt = true
 
+[functions.store-sync]
+verify_jwt = true
+
+[functions.price-update]
+verify_jwt = true
+
 # Auth e-postaları Resend SMTP ile gider (gönderen: Calfa <calfa@lyeli.com>; şifre Supabase panelinde).
 [auth.email.template.confirmation]
 subject = "Calfa hesabını onayla"

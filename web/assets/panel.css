@@ -108,3 +108,42 @@
 .pn-ask-f textarea{flex:1;font:16px var(--font-body);padding:10px 12px;border:1px solid var(--line-2);border-radius:12px;background:var(--card);color:var(--ink);resize:none}
 .btn.sm{min-height:34px;padding:0 12px;font-size:13px}
 @media (max-width:640px){.pn-msg{max-width:92%}.pn-tools{flex-direction:column;align-items:stretch}.pn-search input{min-width:0;width:100%}}
+/* Faz 2 */
+.pn-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.pn-kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.pn-kpi small{color:var(--muted);font-size:13px}
+.pn-kpi b{font:800 26px/1.1 'Rethink Sans',sans-serif;color:var(--ink)}
+.pn-kpi span{font-size:13px;color:var(--ink-2)}
+.pn-kpi.warn b{color:#a16207}
+.pn-kpi .up{color:#14532d;font-weight:700}.pn-kpi .down{color:#b91c1c;font-weight:700}
+.pn-score{margin-left:auto;font:800 20px 'Rethink Sans',sans-serif;padding:2px 12px;border-radius:999px}
+.pn-score.ok{background:#dcf2e3;color:#14532d}.pn-score.wait{background:#fff7e0;color:#6b4e00}.pn-score.bad{background:#fde8e8;color:#9b1c1c}
+.pn-bars{display:grid;gap:10px}
+.pn-bar{display:grid;grid-template-columns:minmax(110px,180px) 1fr minmax(0,auto);gap:4px 12px;align-items:center;font-size:14px}
+.pn-bar i{display:block;height:10px;border-radius:5px;background:var(--bg-3);overflow:hidden}
+.pn-bar i b{display:block;height:100%;border-radius:5px;background:#14532d}
+.pn-bar i b.wait{background:#e0a800}.pn-bar i b.bad{background:#c2410c}
+.pn-bar small{color:var(--muted);font-size:13px}
+@media (max-width:640px){.pn-bar{grid-template-columns:1fr}.pn-bar small{margin-bottom:4px}}
+.pn-alerts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pn-alerts li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:#fff7e0}
+.pn-alerts b{display:block;font-size:14px}.pn-alerts small{color:var(--ink-2);font-size:13px}
+.pn-top5{margin:0;padding-left:22px;display:grid;gap:6px}
+.pn-top5 li span{margin-right:8px}.pn-top5 li b{font-weight:600;color:var(--ink-2);white-space:nowrap}
+.pn-tag.wait{background:#fff7e0;color:#6b4e00}.pn-tag.bad{background:#fde8e8;color:#9b1c1c}
+.pn-inl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.pn-tbl input[type=checkbox]{width:18px;height:18px;accent-color:#14532d}
+.nowrap{white-space:nowrap}
+.pn-rules{display:grid;gap:10px}
+.pn-rule{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pn-rule b{display:block}.pn-rule small{color:var(--ink-2);font-size:14px;line-height:1.7}
+.pn-rule .pn-num{width:70px;padding:4px 8px}
+.pn-sez{display:grid;gap:10px}
+.pn-sz{display:flex;gap:14px;align-items:center;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.pn-sz.now{border-color:#e0a800;background:#fffbea}
+.pn-sz b{display:block}.pn-sz small{display:block;color:var(--ink-2);font-size:14px;margin:2px 0 6px}
+.pn-date{min-width:56px;text-align:center;display:grid;padding:6px;border-radius:10px;background:#14532d;color:#fff}
+.pn-date b{font:800 22px/1 'Rethink Sans',sans-serif}.pn-date span{font-size:12px;text-transform:uppercase}
+.sb-nav .sb-lbl{padding-top:14px}
+@media print{.sb,.topbar,.pn-head .pn-row,.pn-toast{display:none!important}.main{margin:0!important}.pn-view{padding:0}.pn-card,.pn-kpi{break-inside:avoid;border-color:#ccc}}
+#oz,#st,#sk,#fy,#tp,#id,#rp,#ku,#ih,#vs,#il,#il-out,#ih-out{display:grid;gap:16px;align-content:start}

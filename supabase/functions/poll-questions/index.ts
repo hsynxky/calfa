@@ -5,7 +5,7 @@ import { fetchWaitingQuestions, postAnswer, TY_PROD, TY_STAGE, type TyCreds } fr
 import { checkAnswer, unsupportedNumbers } from "../_shared/guard.ts";
 import { decideStatus } from "../_shared/prompt.ts";
 import { draftAnswer } from "../_shared/draft.ts";
-import { syncProducts } from "../_shared/sync.ts";
+import { runRules, syncBuybox, syncClaims, syncOrders, syncProducts } from "../_shared/sync.ts";
 
 const BASE = Deno.env.get("TRENDYOL_ENV") === "stage" ? TY_STAGE : TY_PROD;
 
@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   const { data: secret } = await db.rpc("get_cron_secret");
   const got = req.headers.get("x-cron-secret");
   if (!secret || !got || got !== secret) return json({ error: "unauthorized" }, 401);
-  const { data: stores, error } = await db.from("stores").select("id, seller_id, answer_mode, marketplace, products_synced_at").not("connected_at", "is", null).eq("marketplace", "trendyol");
+  const { data: stores, error } = await db.from("stores").select("id, seller_id, answer_mode, marketplace, products_synced_at, orders_synced_at, buybox_synced_at").not("connected_at", "is", null).eq("marketplace", "trendyol");
   if (error) return json({ error: error.message }, 500);
   const report: Record<string, unknown>[] = [];
 
@@ -29,6 +29,15 @@ Deno.serve(async (req) => {
       if (!s.products_synced_at || Date.now() - new Date(s.products_synced_at).getTime() > 6 * 3_600_000) {
         try { r.products = await syncProducts(db, s.id, c, BASE); }
         catch (e) { (r.errors as string[]).push("products: " + String(e).slice(0, 200)); }
+      }
+      const old = (t: string | null, min: number) => !t || Date.now() - new Date(t).getTime() > min * 60_000;
+      if (old(s.orders_synced_at, 30)) {
+        try { r.orders = await syncOrders(db, s.id, c, BASE); r.claims = await syncClaims(db, s.id, c, BASE); }
+        catch (e) { (r.errors as string[]).push("orders: " + String(e).slice(0, 200)); }
+      }
+      if (old(s.buybox_synced_at, 60)) {
+        try { r.buybox = await syncBuybox(db, s.id, c, BASE); }
+        catch (e) { (r.errors as string[]).push("buybox: " + String(e).slice(0, 200)); }
       }
       const qs = await fetchWaitingQuestions(c, { base: BASE });
       r.fetched = qs.length;
@@ -77,6 +86,7 @@ Deno.serve(async (req) => {
         }
       }
       await db.from("stores").update({ last_polled_at: new Date().toISOString() }).eq("id", s.id);
+      try { r.rules = await runRules(db, s.id); } catch (e) { (r.errors as string[]).push("rules: " + String(e).slice(0, 200)); }
     } catch (e) {
       (r.errors as string[]).push(String(e).slice(0, 300));
       await db.from("events").insert({ store_id: s.id, kind: "poll_failed", detail: { error: String(e).slice(0, 300) } });

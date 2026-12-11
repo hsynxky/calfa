@@ -38,3 +38,13 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 - `ai-tool`: `listing` (İlan yazarı) ve `ask` (Calfa'ya sor). Mağaza başına günde `AI_DAILY_LIMIT` (varsayılan 60) istek.
 - Panelde: Ürünler ve kâr (maliyet girişi, birim kâr), Kâr hesabı, Kampanya hesaplayıcı, İlan yazarı, Calfa'ya sor.
 - Kâr formülü `supabase/functions/_shared/tools.ts` içinde ve testli; `web/assets/panel.js` aynı formülü kullanır.
+
+## Faz 2: satış, fiyat, iade ve kurallar
+
+- **Veri:** `store-sync` (panelden "Trendyol'dan güncelle") ve 5 dakikalık `poll-questions` işi ürünleri, son 30 günün siparişlerini (Order V2, 14 günlük parçalar), iadeleri (claims) ve buybox durumunu çeker. Tablolar: `order_lines`, `claims`, `buybox`, `price_jobs`, `rules`, `alerts` (migration `20261211100000_faz2.sql`).
+- **Fiyat/stok gönderimi:** `price-update` yalnızca satıcı onayladığında çalışır; taban fiyatın altı, tek seferde %50'den büyük değişiklik ve bilinmeyen barkod reddedilir. Sonuç batch isteğiyle sorgulanır.
+- **Kurallar:** yalnızca uyarı üretir (düşük stok, buybox kaybı, zararına satış, iade artışı, bekleyen soru); fiyat ya da stok değiştirmez.
+- **AI:** `ai-tool` artık `returns` (iade nedeni analizi) ve `translate` (en, de, ar, az, ru, ro) eylemlerini de yapar.
+- **Panel ekranları:** Özet, Satışlar ve kâr (CSV muhasebe dökümü), Stok tahmini, Haftalık rapor (yazdır/PDF), Fiyat alarmı, Toplu düzenleme, Kargo ve iade, E-ihracat, Sezon takvimi, Otomatik kurallar. Panel PWA olarak telefona eklenebilir (`manifest.webmanifest`, `sw.js`).
+- **Site rozetleri:** `assets/status.js` ürün sayfalarına "Panelde / Panelde, kısmen / Yakında" durumunu ekler.
+- **Doğrulanmamış:** buybox isteğindeki `storeFrontCode: TR` başlığı gerçek mağazayla denenmedi.
