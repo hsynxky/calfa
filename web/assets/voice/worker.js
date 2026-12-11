@@ -68,7 +68,7 @@ function chunks(text) {
   const out = [];
   let cur = '';
   for (const p of parts) {
-    if ((cur + ' ' + p).length > 180 && cur) { out.push(cur.trim()); cur = p; } else cur += ' ' + p;
+    if ((cur + ' ' + p).length > 90 && cur) { out.push(cur.trim()); cur = p; } else cur += ' ' + p;
   }
   if (cur.trim()) out.push(cur.trim());
   return out;
