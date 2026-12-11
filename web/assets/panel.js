@@ -738,8 +738,9 @@ async function vStok() {
 }
 
 // ---------- Fiyat alarmı (buybox)
-async function sendPrices(changes, btn) {
+async function sendPrices(changes, btn, isUndo = false) {
   btn.disabled = true; const t = btn.textContent; btn.textContent = 'Gönderiliyor…';
+  const vs0 = await loadVariants(), prev = changes.map((c) => ({ barcode: c.barcode, price: +(vs0.find((v) => v.barcode === c.barcode)?.sale_price) })).filter((x) => x.price > 0);
   const { data, error } = await sb.functions.invoke('price-update', { body: { store_id: S.store.id, action: 'send', changes } });
   if (error || !data?.ok) {
     btn.disabled = false; btn.textContent = t;
@@ -751,11 +752,24 @@ async function sendPrices(changes, btn) {
     await new Promise((r) => setTimeout(r, 4000));
     const { data: c } = await sb.functions.invoke('price-update', { body: { store_id: S.store.id, action: 'check', job_id: data.job_id } });
     if (c?.status && c.status !== 'sent') {
+      if (c.status !== 'failed') S.undo = isUndo ? null : { prev, at: Date.now(), store: S.store.id };
       toast(c.status === 'done' ? 'Trendyol değişiklikleri onayladı.' : `Bazı ürünler güncellenemedi: ${(c.failed || []).map((f) => f.barcode + ' ' + (f.reasons || []).join(', ')).join(' · ')}`, c.status !== 'done');
       await loadVariants(true); route(); return;
     }
   }
+  S.undo = isUndo ? null : { prev, at: Date.now(), store: S.store.id };
   toast('Trendyol hâlâ işliyor. Birkaç dakika sonra "Trendyol\'dan güncelle" ile kontrol et.'); btn.textContent = t;
+}
+// Son fiyat gönderimini 30 dakika içinde tek tıkla geri al
+function undoBar() {
+  const u = S.undo; if (!u || u.store !== S.store.id || Date.now() - u.at > 30 * 60000 || !u.prev.length) return '';
+  return `<div class="pn-row pn-tools" id="undo"><span class="pn-sm">${u.prev.length} ürünün fiyatını az önce değiştirdin.</span><button class="btn" type="button" id="b-undo">Geri al (eski fiyatlara dön)</button></div>`;
+}
+function bindUndo() {
+  $('#b-undo')?.addEventListener('click', (e) => {
+    const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Eski fiyatlar gönderilsin mi? Tekrar bas'; return; }
+    sendPrices(S.undo.prev, b, true);
+  });
 }
 async function vFiyat() {
   if (needStore()) return;
@@ -773,11 +787,12 @@ async function vFiyat() {
     return { v, b, floor, target, can };
   }).sort((x, y) => (y.b.buybox_order > 1) - (x.b.buybox_order > 1));
   const lost = rows.filter((r) => r.b.buybox_order > 1).length, able = rows.filter((r) => r.can);
-  box.innerHTML = `${able.length > 1 ? `<div class="pn-row pn-tools"><span class="pn-sm">${able.length} üründe buybox'ı taban fiyatının üstünde kalarak geri alabilirsin.</span><button class="btn pri" type="button" id="fy-all">Hepsini uygula (${able.length})</button></div>` : ''}<div class="pn-kpis">${kpi('Buybox sende', rows.length - lost + ' ürün')}${kpi('Buybox başkasında', lost + ' ürün', '', lost ? 'warn' : '')}${kpi('Son kontrol', esc(ago(S.store.buybox_synced_at)))}</div>
+  box.innerHTML = `${undoBar()}${able.length > 1 ? `<div class="pn-row pn-tools"><span class="pn-sm">${able.length} üründe buybox'ı taban fiyatının üstünde kalarak geri alabilirsin.</span><button class="btn pri" type="button" id="fy-all">Hepsini uygula (${able.length})</button></div>` : ''}<div class="pn-kpis">${kpi('Buybox sende', rows.length - lost + ' ürün')}${kpi('Buybox başkasında', lost + ' ürün', '', lost ? 'warn' : '')}${kpi('Son kontrol', esc(ago(S.store.buybox_synced_at)))}</div>
   <div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Senin fiyatın</th><th class="r">Buybox</th><th class="r">Sıra</th><th class="r">30 gün en düşük</th><th class="r">Taban fiyat</th><th class="r"></th></tr></thead><tbody>${rows.map((r) => `<tr data-b="${esc(r.v.barcode)}"><td>${esc(vName(r.v))}</td><td class="r">${tl(r.v.sale_price)}</td><td class="r">${tl(r.b.buybox_price)}</td><td class="r"><span class="pn-tag ${r.b.buybox_order === 1 ? 'ok' : 'bad'}">${r.b.buybox_order === 1 ? 'Sende' : r.b.buybox_order + '.'}</span></td><td class="r">${lo.has(r.v.barcode) ? tl(Math.min(lo.get(r.v.barcode), +r.v.sale_price)) : '-'}</td>
   <td class="r"><input class="pn-num" inputmode="decimal" data-min value="${fmtIn(r.v.min_price)}" placeholder="${r.floor ? fmtIn(Math.ceil(r.floor)) : 'gir'}" aria-label="${esc(vName(r.v))} taban fiyat"></td>
   <td class="r">${r.target ? (r.can ? `<button class="btn sm pri" type="button" data-to="${r.target}">${tl(r.target)} yap</button>` : `<small class="pn-sm">${r.floor == null ? 'Maliyet ya da taban fiyat gir' : 'Taban fiyatın altında kalıyor'}</small>`) : ''}</td></tr>`).join('')}</tbody></table></div>
   <p class="pn-sm">Taban fiyatı boş bırakırsan, maliyet girilmiş ürünlerde %5 marj veren fiyat taban kabul edilir. Fiyat değişikliği senin tıklamanla Trendyol'a gider. 30 gün en düşük: indirimi üstü çizili fiyatla gösterirsen, yönetmelik gereği eski fiyat olarak bu tutar esas alınır.</p>`;
+  bindUndo();
   box.addEventListener('change', async (e) => {
     const inp = e.target.closest('[data-min]'); if (!inp) return;
     const tr = inp.closest('tr'), val = inp.value.trim() === '' ? null : numIn(inp.value);
@@ -807,7 +822,7 @@ async function vToplu() {
   const [vs, lo] = await Promise.all([loadVariants(), low30()]); const box = $('#tp'); if (!box) return;
   if (!vs.length) { box.innerHTML = '<div class="pn-empty"><b>Ürün yok.</b><span>"Trendyol\'dan güncelle" ile ürünleri çek.</span></div>'; return; }
   const sel = new Set();
-  box.innerHTML = `<section class="pn-card"><form class="pn-form pn-calc" id="f-tp"><div class="pn-grid">
+  box.innerHTML = `${undoBar()}<section class="pn-card"><form class="pn-form pn-calc" id="f-tp"><div class="pn-grid">
     <label>Ne değişsin?<select name="what"><option value="pct">Fiyat, yüzde</option><option value="add">Fiyat, TL ekle/çıkar</option><option value="set">Fiyat, sabit</option><option value="stock">Stok, sabit</option></select></label>
     <label>Değer<input name="val" inputmode="decimal" placeholder="Örnek: -10"></label>
     <label>Yuvarla<select name="round"><option value="">Yuvarlama</option><option value="90">,90 ile bitsin</option><option value="int">Tam sayı</option></select></label>
@@ -837,6 +852,7 @@ async function vToplu() {
     }).join('');
     $('#tp-n').textContent = sel.size + ' ürün seçili'; $('#tp-send').disabled = !sel.size || numIn(f.val.value) == null;
   };
+  bindUndo();
   f.addEventListener('input', draw);
   $('#tp-rows').addEventListener('change', (e) => { const tr = e.target.closest('tr'); if (!tr) return; e.target.checked ? sel.add(tr.dataset.b) : sel.delete(tr.dataset.b); draw(); });
   $('#tp-all').addEventListener('click', () => { shown().forEach((v) => sel.add(v.barcode)); draw(); });
@@ -930,14 +946,21 @@ const RK = {
   return_spike: ['İade artınca uyar', 'Son 7 günde en az 5 satılan bir üründe iade oranı şu yüzdeyi geçince', 'pct', 20, '%'],
   question_wait: ['Bekleyen soru uyarısı', 'Bir müşteri sorusu şu kadar saattir cevapsız kalınca', 'hours', 12, 'saat'],
 };
+const RP = [['step', 'Buybox fiyatının kaç TL altına insin', 1, 'TL', 0.01, 1000], ['min_profit', 'Birim kâr en az', 0, 'TL', -1e6, 1e6], ['max_drop', 'Bir seferde en fazla indirim', 10, '%', 1, 30], ['daily', 'Günde en fazla değişiklik', 10, 'ürün', 1, 50]];
 async function vKurallar() {
   if (needStore()) return;
-  view.innerHTML = head('Otomatik kurallar', 'Calfa verilerini 5 dakikada bir kontrol eder; kural tutunca Özet sayfasında uyarı görürsün. Kurallar fiyat ya da stok değiştirmez.') + '<div id="ku"><p class="pn-p">Yükleniyor…</p></div>';
-  const rules = await q('rules', '*', (x) => x.order('created_at'));
+  view.innerHTML = head('Otomatik kurallar', 'Calfa verilerini 5 dakikada bir kontrol eder; kural tutunca Özet sayfasında uyarı ve açtıysan anlık bildirim görürsün.') + '<div id="ku"><p class="pn-p">Yükleniyor…</p></div>';
+  const [rules, ev] = await Promise.all([q('rules', '*', (x) => x.order('created_at')), q('events', 'detail, created_at', (x) => x.eq('kind', 'auto_reprice').order('created_at', { ascending: false }), 20)]);
   const box = $('#ku'); if (!box) return;
-  const by = Object.fromEntries(rules.map((r) => [r.kind, r]));
-  box.innerHTML = `<div class="pn-rules">${Object.entries(RK).map(([k, [t, d, p, def, unit]]) => { const r = by[k]; return `<div class="pn-rule" data-k="${k}"><label class="pn-sw"><input type="checkbox" ${r?.on ? 'checked' : ''}><span class="sr">${t}</span></label><div><b>${t}</b><small>${d}${p ? `: <input class="pn-num" inputmode="numeric" value="${r?.params?.[p] ?? def}" aria-label="${t} değeri"> ${unit}` : ''}</small></div></div>`; }).join('')}</div>
-  <p class="pn-sm">Uyarıları tarayıcı bildirimi olarak almak ve günlük özeti WhatsApp'tan paylaşmak için <a href="#bildirim">Bildirimler</a>.</p>`;
+  const by = Object.fromEntries(rules.map((r) => [r.kind, r])), rp = by.buybox_reprice, pp = rp?.params || {}, w = canWrite();
+  box.innerHTML = `<div class="pn-rules">${Object.entries(RK).map(([k, [t, d, p, def, unit]]) => { const r = by[k]; return `<div class="pn-rule" data-k="${k}"><label class="pn-sw"><input type="checkbox" ${r?.on ? 'checked' : ''} ${w ? '' : 'disabled'}><span class="sr">${t}</span></label><div><b>${t}</b><small>${d}${p ? `: <input class="pn-num" inputmode="numeric" value="${r?.params?.[p] ?? def}" aria-label="${t} değeri" ${w ? '' : 'disabled'}> ${unit}` : ''}</small></div></div>`; }).join('')}</div>
+  <section class="pn-card" id="rp"><h2>Buybox'ı otomatik geri al ${rp?.on ? '<span class="pn-tag ok">Açık</span>' : ''}</h2>
+  <p class="pn-p">Buybox başka satıcıya geçince Calfa fiyatını buybox fiyatının biraz altına kendisi indirir. Şu üç sınırdan biri tutmazsa hiç dokunmaz: <b>taban fiyatın</b> (<a href="#fiyat">Fiyat alarmı</a>'nda girdiğin), <b>en az birim kârın</b> ve <b>tek seferde en fazla indirim</b>. Maliyeti ve komisyonu girilmemiş ürünlere dokunmaz. Aynı ürüne 90 dakikada bir kereden fazla dokunmaz, fiyatı asla yükseltmez.</p>
+  <form class="pn-form pn-calc" id="f-rp"><label class="pn-sw"><input type="checkbox" name="on" ${rp?.on ? 'checked' : ''} ${isOwner() ? '' : 'disabled'}> Otomatik fiyat kuralını aç</label>
+  <div class="pn-grid">${RP.map(([k, t, def, u]) => `<label>${t} (${u})<input name="${k}" inputmode="decimal" value="${fmtIn(pp[k] ?? def)}" ${isOwner() ? '' : 'disabled'}></label>`).join('')}</div>
+  ${isOwner() ? '<div class="pn-row"><button class="btn pri" type="submit">Kaydet</button></div>' : '<p class="pn-sm">Bu kuralı yalnızca mağaza sahibi açıp kapatabilir.</p>'}</form>
+  ${ev.length ? `<h2>Son otomatik değişiklikler</h2><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Zaman</th><th>Barkod</th><th class="r">Eski</th><th class="r">Yeni</th><th class="r">Birim kâr</th></tr></thead><tbody>${ev.map((e) => `<tr><td class="nowrap">${new Date(e.created_at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(e.detail.barcode)}</td><td class="r">${tl(e.detail.from)}</td><td class="r">${tl(e.detail.to)}</td><td class="r">${tl(e.detail.net)}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">Bir değişikliği geri almak için <a href="#fiyat">Fiyat alarmı</a>'ndan ya da Trendyol panelinden fiyatı düzelt.</p>` : '<p class="pn-sm">Henüz otomatik değişiklik yok.</p>'}</section>
+  <p class="pn-sm">Bildirim ayarları için <a href="#bildirim">Bildirimler</a>.</p>`;
   const save = async (el) => {
     const k = el.dataset.k, [, , p, def] = RK[k], on = el.querySelector('[type=checkbox]').checked, inp = el.querySelector('.pn-num');
     const val = inp ? Math.max(0, parseInt(inp.value, 10) || def) : null, params = p ? { [p]: val } : {};
@@ -946,7 +969,15 @@ async function vKurallar() {
     if (error) return toast(error.message, true);
     by[k] = data; toast(on ? 'Kural açık.' : 'Kural kapalı.');
   };
-  box.addEventListener('change', (e) => { const el = e.target.closest('.pn-rule'); if (el) save(el); });
+  box.querySelector('.pn-rules').addEventListener('change', (e) => { const el = e.target.closest('.pn-rule'); if (el) save(el); });
+  $('#f-rp')?.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target, params = {};
+    for (const [k, t, def, , lo, hi] of RP) { const v = numIn(f[k].value); if (v == null || v < lo || v > hi) return toast(`${t}: ${lo === -1e6 ? '' : lo + ' ile ' + hi + ' arası '}geçerli bir sayı gir.`, true); params[k] = k === 'daily' || k === 'max_drop' ? Math.round(v) : v; }
+    if (f.on.checked && !rp?.on && f.dataset.sure !== '1') { f.dataset.sure = '1'; f.querySelector('[type=submit]').textContent = 'Fiyatlarım otomatik değişebilir, onaylıyorum'; return; }
+    const { error } = rp ? await sb.from('rules').update({ on: f.on.checked, params }).eq('id', rp.id) : await sb.from('rules').insert({ store_id: S.store.id, kind: 'buybox_reprice', on: f.on.checked, params });
+    if (error) return toast(error.message, true);
+    toast(f.on.checked ? 'Otomatik fiyat kuralı açık. İlk kontrol 5 dakika içinde.' : 'Otomatik fiyat kuralı kapalı.'); vKurallar();
+  });
 }
 
 // ---------- Sezon takvimi (2027; dini bayram tarihleri yaklaşık)
@@ -971,12 +1002,13 @@ function vTakvim() {
 // ---------- E-ihracat çevirisi
 async function vIhracat() {
   if (needStore()) return;
-  view.innerHTML = `<h1 class="pn-h">E-ihracat</h1><p class="pn-p">İlanını yurt dışı pazarları için çevir. Calfa anlamı korur, özellik eklemez; hedef pazara özel uyarıları da yazar.</p><div id="ih"></div>`;
+  view.innerHTML = `<h1 class="pn-h">E-ihracat</h1><p class="pn-p">Yurt dışı fiyatını güncel TCMB kuruyla hesapla, ilanını hedef dile çevir, beden tablosunu dönüştür.</p><div id="ih-fx"></div><div id="ih"></div><div id="ih-sz"></div>`;
+  fxCalc(); sizeTable();
   if (!S.store.connected_at) { $('#ih').innerHTML = noConn(); return; }
   const ps = await q('products', 'ext_id, title', (x) => x.order('title'), 1000);
   const box = $('#ih'); if (!box) return;
   if (!ps.length) { box.innerHTML = '<div class="pn-empty"><b>Ürün yok.</b><span><a href="#urunler">Ürünler</a> sayfasından Trendyol\'dan güncelle.</span></div>'; return; }
-  box.innerHTML = `<section class="pn-card"><form class="pn-form" id="f-ih"><label>Ürün<select name="p">${ps.map((p) => `<option value="${esc(p.ext_id)}">${esc(p.title)}</option>`).join('')}</select></label>
+  box.innerHTML = `<section class="pn-card"><h2>İlan çevirisi</h2><form class="pn-form" id="f-ih"><label>Ürün<select name="p">${ps.map((p) => `<option value="${esc(p.ext_id)}">${esc(p.title)}</option>`).join('')}</select></label>
   <label>Dil<select name="lang"><option value="en">İngilizce</option><option value="de">Almanca</option><option value="ar">Arapça</option><option value="az">Azerbaycan Türkçesi</option><option value="ru">Rusça</option><option value="ro">Rumence</option></select></label>
   <button class="btn pri" type="submit">Çevir</button></form></section><div id="ih-out" aria-live="polite"></div>`;
   $('#f-ih').addEventListener('submit', async (e) => {
@@ -989,6 +1021,57 @@ async function vIhracat() {
     <h2>Açıklama</h2><p class="pn-res pn-desc" id="t-d"${rtl}>${esc(data.description)}</p><div class="pn-row"><button class="btn sm" type="button" data-copy="t-d">Kopyala</button></div>
     ${data.notes.length ? `<h2>Bu pazar için notlar</h2><ul class="pn-list warn">${data.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<p class="pn-sm">AI çevirisidir; yayınlamadan önce kontrol ettir.</p></section>`;
   });
+}
+
+// Yurt dışı fiyat hesabı: TCMB döviz satış kuru (sayfa açılınca çekilir, elle değiştirilebilir)
+const FXC = [['USD', 'ABD doları'], ['EUR', 'Euro'], ['GBP', 'İngiliz sterlini'], ['SAR', 'Suudi riyali'], ['RON', 'Rumen leyi'], ['RUB', 'Rus rublesi']];
+async function fxCalc() {
+  const box = $('#ih-fx'); if (!box) return;
+  box.innerHTML = `<section class="pn-card"><h2>Yurt dışı satış fiyatı</h2><form class="pn-form pn-calc" id="f-fx"><div class="pn-grid">
+  <label>Ürün maliyeti (TL)<input name="cost" inputmode="decimal" placeholder="Örnek: 250"></label>
+  <label>Yurt dışı kargo (TL)<input name="ship" inputmode="decimal" placeholder="Örnek: 180"></label>
+  <label>Paketleme ve diğer (TL)<input name="oth" inputmode="decimal" value="0"></label>
+  <label>Pazaryeri komisyonu (%)<input name="kom" inputmode="decimal" value="15"></label>
+  <label>Hedef kâr marjı (%)<input name="mar" inputmode="decimal" value="20"></label>
+  <label>Para birimi<select name="cur">${FXC.map(([c, n]) => `<option value="${c}">${c} · ${n}</option>`).join('')}</select></label>
+  <label>Kur (1 birim = TL)<input name="rate" inputmode="decimal" placeholder="Yükleniyor…"></label></div></form>
+  <div id="fx-out" class="pn-kpis" aria-live="polite"></div><p class="pn-sm" id="fx-src">Kur TCMB'den alınıyor…</p>
+  <p class="pn-sm">Formül: (maliyet + kargo + diğer) ÷ (1 − komisyon − marj) ÷ kur. Mikro ihracatta (ETGB) KDV ve gümrük kuralları ürüne göre değişir; kesin hesap için mali müşavirine danış.</p></section>`;
+  const f = $('#f-fx'); let rates = {};
+  const draw = () => {
+    const c = numIn(f.cost.value), sh = numIn(f.ship.value) || 0, o = numIn(f.oth.value) || 0, k = (numIn(f.kom.value) || 0) / 100, m = (numIn(f.mar.value) || 0) / 100, r = numIn(f.rate.value);
+    const out = $('#fx-out'); if (!out) return;
+    if (c == null || !r || k + m >= 1) { out.innerHTML = `<p class="pn-sm">${k + m >= 1 ? 'Komisyon ve marj toplamı %100\'ün altında olmalı.' : 'Maliyeti gir, fiyat burada çıkar.'}</p>`; return; }
+    const tlPrice = (c + sh + o) / (1 - k - m), fp = tlPrice / r, net = tlPrice * (1 - k) - c - sh - o, cur = f.cur.value;
+    const nice = Math.ceil(fp) - 0.01;
+    out.innerHTML = `${kpi('Satış fiyatı', fp.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ' + cur, 'Yuvarlanmış: ' + nice.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ' + cur)}${kpi('TL karşılığı', tl(tlPrice))}${kpi('Birim kâr', tl(net), '%' + (m * 100).toFixed(0) + ' marj')}`;
+  };
+  f.addEventListener('input', (e) => { if (e.target.name === 'cur' && rates[f.cur.value]) f.rate.value = fmtIn(rates[f.cur.value]); draw(); });
+  f.cur.addEventListener('change', () => { if (rates[f.cur.value]) f.rate.value = fmtIn(rates[f.cur.value]); draw(); });
+  draw();
+  try {
+    const r = await fetch('/api/fx'), d = await r.json(); if (!r.ok || !d.rates) throw 0;
+    for (const [c] of FXC) if (d.rates[c]?.sell) rates[c] = Math.round(d.rates[c].sell * 10000) / 10000;
+    if (!$('#f-fx')) return;
+    if (!f.rate.value && rates[f.cur.value]) f.rate.value = fmtIn(rates[f.cur.value]);
+    f.rate.placeholder = 'Kur gir'; $('#fx-src').textContent = `Kur: TCMB döviz satış, ${d.date || 'bugün'}. İstersen elle değiştir.`; draw();
+  } catch (_) { if ($('#fx-src')) { f.rate.placeholder = 'Kur gir'; $('#fx-src').textContent = 'TCMB kuru şu an alınamadı; kuru elle gir.'; } }
+}
+// Beden dönüşümü (yaklaşık; markaya göre değişebilir)
+const SZ = {
+  'Kadın giyim': [['TR/AB', 'Harf', 'UK', 'ABD'], [34, 'XS', 6, 2], [36, 'S', 8, 4], [38, 'M', 10, 6], [40, 'L', 12, 8], [42, 'XL', 14, 10], [44, 'XXL', 16, 12]],
+  'Erkek giyim': [['TR/AB', 'Harf', 'UK/ABD göğüs (inç)'], [46, 'S', 36], [48, 'M', 38], [50, 'L', 40], [52, 'XL', 42], [54, 'XXL', 44], [56, '3XL', 46]],
+  'Kadın ayakkabı': [['TR/AB', 'UK', 'ABD'], [36, 3.5, 5.5], [37, 4, 6.5], [38, 5, 7.5], [39, 6, 8.5], [40, 6.5, 9], [41, 7.5, 10]],
+  'Erkek ayakkabı': [['TR/AB', 'UK', 'ABD'], [40, 6.5, 7.5], [41, 7.5, 8.5], [42, 8, 9], [43, 9, 10], [44, 9.5, 10.5], [45, 10.5, 11.5]],
+};
+function sizeTable() {
+  const box = $('#ih-sz'); if (!box) return;
+  box.innerHTML = `<section class="pn-card"><h2>Beden dönüşüm tablosu</h2><div class="pn-row">${Object.keys(SZ).map((k, i) => `<button class="btn sm ${i ? '' : 'pri'}" type="button" data-sz="${esc(k)}">${esc(k)}</button>`).join('')}</div><div id="sz-t"></div>
+  <p class="pn-sm">Yaklaşık değerlerdir; kalıba göre değişir. İlanına kendi ölçü tablonu (cm) eklemek iadeyi en çok azaltan adımdır.</p></section>`;
+  const draw = (k) => { const [h, ...rows] = SZ[k]; $('#sz-t').innerHTML = `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr>${h.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((x) => `<td>${esc(String(x).replace('.', ','))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    box.querySelectorAll('[data-sz]').forEach((b) => b.classList.toggle('pri', b.dataset.sz === k)); };
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-sz]'); if (b) draw(b.dataset.sz); });
+  draw(Object.keys(SZ)[0]);
 }
 
 // ================= Faz 3: puan koçu, yorum, rakip, anahtar kelime, muhasebe, stüdyo, video, pazar araştırması, reklam, ekip, bildirim, mobil =================
@@ -1202,14 +1285,16 @@ function cutBg(img, tol) {
   const share = 1 - seen.reduce((a, v) => a + v, 0) / (W * H);
   return { c, box: x1 > x0 ? [x0, y0, x1 - x0 + 1, y1 - y0 + 1] : [0, 0, W, H], share };
 }
+const SCN = { salon: 'Salon', mutfak: 'Mutfak tezgâhı', yatak: 'Yatak odası', doga: 'Bahçe', plaj: 'Plaj', ahsap: 'Ahşap masa', studyo: 'Pastel stüdyo', kis: 'Kış evi' };
 function compose(src, o) {
   const [W, H] = ST_SIZES[o.size], out = document.createElement('canvas'); out.width = W; out.height = H; const x = out.getContext('2d');
-  if (o.bg === 'grad') { const g = x.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * 0.75); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e6e8e6'); x.fillStyle = g; }
+  if (o.bg === 'scene' && o.scene) { const im = o.scene, k = Math.max(W / im.naturalWidth, H / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k; x.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih); }
+  else if (o.bg === 'grad') { const g = x.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * 0.75); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e6e8e6'); x.fillStyle = g; }
   else x.fillStyle = o.bg === 'color' ? o.color : '#ffffff';
-  x.fillRect(0, 0, W, H);
+  if (!(o.bg === 'scene' && o.scene)) x.fillRect(0, 0, W, H);
   const [bx, by, bw, bh] = src.box, pad = o.pad / 100, room = o.dims ? 0.16 : 0;
   const s = Math.min(W * (1 - 2 * pad - room) / bw, H * (1 - 2 * pad - room) / bh), dw = bw * s, dh = bh * s;
-  const dx = (W - dw) / 2 + (o.dims ? W * room / 4 : 0), dy = (H - dh) / 2 - (o.dims ? H * room / 4 : 0);
+  const dx = (W - dw) / 2 + (o.dims ? W * room / 4 : 0), dy = (H - dh) / 2 - (o.dims ? H * room / 4 : 0) + (o.bg === 'scene' && o.scene ? (H - dh) * 0.3 : 0);
   if (o.shadow) { x.save(); x.fillStyle = 'rgba(0,0,0,.16)'; x.filter = 'blur(18px)'; x.beginPath(); x.ellipse(dx + dw / 2, dy + dh - 4, dw * 0.42, Math.max(8, dh * 0.035), 0, 0, Math.PI * 2); x.fill(); x.restore(); }
   x.filter = `brightness(${o.light}%) contrast(${o.contrast}%)`; x.drawImage(src.c, bx, by, bw, bh, dx, dy, dw, dh); x.filter = 'none';
   if (o.dims && (o.w || o.h)) {
@@ -1228,8 +1313,9 @@ function vStudyo() {
   <section class="pn-card"><form class="pn-form pn-calc" id="f-st"><label class="pn-drop">Fotoğraf seç (birden fazla olabilir)<input type="file" name="f" accept="image/jpeg,image/png,image/webp" multiple></label>
   <div class="pn-grid">
     <label>Ölçü<select name="size"><option value="1200x1800">1200 × 1800 (Trendyol önerisi)</option><option value="1200x1200">1200 × 1200 kare</option><option value="1080x1350">1080 × 1350 (sosyal medya)</option></select></label>
-    <label>Arka plan<select name="bg"><option value="white">Beyaz</option><option value="grad">Stüdyo (yumuşak gri)</option><option value="color">Renkli</option></select></label>
+    <label>Arka plan<select name="bg"><option value="white">Beyaz</option><option value="grad">Stüdyo (yumuşak gri)</option><option value="color">Renkli</option><option value="scene">AI sahne</option></select></label>
     <label>Renk<input type="color" name="color" value="#f3efe6"></label>
+    <label>AI sahne<span class="pn-row"><select name="scene">${Object.entries(SCN).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><button class="btn sm" type="button" id="st-gen">Sahne üret</button></span></label>
     <label>Arka planı temizle<select name="cut"><option value="1">Evet, düz zeminli fotoğraf</option><option value="0">Hayır, sadece ölçüye getir</option></select></label>
     <label>Temizleme hassasiyeti<input type="range" name="tol" min="8" max="80" value="34"></label>
     <label>Kenar boşluğu<input type="range" name="pad" min="2" max="20" value="7"></label>
@@ -1243,9 +1329,9 @@ function vStudyo() {
   </div></form></section>
   <div class="pn-row pn-tools"><span class="pn-sm" id="st-n"></span><span class="pn-row"><a class="btn sm" href="#video">Bu fotoğraflarla video yap</a><button class="btn pri" type="button" id="st-dl" disabled>Hepsini indir (JPG)</button></span></div>
   <div class="pn-shots" id="st-out"></div>
-  <p class="pn-sm">Arka plan temizleme düz ya da açık renkli zeminde çekilmiş fotoğraflarda iyi çalışır. Ürün zemine çok yakın renkteyse hassasiyeti düşür. Trendyol ana görselde beyaz zemin ister; ikinci ve sonraki görsellerde stüdyo ya da renkli zemin kullanabilirsin. Yapay zekâyla sahne (ürünü salonda, plajda gösterme) ücretli bir görsel modeli gerektiriyor; şimdilik yok.</p>`;
+  <p class="pn-sm">Arka plan temizleme düz ya da açık renkli zeminde çekilmiş fotoğraflarda iyi çalışır. Ürün zemine çok yakın renkteyse hassasiyeti düşür. Trendyol ana görselde beyaz zemin ister; ikinci ve sonraki görsellerde stüdyo, renkli zemin ya da AI sahne kullanabilirsin. AI sahne yalnızca arka planı üretir, ürünün kendisi senin fotoğrafındır; günde 10 sahne hakkın var.</p>`;
   const f = $('#f-st');
-  const opts = () => ({ size: f.size.value, bg: f.bg.value, color: f.color.value, pad: +f.pad.value, light: +f.light.value, contrast: +f.contrast.value, shadow: f.shadow.checked, dims: f.dims.checked, w: f.w.value.trim(), h: f.h.value.trim(), text: f.text.value.trim() });
+  const opts = () => ({ scene: S.stScene || null, size: f.size.value, bg: f.bg.value, color: f.color.value, pad: +f.pad.value, light: +f.light.value, contrast: +f.contrast.value, shadow: f.shadow.checked, dims: f.dims.checked, w: f.w.value.trim(), h: f.h.value.trim(), text: f.text.value.trim() });
   let cuts = [];
   const prep = () => { cuts = S.stImgs.map(({ img, name }) => { if (f.cut.value === '1') return { ...cutBg(img, +f.tol.value), name }; const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); return { c, box: [0, 0, c.width, c.height], share: 1, name }; }); };
   const draw = () => {
@@ -1262,6 +1348,18 @@ function vStudyo() {
   let t; f.addEventListener('input', (e) => { if (e.target.name === 'f') return; clearTimeout(t); t = setTimeout(() => { if (['tol', 'cut'].includes(e.target.name)) prep(); draw(); }, 160); });
   $('#st-out').addEventListener('click', (e) => { const b = e.target.closest('[data-dl]'); if (b) dl(S.stOut[+b.dataset.dl]); });
   $('#st-dl').addEventListener('click', () => S.stOut.forEach((r, i) => setTimeout(() => dl(r), i * 300)));
+  $('#st-gen').addEventListener('click', async (e) => {
+    const b = e.target; b.disabled = true; b.textContent = 'Üretiliyor…';
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch('/api/scene', { method: 'POST', headers: { authorization: 'Bearer ' + (session?.access_token || ''), 'content-type': 'application/json' }, body: JSON.stringify({ scene: f.scene.value }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.image) throw new Error(r.status === 429 ? 'Bugünkü sahne hakkın doldu (günde 10). Yarın yenilenir.' : r.status === 401 ? 'Oturumun düşmüş; sayfayı yenile.' : 'Sahne üretilemedi, birazdan tekrar dene.');
+      S.stScene = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = d.image; });
+      f.bg.value = 'scene'; draw(); toast('Sahne hazır. Beğenmezsen tekrar üret.');
+    } catch (x) { toast(x.message || 'Sahne üretilemedi.', true); }
+    b.disabled = false; b.textContent = 'Sahne üret';
+  });
   if (S.stImgs.length) { prep(); draw(); } else $('#st-n').textContent = 'Fotoğraf seçilmedi';
 }
 
@@ -1436,34 +1534,60 @@ const NEV = { questions: 'Yeni müşteri sorusu', alerts: 'Kural uyarıları (st
 const quietNow = (n) => { if (!n?.quiet) return false; const h = new Date().getHours(), [a, b] = [n.qf ?? 23, n.qt ?? 8]; return a > b ? h >= a || h < b : h >= a && h < b; };
 function notifyMe(kind, body) {
   const n = S.store?.notify || {};
-  if (!n.browser || !n[kind] || quietNow(n) || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (S.push || n[kind] === false || quietNow(n) || !('Notification' in window) || Notification.permission !== 'granted') return;
   try { const x = new Notification('Calfa · ' + (S.store.name || ''), { body, icon: 'assets/app-icon-192.png', tag: 'calfa-' + kind }); x.onclick = () => { focus(); location.hash = kind === 'questions' ? '#sorular' : '#ozet'; }; } catch (_) {}
 }
+// Anlık bildirim (Web Push): panel kapalıyken de gelir. Ücretsiz; tarayıcının kendi push servisi kullanılır.
+const u8 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushSub() { if (!pushOk()) return null; const r = await navigator.serviceWorker.getRegistration(); return (await r?.pushManager.getSubscription()) || null; }
+async function pushOn() {
+  if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') throw new Error('Tarayıcı bildirim izni vermedi.');
+  const { data: key, error } = await sb.rpc('vapid_public');
+  if (error || !key) throw new Error('Bildirim anahtarı henüz hazır değil; birkaç dakika sonra tekrar dene.');
+  await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(key) }));
+  const j = sub.toJSON();
+  const { error: e2 } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+  if (e2) throw new Error(e2.message);
+}
+async function pushOff() { const s = await pushSub(); if (!s) return; await sb.from('push_subs').delete().eq('endpoint', s.endpoint); await s.unsubscribe(); }
+
 async function vBildirim() {
   if (needStore()) return;
-  const n = { questions: true, alerts: true, qf: 23, qt: 8, ...(S.store.notify || {}) }, perm = 'Notification' in window ? Notification.permission : 'none';
-  view.innerHTML = headNo('Bildirimler', 'Yeni soru ve kural uyarılarını tarayıcı bildirimi olarak al; günlük özeti tek dokunuşla WhatsApp\'tan kendine ya da ekibine gönder.') + `
-  ${isOwner() ? `<section class="pn-card"><h2>Tarayıcı bildirimi ${perm === 'granted' && n.browser ? '<span class="pn-tag ok">Açık</span>' : ''}</h2>
-  <p class="pn-p">Panel bir sekmede ya da telefonda uygulama olarak açıkken çalışır. ${perm === 'denied' ? '<b class="neg">Tarayıcı bildirimleri engellenmiş; adres çubuğundaki kilit simgesinden izin ver.</b>' : ''}</p>
-  <form class="pn-form" id="f-bd"><label class="pn-sw"><input type="checkbox" name="browser" ${n.browser && perm === 'granted' ? 'checked' : ''}> Bildirim gönder</label>
+  const n = { questions: true, alerts: true, weekly: true, push: true, qf: 23, qt: 8, ...(S.store.notify || {}) }, perm = 'Notification' in window ? Notification.permission : 'none';
+  const sub = await pushSub(); S.push = !!sub; const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), inst = matchMedia('(display-mode: standalone)').matches;
+  view.innerHTML = headNo('Bildirimler', 'Yeni soru, kural uyarısı ve otomatik fiyat değişikliklerini telefonuna ya da bilgisayarına anlık bildirim olarak al. Panel kapalıyken de gelir.') + `
+  <section class="pn-card"><h2>Bu cihazda anlık bildirim ${sub ? '<span class="pn-tag ok">Açık</span>' : ''}</h2>
+  ${!pushOk() ? `<p class="pn-p">${ios && !inst ? 'iPhone\'da anlık bildirim için önce paneli <a href="#mobil">ana ekrana ekle</a>, sonra uygulamadan bu sayfayı aç (iOS 16.4 ve üstü).' : 'Bu tarayıcı anlık bildirimi desteklemiyor. Chrome, Edge, Firefox ya da Safari\'nin güncel sürümünü dene.'}</p>`
+  : `<p class="pn-p">Calfa 5 dakikada bir kontrol eder; yeni bir şey varsa bu cihaza bildirim düşer. Her cihazda ayrı açılır. ${perm === 'denied' ? '<b class="neg">Bildirimler tarayıcıda engellenmiş; adres çubuğundaki kilit simgesinden izin ver.</b>' : ''}</p>
+  <div class="pn-row">${sub ? '<button class="btn" type="button" id="bd-off">Bu cihazda kapat</button><button class="btn pri" type="button" id="bd-test">Deneme bildirimi gönder</button>' : '<button class="btn pri" type="button" id="bd-on">Bu cihazda aç</button>'}</div>`}</section>
+  ${isOwner() ? `<section class="pn-card"><h2>Neler bildirilsin</h2><p class="pn-p">Bu ayarlar mağazanın tüm ekibine gelen bildirimler için geçerli.</p>
+  <form class="pn-form" id="f-bd">
   ${Object.entries(NEV).map(([k, t]) => `<label class="pn-sw"><input type="checkbox" name="${k}" ${n[k] ? 'checked' : ''}> ${t}</label>`).join('')}
-  <label class="pn-sw"><input type="checkbox" name="quiet" ${n.quiet ? 'checked' : ''}> Sessiz saatler: <input class="pn-num" name="qf" inputmode="numeric" value="${n.qf}" aria-label="başlangıç saati"> ile <input class="pn-num" name="qt" inputmode="numeric" value="${n.qt}" aria-label="bitiş saati"> arası bildirim gönderme</label>
-  <div class="pn-row"><button class="btn pri" type="submit">Kaydet</button><button class="btn" type="button" id="bd-test">Deneme bildirimi</button></div></form></section>` : ''}
+  <label class="pn-sw"><input type="checkbox" name="weekly" ${n.weekly ? 'checked' : ''}> Pazartesi sabahı haftalık özet</label>
+  <label class="pn-sw"><input type="checkbox" name="quiet" ${n.quiet ? 'checked' : ''}> Sessiz saatler: <input class="pn-num" name="qf" inputmode="numeric" value="${n.qf}" aria-label="başlangıç saati"> ile <input class="pn-num" name="qt" inputmode="numeric" value="${n.qt}" aria-label="bitiş saati"> arası bildirim gönderme (biriken uyarılar sabah tek bildirimde gelir)</label>
+  <label class="pn-sw"><input type="checkbox" name="push" ${n.push !== false ? 'checked' : ''}> Anlık bildirimler açık (kapatırsan hiçbir cihaza gitmez)</label>
+  <div class="pn-row"><button class="btn pri" type="submit">Kaydet</button></div></form></section>` : ''}
   <section class="pn-card"><h2>WhatsApp'tan günlük özet</h2><p class="pn-p">Calfa bugünün özetini hazırlar, WhatsApp'ı açar; kime göndereceğini sen seçersin.</p><div id="bd-sum" class="pn-res pn-desc">Hazırlanıyor…</div><div class="pn-row"><a class="btn pri" id="bd-wa" target="_blank" rel="noopener" href="#">WhatsApp'ta paylaş</a><button class="btn" type="button" data-copy="bd-sum">Kopyala</button></div>
-  <p class="pn-sm">Otomatik WhatsApp mesajı (sen panelde değilken kendiliğinden gelen) Meta'nın ücretli WhatsApp Business API'sini gerektiriyor; şu an yok.</p></section>`;
+  <p class="pn-sm">Kendiliğinden giden WhatsApp mesajı Meta'nın ücretli API'sini gerektirir; onun yerine ücretsiz anlık bildirim kullanılıyor.</p></section>`;
+  const busy = (b, t) => { b.disabled = true; b.textContent = t; };
+  $('#bd-on')?.addEventListener('click', async (e) => { busy(e.target, 'Açılıyor…'); try { await pushOn(); toast('Anlık bildirim bu cihazda açık.'); } catch (x) { toast(x.message, true); } vBildirim(); });
+  $('#bd-off')?.addEventListener('click', async (e) => { busy(e.target, 'Kapatılıyor…'); try { await pushOff(); toast('Bu cihazda kapatıldı.'); } catch (x) { toast(x.message, true); } vBildirim(); });
+  $('#bd-test')?.addEventListener('click', async (e) => {
+    const b = e.target; busy(b, 'Gönderiliyor…');
+    const { data, error } = await sb.functions.invoke('automation', { body: { self_test: true } });
+    b.disabled = false; b.textContent = 'Deneme bildirimi gönder';
+    if (error || !data?.ok) return toast(await fnErr(error, data), true);
+    toast(data.sent ? `Deneme bildirimi ${data.sent} cihaza gönderildi.` : 'Gönderilemedi; bildirimi kapatıp yeniden aç.', !data.sent);
+  });
   $('#f-bd')?.addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.target;
-    if (f.browser.checked && 'Notification' in window && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { f.browser.checked = false; toast('Tarayıcı izin vermedi.', true); } }
-    const hr = (v, d) => Math.max(0, Math.min(23, parseInt(v, 10))) || (parseInt(v, 10) === 0 ? 0 : d);
-    const val = { ...(S.store.notify || {}), browser: f.browser.checked, questions: f.questions.checked, alerts: f.alerts.checked, quiet: f.quiet.checked, qf: hr(f.qf.value, 23), qt: hr(f.qt.value, 8) };
+    const hr = (v, d) => { const x = parseInt(v, 10); return Number.isFinite(x) ? Math.max(0, Math.min(23, x)) : d; };
+    const val = { ...(S.store.notify || {}), questions: f.questions.checked, alerts: f.alerts.checked, weekly: f.weekly.checked, push: f.push.checked, quiet: f.quiet.checked, qf: hr(f.qf.value, 23), qt: hr(f.qt.value, 8) };
     const { error } = await sb.from('stores').update({ notify: val }).eq('id', S.store.id);
     if (error) return toast('Kaydedilemedi: ' + error.message, true);
     S.store.notify = val; toast('Bildirim ayarları kaydedildi.');
-  });
-  $('#bd-test')?.addEventListener('click', async () => {
-    if (!('Notification' in window)) return toast('Bu tarayıcı bildirim desteklemiyor.', true);
-    if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return toast('Tarayıcı izin vermedi.', true);
-    new Notification('Calfa', { body: 'Bildirimler çalışıyor.', icon: 'assets/app-icon-192.png' });
   });
   if (!S.store.connected_at) { $('#bd-sum').textContent = 'Önce Trendyol bağlantısını kur.'; return; }
   const [vs, lines, qs, al] = await Promise.all([loadVariants(), loadLines(2), q('questions', 'status', (x) => x.in('status', ['new', 'drafted', 'needs_review', 'failed'])), q('alerts', 'title', (x) => x.is('read_at', null), 20)]);
@@ -1505,7 +1629,7 @@ async function low30() {
 }
 
 // Telefona kurulabilen panel
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => pushSub()).then((x) => { S.push = !!x; }).catch(() => {}));
 
 boot().catch((e) => { const w = $('#pn-wait'); if (w) w.textContent = 'Panel açılamadı: ' + e.message; });
 }

@@ -34,3 +34,6 @@ verify_jwt = true
 
 [functions.ai-extra]
 verify_jwt = true
+
+[functions.automation]
+verify_jwt = false

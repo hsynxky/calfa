@@ -2,19 +2,19 @@
 (function () {
   var ST = {
     'soru-cevap.html': ['live', 'sorular'], 'kar-hesabi.html': ['live', 'kar'], 'hakedis-kontrolu.html': ['live', 'hakedis'], 'kampanya-hesaplayici.html': ['live', 'kampanya'],
-    'ilan-yazari.html': ['live', 'ilan'], 'calfaya-sor.html': ['live', 'sor'], 'fiyat-alarmi.html': ['live', 'fiyat'],
+    'ilan-yazari.html': ['live', 'ilan'], 'calfaya-sor.html': ['live', 'sor'], 'fiyat-alarmi.html': ['live', 'fiyat', 'Gönderdiğin fiyatı 30 dakika içinde tek tıkla geri alabilirsin.'],
     'toplu-duzenleme.html': ['live', 'toplu'], 'stok-tahmini.html': ['live', 'stok'], 'haftalik-rapor.html': ['live', 'rapor'],
-    'kargo-iade.html': ['live', 'iade'], 'otomatik-kurallar.html': ['live', 'kurallar'], 'sezon-takvimi.html': ['live', 'takvim'],
-    'e-ihracat.html': ['live', 'ihracat'], 'mobil-uygulama.html': ['live', 'mobil', 'Paneli telefonunda açıp "Ana ekrana ekle" dersen uygulama gibi çalışır.'],
+    'kargo-iade.html': ['live', 'iade'], 'otomatik-kurallar.html': ['live', 'kurallar', 'Uyarı kuralları ve buybox\'ı taban fiyat ile en az kâr sınırında otomatik geri alan fiyat kuralı panelde.'], 'sezon-takvimi.html': ['live', 'takvim'],
+    'e-ihracat.html': ['live', 'ihracat', 'İlan çevirisi, güncel TCMB kuruyla yurt dışı fiyatı ve beden dönüşüm tablosu panelde.'], 'mobil-uygulama.html': ['live', 'mobil', 'Paneli telefonunda açıp "Ana ekrana ekle" dersen uygulama gibi çalışır; anlık bildirimler de gelir.'],
     'magaza-puani.html': ['live', 'puan', 'Puanı etkileyen davranışları (soru süresi, kargo, tedarik, iade) senin verinden ölçer. Trendyol\'un resmi puanı API\'de paylaşılmıyor.'],
     'yorum-iade.html': ['live', 'yorum', 'Trendyol yorumları API\'de paylaşmadığı için yorumları yapıştırıyorsun; iade nedenleri otomatik gelir.'],
     'muhasebe-e-fatura.html': ['live', 'muhasebe', 'KDV özeti, komisyon ve kesinti listesi, satış dosyası panelde. Faturayı Calfa kesmez; listeyi e-fatura entegratörüne ya da muhasebecine verirsin.'],
     'anahtar-kelime.html': ['live', 'kelime', 'Arama hacmini Trendyol paylaşmıyor; önem derecesi tahmindir.'],
     'rakip-takibi.html': ['live', 'rakip', 'Rakip mağazanın adını Trendyol paylaşmıyor; aynı üründeki en iyi fiyatın hareketini izler.'],
-    'ekip-yetkiler.html': ['live', 'ekip'], 'whatsapp-bildirim.html': ['live', 'bildirim', 'Tarayıcı bildirimi ve tek dokunuşla WhatsApp özeti panelde. Kendiliğinden gelen WhatsApp mesajı ücretli API gerektirdiği için şimdilik yok.'],
+    'ekip-yetkiler.html': ['live', 'ekip'], 'whatsapp-bildirim.html': ['live', 'bildirim', 'Panel kapalıyken de telefonuna ve bilgisayarına anlık bildirim gelir; günlük özeti tek dokunuşla WhatsApp\'tan paylaşırsın. Kendiliğinden giden WhatsApp mesajı ücretli API gerektirdiği için onun yerine anlık bildirim kullanılıyor.'],
     'reklam-yoneticisi.html': ['live', 'reklam', 'Reklam raporunu girer ya da CSV yüklersin; Trendyol reklam verisini API\'de paylaşmıyor.'],
     'pazar-arastirmasi.html': ['live', 'arastirma', 'Rakip fiyatlarını yapıştırırsın, dağılımı ve kârlı fiyatı Calfa çıkarır.'],
-    'studyo.html': ['live', 'studyo', 'Beyaz fon, stüdyo zemini, gölge, ölçü oku ve Trendyol ölçüsü tarayıcında yapılır. Yapay zekâyla sahne görseli henüz yok.'],
+    'studyo.html': ['live', 'studyo', 'Beyaz fon, stüdyo zemini, gölge, ölçü oku ve Trendyol ölçüsü tarayıcında yapılır. Yapay zekâ sahne arka planı (salon, plaj, mutfak...) günde 10 adet.'],
     'studyo-video.html': ['live', 'video', 'Fotoğraflarından yakınlaşan, geçişli kısa video; ses eklenmez.']
   };
   var LB = { live: 'Panelde', part: 'Panelde, kısmen', soon: 'Yakında' };

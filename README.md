@@ -66,6 +66,15 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - Ekstralar: Kargo ve iade sayfasında kargoya verilmemiş paketler; Fiyat alarmı ve Toplu düzenlemede son 30 günün en düşük fiyatı (indirim yönetmeliği).
 - Ücretli olduğu için yok: kendiliğinden gelen WhatsApp mesajı (Meta Business API), yapay zekâ sahne görseli, e-fatura kesimi (entegratör).
 
+### Faz 4: otomasyon ve kalan parçalar (hepsi ücretsiz)
+
+- **Anlık bildirim (Web Push):** `supabase/functions/automation` 5 dakikada bir (`calfa-automation` cron) yeni soru ve uyarıları abone cihazlara gönderir. Şifreleme ve VAPID imzası yalnızca WebCrypto ile (`webpush.ts`); VAPID anahtarı ilk çalışmada üretilip `private.app_keys`'te durur. Abonelikler `push_subs` tablosunda, kullanıcı başına RLS. Sessiz saatler ve pazartesi 08:00 haftalık özet de buradan. Panelde Bildirimler > "Bu cihazda aç".
+- **Buybox'ı otomatik geri al:** `rules.kind = 'buybox_reprice'`. Karar mantığı `automation/reprice.ts` (testli): taban fiyat, en az birim kâr, tek seferde en fazla indirim (%1–30), günlük sınır (en fazla 50), 90 dakikada bir ürün. Yalnızca mağaza sahibi açabilir (kısıtlayıcı RLS). Her değişiklik `events.auto_reprice` ve uyarı olarak kaydedilir.
+- **Fiyatı geri al:** Fiyat alarmı ve Toplu düzenlemede son gönderim 30 dakika içinde eski fiyatlara döndürülebilir.
+- **E-ihracat:** `/api/fx` (worker) TCMB `today.xml` kurlarını 1 saat önbellekle verir; panelde yurt dışı fiyat hesabı ve beden dönüşüm tablosu.
+- **Stüdyo AI sahne:** `/api/scene` (worker) Supabase oturumunu doğrular, `use_quota` ile kişi başı günde 10, toplam günde 120 sınırını uygular, Workers AI `flux-1-schnell` (4 adım) ile boş sahne üretir. Ürün, tarayıcıda kesilip sahneye gölgesiyle yerleştirilir. Workers AI ücretsiz kotası (günde 10.000 nöron) içinde kalır.
+- Hâlâ yok (ücretsiz yolu olmadığı için): kendiliğinden giden WhatsApp mesajı, e-fatura kesme, e-posta raporu (alan adı gerekir), rakip mağaza adı ve sitelerin otomatik taranması.
+
 ### Pazaryeri bilgisi
 - `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).
 - `src: 1` olan cevapların sonuna "kurallar değişebilir, güncel bilgi satıcı panelinde" notu eklenir. Rakamlar Aralık 2026 rehberlerinden alındı; yılda en az iki kez kontrol edilmeli.
