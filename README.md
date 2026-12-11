@@ -25,3 +25,9 @@ pg_cron her 5 dakikada `poll-questions`'ı çağırır. Gizli değer Vault'ta (`
 ```
 npm test
 ```
+
+## Web sitesi ve panel (`web/`)
+Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klasörü `web`.
+- `panel.html` — gerçek panel (Supabase Auth ile giriş, mağaza, Trendyol bağlantısı, soru kutusu, onaylı SSS).
+- `dashboard.html#demo` — örnek verili önizleme panel.
+- `assets/config.js` — Supabase adresi ve yayınlanabilir anahtar (herkese açık olması normaldir; veriler RLS ile korunur).

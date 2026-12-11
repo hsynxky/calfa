@@ -1,0 +1,752 @@
+{
+  "version": 3,
+  "guard_prompt": "Kaynak ürünü, biçimini, rengini, etiketini, logosunu ve üzerindeki yazıları değiştirme. Ürüne ait olmayan parçalar veya doğrulanmamış özellikler ekleme. Kaynakta görünmeyen yüzleri üretme. Metin gerekiyorsa görsel içinde uydurmak yerine ayrı, düzenlenebilir metin katmanı kullan.",
+  "prompt_assembly": "{mode.prompt}\nKullanıcı isteği: {user_prompt}\nKurallar: {mode.rules}\nKoruma: {guard_prompt}",
+  "text_policy": "Başlık, indirim ve özellik metinleri modele çizdirilmez; ayrı, düzenlenebilir katman olarak eklenir.",
+  "single_photo_limits": "Fotoğrafta görünmeyen arka yüz, gerçek ölçü, kutu içeriği ve küçük etiket yazıları bilinemez. AI bunları üretmez; ek fotoğraf ya da satıcıdan doğrulanmış bilgi istenir.",
+  "gallery_order": {
+    "kozmetik": [
+      "beyaz-fon",
+      "aci-seti",
+      "doku-yakin",
+      "yasam-alani",
+      "ozellik-karti",
+      "olcu",
+      "kutu-icerigi"
+    ],
+    "elektronik": [
+      "beyaz-fon",
+      "aci-seti",
+      "doku-yakin",
+      "yasam-alani",
+      "olcu",
+      "kutu-icerigi",
+      "ozellik-karti"
+    ],
+    "ev-dekor": [
+      "beyaz-fon",
+      "yasam-alani",
+      "olcu",
+      "doku-yakin",
+      "aci-seti",
+      "renk-varyanti",
+      "kutu-icerigi"
+    ],
+    "giyim": [
+      "hayalet-manken",
+      "aci-seti",
+      "doku-yakin",
+      "olcu",
+      "renk-varyanti"
+    ],
+    "not": "Pazaryerleri sabit sıra istemez; bu sıralar başlangıç önerisidir ve performansa göre test edilir. kutu-icerigi satıcının kutu fotoğrafı ile açılır."
+  },
+  "social_safe_zones": {
+    "story": {
+      "size": [
+        1080,
+        1920
+      ],
+      "meta_recommended": [
+        1440,
+        2560
+      ],
+      "top": 0.14,
+      "bottom": 0.35,
+      "side": 0.06,
+      "note": "Kritik metin ve logo bu alanların dışına konmaz (Meta reklam rehberi)."
+    }
+  },
+  "angle_policy": "Yeni açı üretilecekse en yakın gerçek açı referans verilir; görülmeyen yüzey uydurulmaz, satıcıdan o açının fotoğrafı istenir.",
+  "updated": "2026-12-10",
+  "reference_image": "assets/studio/referans.jpg",
+  "pipeline": [
+    "Arka planı kaldır (birefnet-v2-bg-removal)",
+    "Moda göre sahne üret veya fonu çiz",
+    "Ürünü değiştirmeden yerleştir, temas gölgesi ekle",
+    "Pazaryeri boyutuna kırp",
+    "Kural kontrolü (yazı, fon, doluluk)"
+  ],
+  "global_negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+  "global_negative_prompt_tr": "metin, yazı, logo, filigran, ek ürün, deforme şekil, değişmiş renk, bulanık kenar, yapay gölge halkası",
+  "marketplace_rules": {
+    "trendyol": {
+      "main": "1200x1800 önerilir, beyaz fon, yazı ve logo yok"
+    },
+    "hepsiburada": {
+      "main": "en az 500x500, kare önerilir, beyaz fon"
+    }
+  },
+  "modes": [
+    {
+      "id": "beyaz-fon",
+      "name": "Beyaz fon",
+      "use": "ana_gorsel",
+      "main_image_ok": true,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "lighting": "Yumuşak, gölgesiz önden ışık; altta hafif temas gölgesi",
+      "camera": "Ürün çekim açısı korunur, ürün kadrajın %80-85'i",
+      "product_fill": 0.82,
+      "prompt": "Keep the exact {product} from the reference photo unchanged (shape, colour, carving, texture). Remove the background and place it centered on pure white #FFFFFF. Soft even studio light, subtle natural contact shadow under the base. Product fills about 82% of the frame. E-commerce main image.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "cutout": "birefnet-v2-bg-removal",
+        "edit": "gpt-image-2.5-sunburst"
+      },
+      "rules": [
+        "Ana görselde yazı, logo, rozet yok",
+        "Arka plan saf beyaz",
+        "Ürün tek ve tam görünür",
+        "Renk ve şekil değişmez"
+      ],
+      "suits": [
+        "tüm kategoriler",
+        "ev dekor",
+        "elektronik",
+        "kozmetik"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "aci-seti",
+      "name": "Açı seti",
+      "use": "galeri",
+      "main_image_ok": false,
+      "aspect_ratio": "2:3 (her açı) ve 1:1 (özet)",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "lighting": "Beyaz fon ile aynı; tüm açılarda sabit",
+      "camera": "Satıcının çektiği açılar: ön, sağ ve sol çapraz (45°), yan (90°), arka; düz ürünlerde üst, alt ve kenarlar",
+      "angles_required": {
+        "hacimli": [
+          "ön",
+          "sağ çapraz",
+          "sol çapraz",
+          "yan",
+          "arka"
+        ],
+        "düz": [
+          "üst",
+          "alt",
+          "kenarlar"
+        ],
+        "yakın_plan_opsiyonel": true
+      },
+      "product_fill": 0.82,
+      "prompt": "For each uploaded angle of {product}: remove background, place on pure white, keep identical scale, light and shadow across all angles. Do not invent unseen sides.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look, invented back side, inconsistent scale",
+      "models": {
+        "cutout": "birefnet-v2-bg-removal"
+      },
+      "rules": [
+        "Görülmeyen açı AI ile uydurulmaz, satıcı fotoğrafı şart",
+        "Tüm açılar aynı ölçek ve ışıkta",
+        "El, parmak ve arka plan nesneleri kadrajda olmamalı"
+      ],
+      "suits": [
+        "tüm kategoriler"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "studyo-isigi",
+      "name": "Stüdyo ışığı",
+      "use": "ana_gorsel_veya_galeri",
+      "main_image_ok": true,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "cyclorama",
+        "from": "#7A7065",
+        "to": "#C4BAAC"
+      },
+      "lighting": "Soldan tek büyük yumuşak kutu ışığı, ürünün arkasında hafif ışık halkası, gölge sağa",
+      "camera": "Hafif alçak açı, 85mm, sığ alan derinliği",
+      "product_fill": 0.7,
+      "prompt": "Keep the exact {product} from the reference unchanged. Seamless warm-grey studio cyclorama with no visible horizon, one large soft key light from the left, subtle glow behind the product, soft contact shadow and a short shadow falling to the right. Product firmly resting on the floor, never floating. Calm, premium catalog look.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "edit": "gpt-image-2.5-sunburst"
+      },
+      "rules": [
+        "Ürün detayları net kalmalı",
+        "Arka plan dikkat dağıtmaz",
+        "Trendyol ana görselde koyu fon kategori kuralına bağlı, emin değilsen galeride kullan"
+      ],
+      "suits": [
+        "ev dekor",
+        "aksesuar",
+        "saat ve takı",
+        "premium ürünler"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "hayalet-manken",
+      "name": "Hayalet manken",
+      "use": "ana_gorsel",
+      "main_image_ok": true,
+      "applies_to": [
+        "giyim"
+      ],
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "lighting": "Eşit, gölgesiz",
+      "camera": "Önden, simetrik",
+      "product_fill": 0.85,
+      "prompt": "Turn the flat or hanger photo of {product} into an invisible-mannequin (ghost mannequin) shot: natural 3D garment volume, visible inner neckline/back label area, pure white background, even light. Keep fabric, colour, print and stitching unchanged.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look, visible mannequin, human skin, hanger",
+      "models": {
+        "edit": "gpt-image-2.5-sunburst"
+      },
+      "rules": [
+        "Sadece giyim ürünleri için",
+        "Manken, askı, insan görünmez",
+        "Kumaş deseni değişmez"
+      ],
+      "suits": [
+        "gömlek",
+        "tişört",
+        "elbise",
+        "ceket"
+      ],
+      "note": "Fil biblosu gibi giyim dışı ürünlerde bu mod kapalı kalır.",
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "yasam-alani",
+      "name": "Yaşam alanı",
+      "use": "galeri",
+      "main_image_ok": false,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "scene",
+        "scene": "Ahşap masa, arkada odak dışı salon: bej duvar, pencere ışığı, bitki ve kitaplar"
+      },
+      "lighting": "Sol pencereden sıcak öğleden sonra ışığı",
+      "camera": "Göz hizasının biraz üstü, 50mm, arka plan flu",
+      "product_fill": 0.42,
+      "prompt": "Place the exact {product} from the reference on a warm wooden table in a living room: beige wall, a plant and a few books far behind and strongly out of focus (shallow depth of field), warm window light from the left, realistic contact shadow under the whole base. Product unchanged and in true scale.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "background": "bytedance-seedream-5-pro",
+        "edit": "gpt-image-2.5-sunburst"
+      },
+      "rules": [
+        "Ürün gerçek boyutunda görünmeli",
+        "Sahnede başka satılık ürün izlenimi verilmez",
+        "Ana görsel olarak kullanılmaz"
+      ],
+      "suits": [
+        "ev dekor",
+        "mutfak",
+        "tekstil",
+        "mobilya"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "duz-serim",
+      "name": "Düz serim",
+      "use": "galeri",
+      "main_image_ok": false,
+      "aspect_ratio": "1:1",
+      "size": {
+        "trendyol": [
+          1200,
+          1200
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "scene",
+        "scene": "Açık renk dokulu kâğıt zemin, pencereden düşen palmiye yaprağı gölgesi, dekor objesi yok"
+      },
+      "lighting": "Üstten yumuşak gün ışığı",
+      "camera": "Üstten (flat lay), ürün ortada",
+      "product_fill": 0.5,
+      "prompt": "Top-down flat lay of the exact {product} centered on a light textured paper surface. No props. Soft daylight from the upper left casting a blurred palm leaf shadow across the scene and over the product. Two-layer shadow under the product. Only for flat products; product unchanged.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "background": "bytedance-seedream-5-pro",
+        "edit": "gpt-image-2.5-sunburst"
+      },
+      "rules": [
+        "Aksesuarlar kenarda kalır",
+        "Ürün kadrajın merkezinde"
+      ],
+      "suits": [
+        "elektronik",
+        "kitap ve dergi",
+        "kozmetik kutusu",
+        "aksesuar",
+        "katlanmış tekstil"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "doku-yakin",
+      "name": "Doku yakın plan",
+      "use": "galeri",
+      "main_image_ok": false,
+      "aspect_ratio": "1:1",
+      "size": {
+        "trendyol": [
+          1200,
+          1200
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "crop"
+      },
+      "lighting": "Yandan sert ışık, doku ortaya çıksın",
+      "camera": "Makro, ürünün en karakteristik bölgesine kırpma (2x)",
+      "product_fill": 1.0,
+      "prompt": "Macro close-up of the {product} surface from the reference: emphasise material texture (wood grain, carving lines, fabric weave) with raking side light. Keep real colour.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "upscale": "topaz-image-upscale-v2"
+      },
+      "rules": [
+        "Gerçek dokuyu gösterir, yeni detay uydurmaz",
+        "Kaynak çözünürlüğü düşükse önce büyüt"
+      ],
+      "suits": [
+        "ahşap",
+        "tekstil",
+        "deri",
+        "seramik"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "olcu",
+      "name": "Ölçü görseli",
+      "use": "galeri",
+      "main_image_ok": false,
+      "aspect_ratio": "1:1",
+      "size": {
+        "trendyol": [
+          1200,
+          1200
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "solid",
+        "color": "#FAF7F0"
+      },
+      "lighting": "Eşit, gölgesiz",
+      "camera": "Önden, ürün ortada, ölçü okları için boşluk",
+      "product_fill": 0.6,
+      "prompt": "Product dimension infographic for {product}: product cutout centered on warm off-white, thin dark-green dimension arrows for height {height_cm} cm and width {width_cm} cm, clean sans-serif labels in Turkish.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "text_render": "gpt-image-2"
+      },
+      "variables": [
+        "height_cm",
+        "width_cm",
+        "depth_cm"
+      ],
+      "rules": [
+        "Ölçüler satıcıdan gelir, AI tahmin etmez",
+        "Ana görselde kullanılmaz"
+      ],
+      "suits": [
+        "tüm kategoriler"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "renk-varyanti",
+      "name": "Renk varyantı",
+      "use": "galeri",
+      "main_image_ok": true,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "solid",
+        "color": "#FFFFFF"
+      },
+      "lighting": "Beyaz fon ile aynı",
+      "camera": "Beyaz fon ile birebir aynı kadraj",
+      "product_fill": 0.82,
+      "prompt": "Same framing as the white-background shot. Recolour only the {product} to the {variant} finish (e.g. natural wood, dark walnut, white paint), keeping carving, shadows and texture identical.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "edit": "bytedance-seedream-5.5"
+      },
+      "variables": [
+        "variant"
+      ],
+      "rules": [
+        "Sadece gerçekte var olan renkler için üret",
+        "Her varyant aynı kadrajda"
+      ],
+      "suits": [
+        "tekstil",
+        "ev dekor",
+        "aksesuar"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "kampanya",
+      "name": "Kampanya",
+      "use": "reklam",
+      "main_image_ok": false,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "scene",
+        "scene": "Marka yeşili stüdyo fonu, safran kemer, krem silindir kaide"
+      },
+      "lighting": "Sağ üstten sıcak stüdyo ışığı",
+      "camera": "Önden, ürün kaide üstünde",
+      "product_fill": 0.5,
+      "prompt": "Place the exact {product} on a cream cylinder podium in front of a deep green studio backdrop with a saffron arch shape behind it. Warm light, product grounded on the podium with a soft contact shadow. No leaves or clip-art. Leave the top left for a headline: {headline}, and the top right for a round discount badge.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "background": "bytedance-seedream-5-pro",
+        "text_render": "gpt-image-2"
+      },
+      "variables": [
+        "headline",
+        "discount"
+      ],
+      "rules": [
+        "Mağaza vitrini ve reklamda kullanılır, ürün ana görseli olmaz",
+        "İndirim metni gerçek kampanyayla aynı olmalı"
+      ],
+      "suits": [
+        "tüm kategoriler"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "ozellik-karti",
+      "name": "Özellik kartı",
+      "use": "galeri",
+      "main_image_ok": false,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "cyclorama",
+        "from": "#F4F0E8",
+        "to": "#FAF7F0"
+      },
+      "lighting": "Önden yumuşak",
+      "camera": "Ürün solda, 4 madde sağda",
+      "product_fill": 0.55,
+      "prompt": "Product infographic: the exact {product} on the left on a light cream backdrop, four numbered white cards on the right connected with thin leader lines: {features}. Clean, readable typography.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "layout": "gpt-image-2"
+      },
+      "variables": [
+        "title",
+        "features"
+      ],
+      "rules": [
+        "Maddeler sadece ürün etiketinde ya da satıcının girdiği bilgide yazanlardır",
+        "En fazla 4 madde, her biri en fazla 3 kelime"
+      ],
+      "suits": [
+        "elektronik",
+        "kozmetik",
+        "ev aletleri",
+        "spor"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "hediye-paketi",
+      "name": "Hediye paketi",
+      "use": "kampanya",
+      "main_image_ok": false,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "scene",
+        "scene": "Sıcak kırmızı fon, bokeh ışıklar, yanında kurdeleli hediye kutusu"
+      },
+      "lighting": "Önden sıcak",
+      "camera": "Önden, ürün ve kutu yan yana",
+      "product_fill": 0.45,
+      "prompt": "Place the exact {product} on a warm red studio backdrop with soft golden bokeh lights, next to a wrapped gift box with a ribbon bow. Product unchanged, grounded with soft contact shadows.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "background": "bytedance-seedream-5-pro",
+        "edit": "gpt-image-2.5-sunburst"
+      },
+      "rules": [
+        "Özel günlerde (yılbaşı, anneler günü, sevgililer günü) kullanılır",
+        "Hediye kutusu ürünün parçası gibi gösterilmez"
+      ],
+      "suits": [
+        "hediyelik",
+        "ev dekor",
+        "kozmetik",
+        "aksesuar"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "mevsim",
+      "name": "Mevsim sahnesi",
+      "use": "kampanya",
+      "main_image_ok": false,
+      "aspect_ratio": "2:3",
+      "size": {
+        "trendyol": [
+          1200,
+          1800
+        ],
+        "hepsiburada": [
+          1500,
+          1500
+        ]
+      },
+      "background": {
+        "type": "scene",
+        "scene": "Kış: soğuk mavi fon, sıcak bokeh ışıklar, karlı zemin, köşelerde çam dalları"
+      },
+      "lighting": "Arkadan sıcak, önden soğuk dolgu",
+      "camera": "Önden",
+      "product_fill": 0.5,
+      "variables": [
+        "season"
+      ],
+      "prompt": "Seasonal scene ({season}): place the exact {product} on a soft snowy surface, cool blue backdrop with warm bokeh lights and out-of-focus pine branches in the corners. Product unchanged and grounded.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "background": "bytedance-seedream-5-pro",
+        "edit": "gpt-image-2.5-sunburst"
+      },
+      "rules": [
+        "Mevsim değişkeni: kış, bahar, yaz, sonbahar, bayram",
+        "Dekor ürünün önüne geçmez"
+      ],
+      "suits": [
+        "tüm kategoriler"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    },
+    {
+      "id": "story-post",
+      "name": "Story ve post",
+      "use": "sosyal_medya",
+      "main_image_ok": false,
+      "aspect_ratio": "9:16 ve 4:5",
+      "size": {
+        "story": [
+          1080,
+          1920
+        ],
+        "post": [
+          1080,
+          1350
+        ]
+      },
+      "background": {
+        "type": "scene",
+        "scene": "Kampanya sahnesinden türetilir"
+      },
+      "lighting": "Kampanya ile aynı",
+      "camera": "Dikey kadraj, üstte ve altta metin alanı",
+      "product_fill": 0.45,
+      "prompt": "Vertical social layout of the {product} campaign scene; keep 250px safe zones top and bottom for UI; headline {headline}, call to action {cta}.",
+      "negative_prompt": "text, watermark, logo, extra objects, duplicated product, warped shape, altered product colour or carving, blurry edges, plastic look",
+      "models": {
+        "layout": "gpt-image-2"
+      },
+      "variables": [
+        "headline",
+        "cta"
+      ],
+      "rules": [
+        "Story için üst ve alt 250 px boş kalır",
+        "Metin en fazla iki satır"
+      ],
+      "suits": [
+        "tüm kategoriler"
+      ],
+      "user_prompt": {
+        "enabled": true,
+        "max_chars": 600,
+        "merge": "append",
+        "placeholder": "Örn: arka plana Noel ağacı ekle, ürünü 30° sağa çevir, ahşap masa üstünde"
+      }
+    }
+  ]
+}

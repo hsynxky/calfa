@@ -12,9 +12,21 @@ Deno.serve(async (req) => {
   const { data: u } = await user.auth.getUser();
   if (!u?.user) return json({ error: "unauthorized" }, 401);
 
-  let body: { draft_id?: string; text?: string };
+  let body: { draft_id?: string; question_id?: string; text?: string };
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
-  if (!body.draft_id) return json({ error: "draft_id required" }, 400);
+  if (!body.draft_id && !body.question_id) return json({ error: "draft_id or question_id required" }, 400);
+
+  const db = admin();
+  // Taslak hazırlanamadıysa satıcı cevabı kendisi yazar: önce soruya erişimi RLS ile doğrulanır, sonra boş bir taslak açılır.
+  if (!body.draft_id) {
+    const g0 = checkAnswer(body.text ?? "", { marketplace: "trendyol" });
+    if (!g0.ok) return json({ error: "guard", problems: g0.problems }, 422);
+    const { data: q0 } = await user.from("questions").select("id").eq("id", body.question_id!).maybeSingle();
+    if (!q0) return json({ error: "not found" }, 404);
+    const { data: nd, error: ne } = await db.from("drafts").insert({ question_id: q0.id, body: "", model: "satici" }).select("id").single();
+    if (ne || !nd) return json({ error: "draft create failed" }, 500);
+    body.draft_id = nd.id;
+  }
 
   // RLS sayesinde kullanıcı yalnızca kendi mağazasının taslağını görebilir.
   const { data: d } = await user.from("drafts").select("id, body, sent_at, question:questions(id, ext_id, status, store:stores(id, seller_id))").eq("id", body.draft_id).maybeSingle();
@@ -26,7 +38,6 @@ Deno.serve(async (req) => {
   const g = checkAnswer(text, { marketplace: "trendyol" });
   if (!g.ok) return json({ error: "guard", problems: g.problems }, 422);
 
-  const db = admin();
   const { data: cred } = await db.rpc("get_store_credentials", { p_store: q.store.id });
   if (!cred) return json({ error: "store not connected" }, 409);
   try {

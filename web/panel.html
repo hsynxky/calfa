@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel | Calfa</title>
+<meta name="claude:search" content="Calfa satıcı paneli, gerçek veriyle çalışan sürüm. Satıcı giriş yapar, mağazasını ekler, Trendyol API bilgisini kendisi girer, müşteri sorularına hazırlanan cevap taslaklarını görüp düzenler ve onaylar, onaylı SSS listesini yönetir.">
+<meta name="description" content="Calfa satıcı paneli.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Rethink+Sans:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+<div class="pn-wait" id="pn-wait" role="status">Panel açılıyor…</div>
+<div class="shell" id="shell" hidden>
+  <aside class="sb" id="sb">
+    <div class="sb-top">
+      <a class="sb-brand" href="index.html" aria-label="Calfa ana sayfa"><svg viewBox="0 0 100 108" aria-hidden="true"><path d="M18 0h64a18 18 0 0 1 18 18v52a18 18 0 0 1-18 18H34L12 104l4-16A18 18 0 0 1 0 70V18A18 18 0 0 1 18 0z" fill="#14532d"/><path d="M66 30A22 22 0 1 0 66 62" stroke="#fff" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="76" cy="20" r="7" fill="#f6b81a"/></svg><span>Calfa</span></a>
+      <label class="pn-store"><span class="pn-sm">Mağaza</span><select id="pn-store" aria-label="Mağaza seç"></select></label>
+    </div>
+    <nav class="sb-nav" aria-label="Panel">
+      <a href="#sorular" data-v="sorular"><svg class="ni" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8.2 7.6a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1"/></svg><span>Sorular</span><span class="pn-badge" id="pn-cnt" hidden></span></a>
+      <a href="#sss" data-v="sss"><svg class="ni" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h8l3 3v11H5z"/><path d="M8 9h6M8 12h6M8 15h4"/></svg><span>Onaylı SSS</span></a>
+      <a href="#magaza" data-v="magaza"><svg class="ni" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l1.5-4h11L17 8"/><path d="M4 8v8h12V8"/><path d="M3 8a2.3 2.3 0 0 0 4.7 0 2.3 2.3 0 0 0 4.6 0A2.3 2.3 0 0 0 17 8"/></svg><span>Mağaza ve bağlantı</span></a>
+    </nav>
+    <div class="sb-foot">
+      <a href="dashboard.html#demo" class="pn-demo"><span>Örnek paneli gör</span></a>
+      <p class="pn-me" id="pn-me"></p>
+      <button class="btn" type="button" id="pn-out">Çıkış yap</button>
+    </div>
+  </aside>
+  <div class="sb-shade" id="sb-shade"></div>
+  <main id="main" class="main">
+    <div class="topbar"><button class="sb-toggle" id="sb-toggle" type="button" aria-controls="sb" aria-expanded="false" aria-label="Menüyü aç"><span class="mb-ic" aria-hidden="true"><i></i><i></i><i></i></span></button><p class="pn-top" id="pn-top"></p></div>
+    <div class="pn-view" id="view" aria-live="polite"></div>
+  </main>
+</div>
+<div class="pn-toast" id="pn-toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/panel.js"></script>
+</body>
+</html>
