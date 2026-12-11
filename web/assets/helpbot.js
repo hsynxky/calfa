@@ -12,6 +12,7 @@
       .replace(/[^a-z0-9%+\-*/.,x ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function words(s) { return norm(s).replace(/[%+\-*/.,]/g, ' ').split(' ').filter(function (w) { return w.length > 1; }); }
+  function swap(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length - 1; i++) if (a[i] !== b[i]) return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2); return false; }
   function lev(a, b) {
     if (Math.abs(a.length - b.length) > 1) return 2;
     var p = [], i, j;
@@ -31,7 +32,7 @@
       if (w === key) return 1.4;
       if (exact) continue;
       if (key.length >= 3 && w.indexOf(key) === 0) return 1.2;
-      if (key.length >= 5 && lev(w, key) <= 1) return 0.9;
+      if (key.length >= 5 && (lev(w, key) <= 1 || swap(w, key))) return key.length >= 6 ? 0.9 : 0.6;
     }
     return 0;
   }
@@ -82,7 +83,8 @@
     { id: 'sor', k: ['calfaya sor', 'calfa ya sor', 'asistana sor', 'magazam hakkinda soru'], a: 'Calfa\'ya sor ekranında mağazan hakkında soru yazarsın ("en çok zarar eden ürünüm hangisi?" gibi); cevap senin ürün ve kâr verinden gelir.', l: [['Calfa\'ya sor', 'calfaya-sor.html'], ['Panelde aç', 'panel.html#sor']] },
     { id: 'mobil', k: ['mobil', 'uygulama', 'telefon', 'android', 'ios', 'iphone', '=app', 'ana ekrana ekle'], a: 'Ayrı bir uygulama indirmen gerekmiyor: paneli telefonunda açıp tarayıcı menüsünden "Ana ekrana ekle" dersen uygulama gibi tam ekran çalışır.', l: [['Mobil uygulama', 'mobil-uygulama.html'], ['Paneli aç', 'panel.html#ozet']] },
     { id: 'whatsapp', k: ['whatsapp', 'telegram', 'sms', 'bildirim', 'e posta bildirimi'], a: 'WhatsApp bildirimleri yakında. Şimdilik uyarılar panelin Özet ekranında toplanıyor.', l: [['WhatsApp bildirimleri', 'whatsapp-bildirim.html'], ['Özet', 'panel.html#ozet']] },
-    { id: 'studyo', k: ['studyo', 'gorsel', 'fotograf', 'resim', 'arka plan', 'video', 'story'], a: 'Stüdyo (telefon fotoğrafından pazaryerine hazır görsel) ve Stüdyo video yakında geliyor. Nasıl çalışacağını örnek panelde görebilirsin.', l: [['Stüdyo', 'studyo.html'], ['Stüdyo video', 'studyo-video.html']] },
+    { id: 'studyo', k: ['studyo', 'gorsel', 'fotograf', 'resim', 'arka plan', 'beyaz fon', 'urun fotografi', 'cekim'], a: 'Stüdyo, telefonla çektiğin ürün fotoğrafından pazaryerine hazır görseller üretir: beyaz fon, stüdyo ışığı, yaşam alanı, ölçü görseli ve renk varyantı. Aşağıdan modları deneyebilirsin. Stüdyo yakında panele geliyor.', l: [['Stüdyo', 'studyo.html'], ['Stüdyo video', 'studyo-video.html']] },
+    { id: 'studyovideo', k: ['studyo video', '=video', 'videosu', 'story', 'reels', 'kisa video'], a: 'Stüdyo video, ürün fotoğrafından 9:16 story ve kısa ürün videosu üretir. Yakında geliyor.', l: [['Stüdyo video', 'studyo-video.html'], ['Stüdyo', 'studyo.html']] },
     { id: 'reklam', k: ['reklam', 'reklam yoneticisi', 'reklam butcesi', 'acos', 'roas'], a: 'Reklam yöneticisi yakında. Trendyol reklam verisi şu an API\'de paylaşılmadığı için panelde henüz yok.', l: [['Reklam yöneticisi', 'reklam-yoneticisi.html']] },
     { id: 'pazar', k: ['pazar arastirmasi', 'arastirma', 'ne satsam', 'urun bulma', 'trend urun', 'nis'], a: 'Pazar araştırması yakında. Örnek panelde nasıl çalışacağını görebilirsin.', l: [['Pazar araştırması', 'pazar-arastirmasi.html'], ['Örnek panel', 'dashboard.html#demo']] },
     { id: 'ekip', k: ['=ekip', 'calisan', 'yetki', 'kullanici ekle', 'personel', 'birden fazla kisi'], a: 'Ekip ve yetkiler (çalışan ekleyip kimin neyi onaylayacağını belirleme) yakında geliyor.', l: [['Ekip ve yetkiler', 'ekip-yetkiler.html']] },
@@ -91,8 +93,8 @@
     { id: 'maliyetgir', k: ['maliyet gir', 'maliyet nasil', 'alis fiyati', 'kargo ucreti gir', 'urun maliyeti'], a: 'Panelde Ürünler ve maliyet ekranında her ürünün alış maliyetini, kargo ve diğer giderini yazarsın. Bu bilgiler sadece sende kalır ve kâr hesaplarının tamamı bunlara göre yapılır.', l: [['Ürünler ve maliyet', 'panel.html#urunler']] },
     { id: 'fiyatdegis', k: ['fiyatimi', 'fiyatlarimi', 'degistir', 'fiyat degistir', 'fiyat guncelle', 'fiyat gonder', 'stok guncelle', 'fiyati dusur'], a: 'Fiyatı tek tek Fiyat alarmı ekranından, topluca Toplu düzenleme ekranından değiştirirsin. Her değişiklik önce önizlenir, onaylarsan Trendyol\'a gönderilir ve sonucu ekranda görünür. Aynı değişikliği 15 dakika içinde tekrar göndermek Trendyol tarafından engellenir.', l: [['Fiyat alarmı', 'panel.html#fiyat'], ['Toplu düzenleme', 'panel.html#toplu']] },
     { id: 'panel', k: ['panel', 'dashboard', 'yonetim paneli', 'kontrol paneli'], a: 'Gerçek mağaza verinle çalışan panel giriş yaptıktan sonra açılır. Kayıt olmadan bakmak istersen örnek panel var.', l: [['Panele git', 'panel.html'], ['Örnek panel', 'dashboard.html#demo']] },
-    { id: 'iletisim', k: ['iletisim', 'destek', 'yardim', 'musteri hizmetleri', 'telefon numarasi', '=mail', 'ulasmak', 'canli destek', 'insan', 'sorun', 'problem', 'sikayet'], a: 'Ben site içi yardım botuyum. Bir insanla konuşmak istersen pilot başvuru formunu doldurabilirsin, ekip seninle iletişime geçer. Destek kanalları pakete göre değişir: Başlangıç e-posta, Pro e-posta ve WhatsApp, İşletme öncelikli destek.', l: [['Pilot başvurusu', 'pilot.html'], ['Paketler', 'fiyatlar.html']] },
-    { id: 'kim', k: ['kimsin', 'sen kimsin', 'adin ne', 'bot musun', 'yapay zeka misin', 'robot musun', 'insan misin'], a: 'Ben Calfa\'nın site içi yardım botuyum. Yapay zekâya bağlı değilim; site hakkında öğretilen bilgilerle cevap veriyorum. Bilmediğim bir şey sorarsan seni doğru sayfaya yönlendirmeye çalışırım.' },
+    { id: 'iletisim', k: ['iletisim', 'destek', 'yardim', 'musteri hizmetleri', 'telefon numarasi', '=mail', 'ulasmak', 'canli destek', 'insan', 'sorun', 'problem', 'sikayet'], a: 'Ben Calfa Yardım Asistanı, otomatik bir yardımcıyım. Bir insanla konuşmak istersen pilot başvuru formunu doldurabilirsin, ekip seninle iletişime geçer. Destek kanalları pakete göre değişir: Başlangıç e-posta, Pro e-posta ve WhatsApp, İşletme öncelikli destek.', l: [['Pilot başvurusu', 'pilot.html'], ['Paketler', 'fiyatlar.html']] },
+    { id: 'kim', k: ['kimsin', 'sen kimsin', 'adin ne', 'bot musun', 'yapay zeka misin', 'robot musun', 'insan misin'], a: 'Ben Calfa Yardım Asistanı. Bir yapay zekâ değilim; Calfa\'nın sitesi, ürünleri ve paneli hakkında bana öğretilen bilgilerle cevap veriyorum. Bilmediğim bir şey sorarsan seni doğru sayfaya yönlendirmeye çalışırım.' },
     // Gündelik
     { id: 'selam', k: ['merhaba', 'selam', 'slm', 'mrb', '=sa', 'selamun aleykum', '=hey', 'iyi gunler', 'gunaydin', 'iyi aksamlar', '=hi', 'hello'], a: '@greet' },
     { id: 'nasil', k: ['nasilsin', 'naber', 'ne haber', 'iyi misin', 'nasil gidiyor', 'keyifler'], a: 'İyiyim, teşekkür ederim. Sen nasılsın? Calfa ya da mağazanla ilgili ne sormak istersin?' },
@@ -114,7 +116,7 @@
     'Müşteri sordu: "Bu tişört beden beden mi?" Satıcı cevapladı: "Hayır, tek tek." 👕',
     'Excel\'e "seni seviyorum" yazdım, #DEĞER! hatası verdi.'
   ];
-  var CHIPS = [['Calfa nedir?', 'Calfa nedir'], ['Fiyatlar', 'Fiyatlar ne kadar'], ['Mağazamı nasıl bağlarım?', 'Mağazamı nasıl bağlarım'], ['Kâr hesabı', 'Kâr hesabı'], ['Örnek panel', 'Demo'], ['Güvenlik', 'Verilerim güvende mi']];
+  var CHIPS = [['Calfa nedir?', 'Calfa nedir'], ['Fiyatlar', 'Fiyatlar ne kadar'], ['Mağazamı nasıl bağlarım?', 'Mağazamı nasıl bağlarım'], ['Kâr hesabı', 'Kâr hesabı'], ['Stüdyo', 'Stüdyo'], ['Örnek panel', 'Demo'], ['Güvenlik', 'Verilerim güvende mi']];
 
   // ---------- Gündelik hesaplar
   var DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -125,7 +127,7 @@
     if (a === '@date') return 'Bugün ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + DAYS[d.getDay()] + '.';
     if (a === '@newyear') { var n = Math.ceil((new Date(d.getFullYear() + 1, 0, 1) - d) / 864e5); return 'Yılbaşına ' + n + ' gün kaldı. Yılbaşı satışlarına hazırlık için Sezon takvimine göz atabilirsin.'; }
     if (a === '@joke') return JOKES[Math.floor(Math.random() * JOKES.length)];
-    if (a === '@greet') { var h = d.getHours(); return (h < 11 ? 'Günaydın' : h < 18 ? 'Merhaba' : 'İyi akşamlar') + '! Ben Calfa\'nın yardım botuyum. Ürünler, fiyatlar, mağaza bağlama ya da panel hakkında sorabilirsin.'; }
+    if (a === '@greet') { var h = d.getHours(); return (h < 11 ? 'Günaydın' : h < 18 ? 'Merhaba' : 'İyi akşamlar') + ', ben Calfa Yardım Asistanı. Ürünler, paketler, mağaza bağlama ve panel kullanımı hakkında sorularını yanıtlayabilirim. Ne öğrenmek istersin?'; }
     return a;
   }
   var fmt = function (n) { return (Math.round(n * 100) / 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 }); };
@@ -179,10 +181,109 @@
     if (c) return { a: c + (/kdv|%/.test(q.toLowerCase()) ? '\nÜrün bazında komisyon ve KDV ile net kâr için Kâr hesabını kullanabilirsin.' : ''), l: /kdv|%/.test(q.toLowerCase()) ? [['Kâr hesabı', 'kar-hesabi.html']] : null };
     var r = match(q);
     if (!r.length || r[0].sc < 1) {
-      return { a: 'Bunu tam anlayamadım. Bir iki kelimeyle tekrar yazar mısın? Örneğin "fiyatlar", "iade", "mağaza bağlama" ya da "kâr hesabı". Aşağıdan da seçebilirsin.', chips: true };
+      var near = r.filter(function (x) { return x.it.l; }).slice(0, 3).map(function (x) { return x.it; });
+      return { a: FALLBACK[fbi++ % FALLBACK.length], chips: !near.length, rel: near, relLabel: 'Bunu mu demek istedin? ' };
     }
     var top = r[0].it, rel = r.slice(1, 4).filter(function (x) { return x.sc >= r[0].sc * 0.6 && x.it.id !== top.id && x.it.l; });
-    return { a: special(top.a), l: top.l, rel: rel.map(function (x) { return x.it; }) };
+    return { a: special(top.a), l: top.l, pv: PV[top.id] ? top.id : null, rel: rel.map(function (x) { return x.it; }) };
+  }
+  var fbi = 0, FALLBACK = [
+    'Üzgünüm, bunu tam olarak anlayamadım. Ben bir yapay zekâ değil, Calfa\'nın site içi yardım asistanıyım; ürünler, paketler, mağaza bağlama ve panel kullanımı konularında yardımcı olabilirim. Sorunu birkaç kelimeyle yeniden yazabilir ya da aşağıdan bir konu seçebilirsin.',
+    'Kusura bakma, bu soruyu karşılayacak bir bilgim yok. Ben Calfa\'nın site içi yardım asistanıyım ve yalnızca bana öğretilen konularda cevap verebiliyorum. Örneğin "fiyatlar", "Stüdyo", "iade" ya da "mağazamı nasıl bağlarım" diye sorabilirsin.',
+    'Bunu anlayamadım, özür dilerim. Yapay zekâ kullanmayan, Calfa\'ya özel bir yardım asistanıyım. Yardıma ihtiyacın varsa buradayım: aşağıdaki konulardan biriyle devam edebiliriz.'
+  ];
+
+  // ---------- Önizleme kartları (sabit, örnek veri). Konu kimliğine göre cevabın altında gösterilir.
+  var S = 'assets/studio/fil/';
+  var tl = function (n) { return (Math.round(n * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL'; };
+  var TAG = '<span class="pv-tag">Örnek</span>';
+  function plans(hi) {
+    var P3 = [['baslangic', 'Başlangıç', '299', '1 mağaza · 300 soru'], ['pro', 'Pro', '799', '2 mağaza · 1.500 soru'], ['isletme', 'İşletme', '1.999', '5 mağaza · 5.000 soru']];
+    return '<div class="pv-h">Paketler <small>aylık, KDV dahil</small></div><div class="pv-plans">' + P3.map(function (p) {
+      return '<a href="kaydol.html#' + p[0] + '" class="pv-plan' + (p[0] === hi ? ' on' : '') + '">' + (p[0] === 'pro' ? '<i>Önerilen</i>' : '') + '<b>' + p[1] + '</b><span class="pv-big">' + p[2] + '<small> TL</small></span><span>' + p[3] + '</span></a>';
+    }).join('') + '</div>';
+  }
+  function bars(rows, unit) {
+    var mx = Math.max.apply(null, rows.map(function (r) { return r[1]; }));
+    return rows.map(function (r) { return '<div class="pv-bar"><span>' + r[0] + '</span><i style="--w:' + Math.round(r[1] / mx * 100) + '%' + (r[2] ? ';--c:' + r[2] : '') + '"></i><b>' + r[1] + (unit || '') + '</b></div>'; }).join('');
+  }
+  function seasons() {
+    var L = [[1, 1, 'Yılbaşı'], [2, 14, 'Sevgililer Günü'], [3, 8, 'Kadınlar Günü'], [5, 10, 'Anneler Günü'], [6, 21, 'Babalar Günü'], [9, 1, 'Okula dönüş'], [11, 11, '11.11 indirimleri'], [11, 27, 'Kasım indirimleri']];
+    var now = new Date(), out = [];
+    for (var y = now.getFullYear(); y <= now.getFullYear() + 1 && out.length < 3; y++) L.forEach(function (s) {
+      var d = new Date(y, s[0] - 1, s[1]); if (d > now && out.length < 3) out.push([d, s[2]]);
+    });
+    out.sort(function (a, b) { return a[0] - b[0]; });
+    return out.map(function (x) { var g = Math.ceil((x[0] - now) / 864e5); return '<div class="pv-sz"><b>' + x[0].getDate() + '<small>' + MONTHS[x[0].getMonth()].slice(0, 3) + '</small></b><span>' + x[1] + '<small>' + g + ' gün kaldı' + (g <= 28 ? ' · hazırlık zamanı' : '') + '</small></span></div>'; }).join('');
+  }
+  var PV = {
+    nedir: function () { return '<div class="pv-h">En çok kullanılan araçlar</div><div class="pv-grid">' + [['💬', 'Soru-cevap', 'soru-cevap.html'], ['₺', 'Kâr hesabı', 'kar-hesabi.html'], ['🔔', 'Buybox alarmı', 'fiyat-alarmi.html'], ['✍️', 'İlan yazarı', 'ilan-yazari.html'], ['📦', 'Stok tahmini', 'stok-tahmini.html'], ['↩️', 'İade analizi', 'kargo-iade.html']].map(function (x) { return '<a href="' + x[2] + '"><span>' + x[0] + '</span>' + x[1] + '</a>'; }).join('') + '</div>'; },
+    fiyat: function () { return plans('pro'); }, baslangic: function () { return plans('baslangic'); }, pro: function () { return plans('pro'); }, isletme: function () { return plans('isletme'); },
+    pilot: function () { return '<div class="pv-pilot"><span class="pv-tag y">İlk 15 satıcı</span><span class="pv-big">99<small> TL/ay</small></span><span>6-8 hafta pilot · sonra ilk 3 ay %50 indirim · birebir kurulum</span><a class="pv-cta" href="pilot.html">Pilota başvur</a></div>'; },
+    deneme: function () { return '<a class="pv-dash" href="dashboard.html#demo"><div class="pv-dbar"><i></i><i></i><i></i><span>Örnek mağaza paneli</span></div><div class="pv-kpis"><div><small>Ciro, 30 gün</small><b>312.480 TL</b></div><div><small>Net kâr</small><b class="g">48.536 TL</b></div><div><small>Bekleyen soru</small><b>4</b></div></div><span class="pv-cta">Kayıt olmadan gez</span></a>'; },
+    studyo: function () { return '<div class="pv-h">Stüdyo ' + TAG + '</div><div class="pv-studio"><figure><img src="' + S + 'referans.jpg" alt="Telefonla çekilmiş ürün fotoğrafı" loading="lazy"><figcaption>Senin fotoğrafın</figcaption></figure><span class="pv-arr">→</span><figure><img data-st src="' + S + 'beyaz-fon.jpg" alt="Stüdyo çıktısı" loading="lazy"><figcaption data-cap>Beyaz fon</figcaption></figure></div><div class="pv-seg">' + [['beyaz-fon', 'Beyaz fon'], ['studyo-isigi', 'Stüdyo ışığı'], ['yasam-alani', 'Yaşam alanı'], ['olcu', 'Ölçü görseli'], ['renk-ceviz', 'Renk varyantı']].map(function (m, i) { return '<button type="button" data-m="' + m[0] + '"' + (i ? '' : ' class="on"') + '>' + m[1] + '</button>'; }).join('') + '</div>'; },
+    studyovideo: function () { return '<div class="pv-h">Stüdyo video ' + TAG + '</div><div class="pv-video"><img src="' + S + 'story.jpg" alt="Story formatında ürün videosu karesi" loading="lazy"><span class="pv-play">▶</span><small>9:16 story · 8 sn</small></div>'; },
+    kar: function () { return '<div class="pv-h">Hızlı kâr hesabı <small>KDV %20 varsayıldı</small></div><div class="pv-form" data-calc="kar"><label>Satış fiyatı<input inputmode="decimal" data-f="p" value="549"></label><label>Maliyet<input inputmode="decimal" data-f="c" value="210"></label><label>Komisyon %<input inputmode="decimal" data-f="k" value="21"></label><label>Kargo<input inputmode="decimal" data-f="g" value="45"></label></div><div class="pv-out" data-out></div>'; },
+    kampanya: function () { return '<div class="pv-h">Kampanyaya girersem? <small>KDV %20 varsayıldı</small></div><div class="pv-form" data-calc="kamp"><label>Şu anki fiyat<input inputmode="decimal" data-f="p" value="549"></label><label>İndirim %<input inputmode="decimal" data-f="d" value="15"></label><label>Maliyet<input inputmode="decimal" data-f="c" value="210"></label><label>Komisyon %<input inputmode="decimal" data-f="k" value="21"></label></div><div class="pv-out" data-out></div>'; },
+    soru: function () { return '<div class="pv-h">Soru-cevap ' + TAG + '</div><div class="pv-chat"><div class="q"><small>Müşteri · 3 dk önce</small>1.78 boyum 75 kilo, hangi bedeni almalıyım?</div><div class="a"><small>Calfa taslağı · Kaynak: ilan, beden tablosu</small>Merhaba! Beden tablomuza göre boyunuz ve kilonuz için L beden öneriyoruz. İyi alışverişler dileriz.</div><div class="pv-acts"><button type="button" data-ok>Onayla ve gönder</button><button type="button" class="o">Düzenle</button></div></div>'; },
+    buybox: function () { return '<div class="pv-h">Fiyat alarmı ' + TAG + '</div><div class="pv-alert"><span class="pv-tag r">Buybox kaybedildi</span><b>Keten gömlek, bej, M</b><div class="pv-row"><span>Senin fiyatın<b>389,90 TL</b></span><span>Buybox fiyatı<b class="r">374,90 TL</b></span><span>Sıran<b>2.</b></span></div><div class="pv-row"><span>Taban fiyatın<b>360,00 TL</b></span><span>374,80 TL\'de kârın<b class="g">61,20 TL</b></span></div><button type="button" class="pv-cta" data-ok>374,80 TL yap</button></div>'; },
+    toplu: function () { return '<div class="pv-h">Toplu düzenleme: fiyatlara %-10 ' + TAG + '</div><table class="pv-tb"><tr><th>Ürün</th><th>Şimdi</th><th>Yeni</th><th>Kâr</th></tr><tr><td>Keten gömlek</td><td>549,00</td><td><b>494,10</b></td><td class="g">+118</td></tr><tr><td>Pamuk tişört</td><td>249,00</td><td><b>224,10</b></td><td class="g">+41</td></tr><tr><td>Kanvas çanta</td><td>199,00</td><td><b>179,10</b></td><td class="r">-6</td></tr></table><div class="pv-note">Zarara düşen ürün gönderilmeden önce işaretlenir.</div>'; },
+    stok: function () { return '<div class="pv-h">Stok tahmini ' + TAG + '</div>' + [['Keten gömlek, M', 4, 30, 'r', '120 adet sipariş ver'], ['Pamuk tişört, L', 11, 30, 'y', '14 gün tedarik süresi'], ['Kanvas çanta', 26, 30, 'g', 'Yeterli']].map(function (r) { return '<div class="pv-stk"><span>' + r[0] + '<small>' + r[4] + '</small></span><i class="' + r[3] + '" style="--w:' + Math.round(r[1] / r[2] * 100) + '%"></i><b>' + r[1] + ' gün</b></div>'; }).join(''); },
+    iade: function () { return '<div class="pv-h">İade nedenleri, son 30 gün ' + TAG + '</div>' + bars([['Beden uymadı', 18, '#14532d'], ['Renk farklı', 9, '#2f7a4c'], ['Kusurlu ürün', 4, '#7fb08f'], ['Vazgeçtim', 3, '#b8d6c1']]) + '<div class="pv-note">Öneri: ilana cm cinsinden beden tablosu ekle.</div>'; },
+    rapor: function () { return PV.satis(); },
+    satis: function () { return '<div class="pv-h">Son 30 gün ' + TAG + '</div><div class="pv-kpis"><div><small>Ciro</small><b>312.480 TL</b><em class="g">+12%</em></div><div><small>Net kâr</small><b class="g">48.536 TL</b><em class="g">+8%</em></div><div><small>İade oranı</small><b>%4,1</b><em class="r">+0,6</em></div></div><svg class="pv-spark" viewBox="0 0 300 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 L25 36 L50 38 L75 30 L100 32 L125 24 L150 27 L175 20 L200 22 L225 14 L250 17 L275 9 L300 11" fill="none" stroke="#14532d" stroke-width="2.5"/><path d="M0 40 L25 36 L50 38 L75 30 L100 32 L125 24 L150 27 L175 20 L200 22 L225 14 L250 17 L275 9 L300 11 V50 H0Z" fill="#14532d" opacity=".08"/></svg>'; },
+    efatura: function () { return '<div class="pv-file"><span>CSV</span><div><b>calfa-satislar-30gun.csv</b><small>Sipariş no · tarih · ürün · tutar · komisyon · KDV · net</small></div></div><div class="pv-note">Excel ve muhasebe programlarında açılır.</div>'; },
+    ilan: function () { return '<div class="pv-h">İlan yazarı ' + TAG + '</div><div class="pv-ba"><div><small>Önce</small>GÖMLEK KETEN YAZLIK ÇOK ŞIK EN UCUZ</div><div class="on"><small>Sonra</small>Erkek Keten Gömlek, Uzun Kollu, Regular Fit, Bej</div></div><div class="pv-chips2"><span>keten gömlek erkek</span><span>yazlık gömlek</span><span>bej gömlek</span></div>'; },
+    kelime: function () { return PV.ilan(); },
+    ihracat: function () { return '<div class="pv-h">E-ihracat çevirisi ' + TAG + '</div>' + [['TR', 'Erkek Keten Gömlek, Uzun Kollu, Bej'], ['EN', 'Men\'s Linen Shirt, Long Sleeve, Beige'], ['DE', 'Herren Leinenhemd, Langarm, Beige'], ['AR', 'قميص كتان رجالي بأكمام طويلة، بيج']].map(function (r) { return '<div class="pv-lang"><b>' + r[0] + '</b><span' + (r[0] === 'AR' ? ' dir="rtl"' : '') + '>' + r[1] + '</span></div>'; }).join(''); },
+    takvim: function () { return '<div class="pv-h">Yaklaşan satış dönemleri</div>' + seasons(); },
+    yilbasi: function () { return PV.takvim(); },
+    kural: function () { return '<div class="pv-h">Otomatik kurallar ' + TAG + '</div>' + [['Stok 5\'in altına düşerse', 1], ['Buybox kaybedilirse', 1], ['Ürün zararına satılıyorsa', 1], ['Soru 12 saattir bekliyorsa', 0]].map(function (r) { return '<label class="pv-tg"><span>' + r[0] + '</span><input type="checkbox"' + (r[1] ? ' checked' : '') + '><i></i></label>'; }).join('') + '<div class="pv-note">Kurallar uyarır, fiyata ya da stoğa kendiliğinden dokunmaz.</div>'; },
+    saglik: function () { return '<div class="pv-health"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#e4ece6" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#14532d" stroke-width="4" stroke-dasharray="80 100" stroke-linecap="round" transform="rotate(-90 18 18)"/><text x="18" y="22" text-anchor="middle" font-size="10" font-weight="700" fill="#13201a">82</text></svg><div>' + bars([['Soru', 95], ['İade', 78], ['Stok', 70], ['Buybox', 84]]) + '</div></div><div class="pv-note">Örnek mağaza sağlığı puanı. En zayıf alan: stok.</div>'; },
+    mobil: function () { return '<div class="pv-phone"><div class="scr"><div class="pv-dbar"><span>Calfa</span></div><div class="pv-mini"><small>Bugün</small><b>14 sipariş</b></div><div class="pv-mini"><small>Bekleyen soru</small><b>3</b></div><div class="pv-mini r"><small>Uyarı</small><b>Buybox kaybı</b></div></div></div><div class="pv-note">Panel → tarayıcı menüsü → "Ana ekrana ekle".</div>'; },
+    guvenlik: function () { return '<div class="pv-flow">' + [['🔑', 'Sen', 'API anahtarı'], ['✍️', 'Calfa', 'Taslak'], ['✅', 'Sen', 'Onay'], ['🛒', 'Pazaryeri', 'Yayın']].map(function (x, i) { return (i ? '<span class="pv-arr">→</span>' : '') + '<div><span>' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small></div>'; }).join('') + '</div><div class="pv-note">Şifren istenmez, anahtarın şifreli saklanır.</div>'; },
+    onay: function () { return PV.guvenlik(); },
+    api: function () { return '<ol class="pv-steps"><li><b>Trendyol satıcı paneli</b><span>Hesap ayarları → Entegrasyon Bilgileri</span></li><li><b>Üç bilgiyi kopyala</b><span>Satıcı ID, API Key, API Secret</span></li><li><b>Calfa paneli</b><span>Mağaza ve bağlantı ekranına yapıştır</span></li></ol>'; },
+    guncelle: function () { return '<div class="pv-sync"><button type="button" class="pv-cta" data-sync>↻ Trendyol\'dan güncelle</button><div data-out class="pv-note">Ürünler, siparişler, iadeler ve buybox birlikte güncellenir.</div></div>'; },
+    yorum: function () { return PV.iade(); },
+    rakip: function () { return PV.buybox(); },
+    whatsapp: function () { return '<div class="pv-wa"><div><small>Calfa · şimdi</small>⚠️ Keten gömlek (M) buybox\'ı kaybetti. Buybox fiyatı 374,90 TL.</div><span class="pv-tag y">Yakında</span></div>'; },
+    reklam: function () { return '<div class="pv-soon">📣<b>Reklam yöneticisi</b><span>Trendyol reklam verisi API\'de açıldığında gelecek.</span></div>'; },
+    pazar: function () { return '<div class="pv-soon">🔎<b>Pazar araştırması</b><span>Yakında. Nasıl çalışacağını örnek panelde görebilirsin.</span><a class="pv-cta" href="dashboard.html#demo">Örnek paneli aç</a></div>'; },
+    ekip: function () { return '<div class="pv-soon">👥<b>Ekip ve yetkiler</b><span>Yakında: çalışan ekle, kimin neyi onaylayacağını belirle.</span></div>'; },
+    maliyetgir: function () { return '<table class="pv-tb"><tr><th>Ürün</th><th>Maliyet</th><th>Kargo</th><th>Kâr</th></tr><tr><td>Keten gömlek</td><td><input value="210" aria-label="Maliyet"></td><td>45</td><td class="g">174,61</td></tr><tr><td>Pamuk tişört</td><td><input placeholder="Gir" aria-label="Maliyet"></td><td>35</td><td>?</td></tr></table><div class="pv-note">Maliyetini girdiğin her ürünün kârı hemen hesaplanır.</div>'; },
+    fiyatdegis: function () { return PV.toplu(); },
+    sor: function () { return '<div class="pv-chat"><div class="q me">En çok zarar eden ürünüm hangisi?</div><div class="a"><small>Calfa\'ya sor · senin verinden</small>Kanvas çanta: 199 TL\'ye satılıyor, birim kârı -6,20 TL. Başabaş fiyatı 207,40 TL.</div></div>'; },
+    panel: function () { return PV.deneme(); }
+  };
+  PV.studyo_video = PV.studyovideo;
+  // Etkileşimli kartlar
+  function bindPv(box) {
+    var seg = box.querySelector('.pv-seg');
+    if (seg) seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-m]'); if (!b) return;
+      seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      box.querySelector('[data-st]').src = S + b.dataset.m + '.jpg'; box.querySelector('[data-cap]').textContent = b.textContent;
+    });
+    var f = box.querySelector('[data-calc]');
+    if (f) {
+      var out = box.querySelector('[data-out]'), kind = f.dataset.calc;
+      var v = function (k) { var x = f.querySelector('[data-f="' + k + '"]'); return x ? numOf(x.value || '0') || 0 : 0; };
+      var pf = function (price, cost, k, cargo) { var kom = price * k / 100, vat = price * 20 / 120 - (cost * 20 / 120 + (kom + cargo) * 20 / 120); return price - cost - kom - cargo - vat; };
+      var upd = function () {
+        if (kind === 'kar') {
+          var p = v('p'), n = pf(p, v('c'), v('k'), v('g'));
+          out.innerHTML = '<span>Net kâr<b class="' + (n < 0 ? 'r' : 'g') + '">' + tl(n) + '</b></span><span>Marj<b>' + (p ? (n / p * 100).toFixed(1).replace('.', ',') : '0') + '%</b></span>';
+        } else {
+          var p0 = v('p'), p1 = p0 * (1 - v('d') / 100), a = pf(p0, v('c'), v('k'), 45), b = pf(p1, v('c'), v('k'), 45);
+          out.innerHTML = '<span>Şimdi<b>' + tl(a) + '</b></span><span>' + tl(p1) + '\'de<b class="' + (b < 0 ? 'r' : 'g') + '">' + tl(b) + '</b></span><span>' + (b < 0 ? '<b class="r">Zarar ettirir</b>' : b < a * 0.5 ? '<b class="y">Kârın yarıdan fazla düşer</b>' : '<b class="g">Katılabilirsin</b>') + '</span>';
+        }
+      };
+      f.addEventListener('input', upd); upd();
+    }
+    box.querySelectorAll('[data-ok]').forEach(function (b) { b.addEventListener('click', function () { b.textContent = '✓ Örnekte onaylandı'; b.disabled = true; }); });
+    var sy = box.querySelector('[data-sync]');
+    if (sy) sy.addEventListener('click', function () { sy.disabled = true; sy.textContent = '↻ Güncelleniyor…'; setTimeout(function () { sy.textContent = '✓ Güncellendi (örnek)'; box.querySelector('[data-out]').textContent = '248 ürün, 612 sipariş satırı, 31 iade, 186 buybox kontrolü.'; }, 1100); });
   }
 
   // ---------- Arayüz
@@ -191,7 +292,7 @@
     '#hb-btn:hover{transform:translateY(-2px) scale(1.04)}#hb-btn:focus-visible{outline:3px solid #f6b81a;outline-offset:4px;border-radius:16px}#hb-btn svg{width:100%;height:100%;display:block}' +
     '#hb-btn .hb-dot{position:absolute;top:-4px;left:-6px;background:#f6b81a;color:#13201a;font:700 11px/1 Figtree,system-ui,sans-serif;padding:5px 7px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.15);transform:translateX(-100%);pointer-events:none}' +
     '#hb-btn.open .hb-dot{display:none}' +
-    '#hb{position:fixed;right:20px;bottom:94px;z-index:2147483000;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fbfaf6;color:#13201a;border:1px solid rgba(20,83,45,.14);border-radius:18px;box-shadow:0 24px 60px rgba(10,30,18,.28);overflow:hidden;font:400 14.5px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;opacity:0;transform:translateY(12px) scale(.98);transform-origin:bottom right;pointer-events:none;visibility:hidden;transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}' +
+    '#hb{position:fixed;right:20px;bottom:94px;z-index:2147483000;width:min(400px,calc(100vw - 24px));height:min(620px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fbfaf6;color:#13201a;border:1px solid rgba(20,83,45,.14);border-radius:18px;box-shadow:0 24px 60px rgba(10,30,18,.28);overflow:hidden;font:400 14.5px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;opacity:0;transform:translateY(12px) scale(.98);transform-origin:bottom right;pointer-events:none;visibility:hidden;transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}' +
     '#hb.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .18s ease,transform .18s ease}' +
     '#hb header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#14532d;color:#fff}#hb header svg{width:30px;height:32px;flex:none}#hb header svg path:first-child{fill:#fff}#hb header svg path:nth-child(2){stroke:#14532d}' +
     '#hb header b{display:block;font-size:15px}#hb header small{display:block;opacity:.8;font-size:12px}#hb header .hb-x{margin-left:auto;background:rgba(255,255,255,.12);border:0;color:#fff;width:32px;height:32px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer}#hb header .hb-x:hover{background:rgba(255,255,255,.22)}' +
@@ -204,6 +305,37 @@
     '#hb form button{border:0;background:#14532d;color:#fff;border-radius:12px;padding:0 14px;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}#hb form button:hover{background:#0f4024}' +
     '#hb .hb-ft{padding:0 12px 8px;background:#fff;font-size:11px;color:#7a857f;text-align:center}' +
     '.hb-typing{display:inline-flex;gap:4px}.hb-typing i{width:6px;height:6px;border-radius:50%;background:#14532d;opacity:.35;animation:hbt 1s infinite}.hb-typing i:nth-child(2){animation-delay:.15s}.hb-typing i:nth-child(3){animation-delay:.3s}@keyframes hbt{50%{opacity:1}}' +
+    '.hb-pv{align-self:stretch;margin:-2px 0 2px;background:#fff;border:1px solid rgba(20,83,45,.12);border-radius:14px;padding:12px;font-size:13px;line-height:1.4;animation:hbin .25s ease}@keyframes hbin{from{opacity:0;transform:translateY(6px)}}' +
+    '.hb-pv .g{color:#15803d}.hb-pv .r{color:#b42318}.hb-pv .y{color:#a16207}.pv-h{font-weight:700;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pv-h small{font-weight:500;color:#6b7770}' +
+    '.pv-tag{display:inline-block;font:700 10.5px/1 Figtree,system-ui,sans-serif;padding:4px 7px;border-radius:999px;background:#eef2ef;color:#55635b;letter-spacing:.02em}.pv-tag.y{background:#fdf0c8;color:#7a5600}.pv-tag.r{background:#fde4e1;color:#b42318}' +
+    '.pv-note{margin-top:8px;font-size:12px;color:#55635b}.pv-big{font-size:22px;font-weight:800;letter-spacing:-.02em}.pv-big small{font-size:12px;font-weight:600}' +
+    '.pv-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;padding:8px 12px;border-radius:10px;border:0;background:#14532d;color:#fff!important;font:600 13px/1 inherit;font-family:inherit;text-decoration:none;cursor:pointer}.pv-cta:disabled{background:#2f7a4c;cursor:default}' +
+    '.pv-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pv-plan{position:relative;display:flex;flex-direction:column;gap:3px;padding:10px 8px;border:1px solid rgba(20,83,45,.15);border-radius:12px;color:#13201a;text-decoration:none;font-size:11.5px;color:#55635b}.pv-plan b{color:#13201a;font-size:13px}.pv-plan .pv-big{color:#13201a;font-size:19px}.pv-plan.on{border-color:#14532d;background:#f2f8f3;box-shadow:inset 0 0 0 1px #14532d}.pv-plan i{position:absolute;top:-8px;right:6px;font:700 9.5px/1 Figtree,sans-serif;font-style:normal;background:#f6b81a;color:#13201a;padding:3px 6px;border-radius:999px}' +
+    '.pv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pv-grid a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:12px;background:#f5f8f5;color:#13201a;text-decoration:none;font-weight:600;font-size:12px;text-align:center}.pv-grid a:hover{background:#eaf3ec}.pv-grid span{font-size:20px}' +
+    '.pv-studio{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}.pv-studio figure{margin:0}.pv-studio img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:#eef2ef}.pv-studio figcaption{font-size:11.5px;color:#55635b;margin-top:4px;text-align:center}.pv-arr{color:#14532d;font-weight:800}' +
+    '.pv-seg{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.pv-seg button{border:1px solid rgba(20,83,45,.2);background:#fff;color:#14532d;border-radius:999px;padding:5px 9px;font:600 11.5px/1 inherit;font-family:inherit;cursor:pointer}.pv-seg button.on{background:#14532d;color:#fff;border-color:#14532d}' +
+    '.pv-video{position:relative;width:120px;margin:0 auto}.pv-video img{width:120px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block}.pv-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:28px;text-shadow:0 2px 10px rgba(0,0,0,.4)}.pv-video small{display:block;text-align:center;color:#55635b;margin-top:4px}' +
+    '.pv-form{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pv-form label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#55635b}.pv-form input,.pv-tb input{width:100%;box-sizing:border-box;border:1px solid rgba(20,83,45,.2);border-radius:8px;padding:6px 8px;font:600 13px/1.2 inherit;font-family:inherit;color:#13201a;background:#fbfaf6}' +
+    '.pv-out{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pv-out span,.pv-row span{flex:1;min-width:84px;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:10px;background:#f5f8f5;font-size:11.5px;color:#55635b}.pv-out b,.pv-row b{font-size:14px;color:#13201a}' +
+    '.pv-chat{display:flex;flex-direction:column;gap:6px}.pv-chat .q,.pv-chat .a{padding:8px 10px;border-radius:12px;background:#f5f8f5}.pv-chat .a{background:#eaf3ec;border-left:3px solid #14532d}.pv-chat .me{align-self:flex-end;background:#14532d;color:#fff}.pv-chat small{display:block;font-size:11px;color:#55635b;margin-bottom:2px}.pv-acts{display:flex;gap:6px}.pv-acts button{flex:1;border:0;border-radius:10px;padding:8px;background:#14532d;color:#fff;font:600 12.5px/1 inherit;font-family:inherit;cursor:pointer}.pv-acts .o{background:#fff;color:#14532d;border:1px solid rgba(20,83,45,.25)}' +
+    '.pv-alert b{display:block;margin:6px 0}.pv-row{display:flex;gap:6px;margin-top:6px}' +
+    '.pv-tb{width:100%;border-collapse:collapse;font-size:12px}.pv-tb th{text-align:left;font-weight:600;color:#55635b;padding:4px;border-bottom:1px solid #e4ece6}.pv-tb td{padding:6px 4px;border-bottom:1px solid #f0f3f1}.pv-tb input{width:64px;padding:4px 6px}' +
+    '.pv-stk{display:grid;grid-template-columns:1fr 70px 44px;align-items:center;gap:8px;margin-bottom:8px}.pv-stk span{font-weight:600;font-size:12.5px}.pv-stk small{display:block;font-weight:500;color:#55635b;font-size:11px}.pv-stk i{height:7px;border-radius:9px;background:#eef2ef;position:relative;overflow:hidden}.pv-stk i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:#15803d;border-radius:9px}.pv-stk i.r::after{background:#d92d20}.pv-stk i.y::after{background:#e0a800}.pv-stk b{text-align:right;font-size:12px}' +
+    '.pv-bar{display:grid;grid-template-columns:92px 1fr 30px;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}.pv-bar i{height:8px;border-radius:9px;background:#eef2ef;position:relative}.pv-bar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c,#14532d);border-radius:9px}.pv-bar b{text-align:right}' +
+    '.pv-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pv-kpis div{padding:8px;border-radius:10px;background:#f5f8f5;display:flex;flex-direction:column;gap:2px}.pv-kpis small{font-size:10.5px;color:#55635b}.pv-kpis b{font-size:13px}.pv-kpis em{font-style:normal;font-size:11px;font-weight:700}.pv-spark{width:100%;height:44px;margin-top:8px;display:block}' +
+    '.pv-dash{display:block;color:#13201a;text-decoration:none}.pv-dbar{display:flex;align-items:center;gap:4px;margin-bottom:8px;font-size:11.5px;font-weight:600;color:#55635b}.pv-dbar i{width:7px;height:7px;border-radius:50%;background:#d5dcd7}.pv-dbar span{margin-left:6px}' +
+    '.pv-pilot{display:flex;flex-direction:column;gap:4px;align-items:flex-start;color:#55635b}.pv-pilot .pv-big{color:#13201a}' +
+    '.pv-file{display:flex;gap:10px;align-items:center}.pv-file>span{width:40px;height:48px;border-radius:8px;background:#14532d;color:#fff;font:800 11px/48px Figtree,sans-serif;text-align:center;flex:none}.pv-file small{display:block;color:#55635b;font-size:11.5px}' +
+    '.pv-ba{display:grid;gap:6px}.pv-ba div{padding:8px 10px;border-radius:10px;background:#f5f8f5;color:#7a857f;text-decoration:line-through}.pv-ba .on{background:#eaf3ec;color:#13201a;text-decoration:none;font-weight:600}.pv-ba small{display:block;font-size:10.5px;color:#55635b;text-decoration:none;font-weight:600}.pv-chips2{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.pv-chips2 span{font-size:11px;padding:4px 8px;border-radius:999px;background:#fdf0c8;color:#6b4c00}' +
+    '.pv-lang{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid #f0f3f1;font-size:12.5px}.pv-lang b{font-size:11px;color:#14532d;background:#eaf3ec;border-radius:6px;text-align:center;padding:2px 0;align-self:start}' +
+    '.pv-sz{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pv-sz>b{width:42px;flex:none;text-align:center;background:#14532d;color:#fff;border-radius:10px;padding:5px 0;font-size:16px;line-height:1}.pv-sz>b small{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:2px}.pv-sz span{font-weight:600}.pv-sz span small{display:block;font-weight:500;color:#55635b;font-size:11.5px}' +
+    '.pv-tg{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f0f3f1;font-size:12.5px;cursor:pointer}.pv-tg input{position:absolute;opacity:0;pointer-events:none}.pv-tg i{width:34px;height:20px;border-radius:20px;background:#d5dcd7;position:relative;flex:none;transition:background .15s}.pv-tg i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}.pv-tg input:checked+i{background:#14532d}.pv-tg input:checked+i::after{transform:translateX(14px)}.pv-tg input:focus-visible+i{outline:2px solid #f6b81a;outline-offset:2px}' +
+    '.pv-health{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center}.pv-health svg{width:76px;height:76px}.pv-health .pv-bar{grid-template-columns:48px 1fr 26px;margin-bottom:4px}' +
+    '.pv-phone{width:128px;margin:0 auto;border:6px solid #13201a;border-radius:22px;padding:8px 6px;background:#fbfaf6}.pv-phone .scr{display:flex;flex-direction:column;gap:5px}.pv-mini{padding:6px;border-radius:8px;background:#fff;border:1px solid #e4ece6;font-size:11px}.pv-mini small{display:block;color:#55635b;font-size:9.5px}.pv-mini.r b{color:#b42318}' +
+    '.pv-flow{display:flex;align-items:center;justify-content:space-between;gap:2px}.pv-flow div{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:11px;min-width:0}.pv-flow div span{font-size:18px}.pv-flow small{color:#55635b;font-size:10.5px}' +
+    '.pv-steps{margin:0;padding:0;list-style:none;counter-reset:s}.pv-steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:2px 8px;margin-bottom:8px}.pv-steps li::before{content:counter(s);grid-row:span 2;width:22px;height:22px;border-radius:50%;background:#14532d;color:#fff;font:700 12px/22px Figtree,sans-serif;text-align:center}.pv-steps span{color:#55635b;font-size:12px}' +
+    '.pv-wa{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.pv-wa div{background:#dcf8c6;border-radius:10px 10px 10px 2px;padding:8px 10px;font-size:12.5px}.pv-wa small{display:block;font-size:10.5px;color:#55635b}' +
+    '.pv-soon{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;font-size:24px}.pv-soon b{font-size:14px}.pv-soon span{font-size:12px;color:#55635b}' +
     'body.hb-on .toast{right:96px}' +
     '@media (max-width:520px){#hb{right:12px;bottom:86px;height:calc(100vh - 110px)}#hb-btn{right:14px;bottom:14px;width:56px;height:56px}#hb-btn .hb-dot{display:none}}' +
     '@media (prefers-reduced-motion:reduce){#hb,#hb-btn{transition:none}.hb-typing i{animation:none}}' +
@@ -215,10 +347,10 @@
     D.body.classList.add('hb-on');
     var btn = el('button', { id: 'hb-btn', type: 'button', 'aria-label': 'Yardım botunu aç', 'aria-expanded': 'false', 'aria-controls': 'hb', title: 'Yardım' }, LOGO + '<span class="hb-dot">Yardım?</span>');
     var box = el('section', { id: 'hb', role: 'dialog', 'aria-label': 'Calfa yardım', 'aria-hidden': 'true' },
-      '<header>' + LOGO + '<div><b>Calfa yardım</b><small>Site ve panel hakkında sor</small></div><button class="hb-x" type="button" aria-label="Kapat">×</button></header>' +
+      '<header>' + LOGO + '<div><b>Calfa Yardım Asistanı</b><small>Otomatik asistan · 7/24</small></div><button class="hb-x" type="button" aria-label="Kapat">×</button></header>' +
       '<div id="hb-log" aria-live="polite"></div>' +
       '<form autocomplete="off"><input id="hb-in" maxlength="300" placeholder="Bir şey sor, örneğin: fiyatlar" aria-label="Sorunu yaz"><button type="submit">Gönder</button></form>' +
-      '<div class="hb-ft">Otomatik yardım botu. Şifre ya da API anahtarı yazma.</div>');
+      '<div class="hb-ft">Otomatik yardım asistanı. Şifre ya da API anahtarı yazma.</div>');
     D.body.appendChild(box); D.body.appendChild(btn);
     var log = box.querySelector('#hb-log'), inp = box.querySelector('#hb-in'), store = W.sessionStorage, hist = [];
     try { hist = JSON.parse(store.getItem('calfa-help') || '[]'); } catch (_) { hist = []; }
@@ -234,11 +366,12 @@
         d.appendChild(ls);
       }
       if (m.rel && m.rel.length) {
-        var r = el('div', { class: 'hb-rel' }); r.appendChild(D.createTextNode('İlgili: '));
+        var r = el('div', { class: 'hb-rel' }); r.appendChild(D.createTextNode(m.relLabel || 'İlgili: '));
         m.rel.forEach(function (x) { var b = el('button', { type: 'button' }); b.textContent = x[0]; b.onclick = function () { ask(x[1]); }; r.appendChild(b); });
         d.appendChild(r);
       }
       log.appendChild(d);
+      if (m.pv && PV[m.pv]) { var pv = el('div', { class: 'hb-pv' }, PV[m.pv]()); log.appendChild(pv); bindPv(pv); }
       if (m.chips) log.appendChild(chips());
     }
     function chips() {
@@ -259,7 +392,7 @@
       setTimeout(function () {
         ty.remove();
         var r = answer(q);
-        push({ t: r.a, l: r.l || null, chips: !!r.chips, rel: (r.rel || []).map(function (x) { return [x.l[0][0], x.k[0].replace(/^=/, '')]; }) });
+        push({ t: r.a, l: r.l || null, pv: r.pv || null, relLabel: r.relLabel || null, chips: !!r.chips, rel: (r.rel || []).map(function (x) { return [x.l[0][0], x.k[0].replace(/^=/, '')]; }) });
       }, 260 + Math.min(500, q.length * 8));
     }
     function open(v) {
