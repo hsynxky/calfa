@@ -512,7 +512,7 @@
       // Sesli cevap: sunucu sesi yoksa (501) null döner, cevap yalnızca yazıyla gösterilir.
       tts: function (text) {
         return fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: String(text).slice(0, 600) }) })
-          .then(function (r) { if (r.status === 501) return null; if (!r.ok) throw new Error('tts ' + r.status); return r.arrayBuffer(); })
+          .then(function (r) { if (!r.ok) { if (W.console) console.warn('Calfa ses: sesli cevap alınamadı (' + r.status + ')'); return null; } return r.arrayBuffer(); })
           .then(function (b) { if (!b) return null; return new Promise(function (res, rej) { ac().decodeAudioData(b, res, rej); }); });
       }
     };
@@ -714,7 +714,7 @@
         if (cv !== my) return;
         if (!buf) { setState('speaking', 'Cevabı okuyabilirsin · sonra seni dinleyeceğim'); return setTimeout(after, Math.min(6000, 1200 + String(text).length * 25)); }
         setState('speaking'); Player.reset(after); Player.push(buf.getChannelData(0), buf.sampleRate, true);
-      }).catch(function () { if (cv === my) after(); });
+      }).catch(function () { if (cv === my) { setState('speaking', 'Cevabı okuyabilirsin · sonra seni dinleyeceğim'); setTimeout(after, Math.min(6000, 1200 + String(text).length * 25)); } });
     }
     function convEnd() {
       if (!cv) return;
