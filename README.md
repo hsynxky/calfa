@@ -31,3 +31,10 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 - `panel.html` — gerçek panel (Supabase Auth ile giriş, mağaza, Trendyol bağlantısı, soru kutusu, onaylı SSS).
 - `dashboard.html#demo` — örnek verili önizleme panel.
 - `assets/config.js` — Supabase adresi ve yayınlanabilir anahtar (herkese açık olması normaldir; veriler RLS ile korunur).
+
+## Faz 1b: ürünler ve araçlar
+
+- `sync-products`: Trendyol Product V2 (`/products/approved`) ile onaylı ürünleri `products` ve `variants` tablolarına çeker. `poll-questions` da 6 saatte bir tazeler; böylece soru taslakları ilan bilgisine dayanır.
+- `ai-tool`: `listing` (İlan yazarı) ve `ask` (Calfa'ya sor). Mağaza başına günde `AI_DAILY_LIMIT` (varsayılan 60) istek.
+- Panelde: Ürünler ve kâr (maliyet girişi, birim kâr), Kâr hesabı, Kampanya hesaplayıcı, İlan yazarı, Calfa'ya sor.
+- Kâr formülü `supabase/functions/_shared/tools.ts` içinde ve testli; `web/assets/panel.js` aynı formülü kullanır.

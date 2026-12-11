@@ -5,6 +5,7 @@ import { fetchWaitingQuestions, postAnswer, TY_PROD, TY_STAGE, type TyCreds } fr
 import { checkAnswer, unsupportedNumbers } from "../_shared/guard.ts";
 import { decideStatus } from "../_shared/prompt.ts";
 import { draftAnswer } from "../_shared/draft.ts";
+import { syncProducts } from "../_shared/sync.ts";
 
 const BASE = Deno.env.get("TRENDYOL_ENV") === "stage" ? TY_STAGE : TY_PROD;
 
@@ -14,7 +15,7 @@ Deno.serve(async (req) => {
   const { data: secret } = await db.rpc("get_cron_secret");
   const got = req.headers.get("x-cron-secret");
   if (!secret || !got || got !== secret) return json({ error: "unauthorized" }, 401);
-  const { data: stores, error } = await db.from("stores").select("id, seller_id, answer_mode, marketplace").not("connected_at", "is", null).eq("marketplace", "trendyol");
+  const { data: stores, error } = await db.from("stores").select("id, seller_id, answer_mode, marketplace, products_synced_at").not("connected_at", "is", null).eq("marketplace", "trendyol");
   if (error) return json({ error: error.message }, 500);
   const report: Record<string, unknown>[] = [];
 
@@ -24,6 +25,11 @@ Deno.serve(async (req) => {
       const { data: cred } = await db.rpc("get_store_credentials", { p_store: s.id });
       if (!cred || !s.seller_id) throw new Error("credentials missing");
       const c: TyCreds = { sellerId: s.seller_id, key: cred.key, secret: cred.secret };
+      // Taslaklar ilan bilgisine dayanır: ürünler 6 saatte bir tazelenir.
+      if (!s.products_synced_at || Date.now() - new Date(s.products_synced_at).getTime() > 6 * 3_600_000) {
+        try { r.products = await syncProducts(db, s.id, c, BASE); }
+        catch (e) { (r.errors as string[]).push("products: " + String(e).slice(0, 200)); }
+      }
       const qs = await fetchWaitingQuestions(c, { base: BASE });
       r.fetched = qs.length;
 

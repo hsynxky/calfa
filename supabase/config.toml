@@ -12,6 +12,12 @@ verify_jwt = false   # zamanlayıcının gizli değeriyle korunur
 [functions.connect-store]
 verify_jwt = true
 
+[functions.sync-products]
+verify_jwt = true
+
+[functions.ai-tool]
+verify_jwt = true
+
 # Auth e-postaları Resend SMTP ile gider (gönderen: Calfa <calfa@lyeli.com>; şifre Supabase panelinde).
 [auth.email.template.confirmation]
 subject = "Calfa hesabını onayla"
