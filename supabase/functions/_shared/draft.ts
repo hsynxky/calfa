@@ -3,9 +3,10 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { buildUserPrompt, OUTPUT_SCHEMA, parseDraft, SYSTEM, type DraftOut, type Faq, type Product } from "./prompt.ts";
 
 export const MODEL = Deno.env.get("CALFA_MODEL") ?? "claude-opus-5-5";
-const client = new Anthropic(); // ANTHROPIC_API_KEY Supabase secret'ından okunur
+let client: Anthropic | undefined; // ANTHROPIC_API_KEY Supabase secret'ından okunur; ilk kullanımda oluşturulur
 
 export async function draftAnswer(question: string, product: Product | null, faqs: Faq[]): Promise<{ out: DraftOut | null; refused: boolean; model: string }> {
+  client ??= new Anthropic();
   const res = await client.beta.messages.create({
     model: MODEL,
     max_tokens: 4000,
