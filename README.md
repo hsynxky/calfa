@@ -54,8 +54,9 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 `web/assets/helpbot.js` bütün sayfalarda sağ altta logolu bir yardım asistanı açar. Konuya göre önizleme kartı gösterir (`PV`: Stüdyo modları, paketler, hızlı kâr ve kampanya hesabı, buybox, stok, iade, sezon takvimi vb.; hepsi örnek veri). Yapay zekâya bağlı değildir ve ağ isteği yapmaz: bilgi tabanı dosyanın içindeki `KB` listesidir, anahtar kelime ve yazım hatası toleranslı eşleştirmeyle cevap verir. Gündelik sorular (selam, saat, tarih, yüzde ve KDV hesabı, basit aritmetik) da dosyada. Yeni bilgi için `KB`'ye `{ id, k: [anahtar kelimeler], a: 'cevap', l: [[etiket, 'sayfa.html']] }` ekle; `=` ile başlayan kelime yalnızca tam eşleşir.
 
 ### Pazaryeri bilgisi
-- `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV).
+- `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).
 - `src: 1` olan cevapların sonuna "kurallar değişebilir, güncel bilgi satıcı panelinde" notu eklenir. Rakamlar Aralık 2026 rehberlerinden alındı; yılda en az iki kez kontrol edilmeli.
+- Ürün kayıtları (soru, kar, buybox, studyo vb.) ürün sayfalarındaki "nasıl çalışır" adımlarını ve paket sınırlarını (fiyatlar.html tablosu) da anlatır; "yakında" olan araçlar planlanan olarak yazılır.
 
 ### Ses (mikrofonla yazma)
 - Tarayıcıya model indirilmez, tarayıcının yerleşik konuşma özellikleri kullanılmaz.
