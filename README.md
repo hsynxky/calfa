@@ -53,8 +53,8 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 
 `web/assets/helpbot.js` bütün sayfalarda sağ altta logolu bir yardım asistanı açar. Konuya göre önizleme kartı gösterir (`PV`: Stüdyo modları, paketler, hızlı kâr ve kampanya hesabı, buybox, stok, iade, sezon takvimi vb.; hepsi örnek veri). Yapay zekâya bağlı değildir ve ağ isteği yapmaz: bilgi tabanı dosyanın içindeki `KB` listesidir, anahtar kelime ve yazım hatası toleranslı eşleştirmeyle cevap verir. Gündelik sorular (selam, saat, tarih, yüzde ve KDV hesabı, basit aritmetik) da dosyada. Yeni bilgi için `KB`'ye `{ id, k: [anahtar kelimeler], a: 'cevap', l: [[etiket, 'sayfa.html']] }` ekle; `=` ile başlayan kelime yalnızca tam eşleşir.
 
-### Ses (dikte ve sesli sohbet)
+### Ses (mikrofonla yazma)
 - Tarayıcıya model indirilmez, tarayıcının yerleşik konuşma özellikleri kullanılmaz.
 - `worker/index.js`: `/api/stt` sesi Cloudflare Workers AI üzerinde Whisper Large v3 Turbo (MIT) ile yazıya çevirir (`wrangler.jsonc` içinde `ai` bağlantısı; önizlemeler için `previews` içinde de tanımlı). Workers AI'ın günlük ücretsiz kotası: 10.000 neuron, yaklaşık 200 dakika ses.
-- `/api/tts`: bot sesi. Ses seçilene kadar 501 döner; sesli sohbette cevap yazıyla gösterilir.
-- Yalnızca sitenin kendi sayfaları çağırabilir; ses en fazla yaklaşık 34 saniye.
+- Sesli cevap (bot sesi) yok: ücretsiz, ticari lisanslı ve kaliteli bir Türkçe ses bulunmadığı için bilinçli olarak eklenmedi.
+- Yalnızca sitenin kendi sayfaları çağırabilir; parça başına en fazla yaklaşık 34 saniye. Konuşurken kısa duraklamalarda parça kesinleşir, parça sürerken her ~1 saniyede ara sonuç gösterilir.

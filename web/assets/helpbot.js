@@ -315,13 +315,6 @@
     '#hb form input{flex:1;min-width:0;border:0;outline:0;padding:8px 0;font:inherit;color:inherit;background:none}' +
     '#hb form button{flex:none;position:relative;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:#14532d;color:#fff;cursor:pointer;transition:transform .15s,background .15s,box-shadow .15s}#hb form button:hover{background:#0f4024;transform:translateY(-1px)}#hb form button svg{width:18px;height:18px}' +
     '#hb form .hb-go[data-m=mic]{background:#f1f4f2;color:#14532d}#hb form .hb-go[data-m=mic]:hover{background:#e4ebe6}#hb form .hb-go[data-m=stop]{background:#d92d20;box-shadow:0 0 0 calc(3px + var(--lv,0) * 9px) rgba(217,45,32,.18)}#hb form .hb-go[data-m=wait]{background:#cfd9d2;cursor:progress}#hb form .hb-go[data-m=wait] svg{animation:hbspin .9s linear infinite}@keyframes hbspin{to{transform:rotate(360deg)}}#hb form.listening input::placeholder{color:#d92d20}' +
-    '#hb form .hb-vc{background:#13201a}#hb form .hb-vc:hover{background:#000}#hb form .hb-vc i{display:block;width:2.5px;margin:0 1.25px;border-radius:2px;background:#fff;height:6px}#hb form .hb-vc span{display:flex;align-items:center;height:18px}#hb form .hb-vc i:nth-child(2){height:12px}#hb form .hb-vc i:nth-child(3){height:16px}#hb form .hb-vc i:nth-child(4){height:9px}#hb form .hb-vc:hover i{animation:hbbar .9s ease-in-out infinite}#hb form .hb-vc:hover i:nth-child(2){animation-delay:.12s}#hb form .hb-vc:hover i:nth-child(3){animation-delay:.24s}#hb form .hb-vc:hover i:nth-child(4){animation-delay:.36s}@keyframes hbbar{50%{transform:scaleY(.45)}}' +
-    '#hb.voice form,#hb.voice #hb-log{visibility:hidden}.hb-vo{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:96px 24px 24px;background:radial-gradient(120% 70% at 50% 42%,#f3f7f1 0,#fbfaf6 60%);animation:hbfade .3s ease both;text-align:center}' +
-    '.hb-orb{position:relative;width:132px;height:132px;cursor:pointer;margin-bottom:6px}.hb-orb i{position:absolute;inset:0;border-radius:50%}.hb-orb i:nth-child(1){background:radial-gradient(circle at 35% 30%,#3a9a62,#14532d 62%,#0c3a20);box-shadow:0 18px 40px -12px rgba(20,83,45,.55);transform:scale(calc(1 + var(--lv,0) * .22));transition:transform .08s linear}.hb-orb i:nth-child(2){inset:-10px;border:2px solid rgba(20,83,45,.18);transform:scale(calc(1 + var(--lv,0) * .35))}.hb-orb i:nth-child(3){inset:-22px;border:2px solid rgba(246,184,26,0);transition:border-color .3s}' +
-    '.hb-vo[data-s=listening] .hb-orb i:nth-child(2){animation:hbbreath 2.4s ease-in-out infinite}@keyframes hbbreath{50%{inset:-16px;border-color:rgba(20,83,45,.3)}}.hb-vo[data-s=thinking] .hb-orb i:nth-child(3),.hb-vo[data-s=loading] .hb-orb i:nth-child(3){border-color:rgba(246,184,26,.95) transparent transparent transparent;animation:hbspin 1s linear infinite}.hb-vo[data-s=speaking] .hb-orb i:nth-child(1){background:radial-gradient(circle at 35% 30%,#ffd76a,#f6b81a 45%,#14532d 100%)}' +
-    '.hb-vs{font-weight:700;font-size:15px;color:#14532d}.hb-vt{max-width:320px;min-height:42px;max-height:120px;overflow:auto;font-size:13.5px;line-height:1.45;color:#55635b;white-space:pre-line}.hb-vp{width:200px;height:6px;border-radius:99px;background:#e4ebe6;overflow:hidden}.hb-vp i{display:block;height:100%;width:0;background:#14532d;transition:width .3s}' +
-    '.hb-vx{border:0;border-radius:999px;padding:10px 18px;background:#13201a;color:#fff;font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer}.hb-vx:hover{background:#000}' +
-    '.hb-sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;background:#fff;border:1px solid rgba(20,83,45,.16);border-radius:16px;padding:14px;box-shadow:0 18px 40px -14px rgba(19,32,26,.45);animation:hbcard .35s cubic-bezier(.2,.8,.2,1) both;font-size:13.5px}.hb-sheet p{margin:6px 0 12px;color:#3d4a43;line-height:1.45}.hb-sheet div{display:flex;gap:8px}.hb-sheet button{border:0;border-radius:999px;padding:9px 14px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}.hb-sy{background:#14532d;color:#fff}.hb-sn{background:#f1f4f2;color:#14532d}' +
 
     '.hb-typing{display:inline-flex;gap:4px;padding:6px 2px}.hb-typing i{width:6px;height:6px;border-radius:50%;background:#14532d;opacity:.35;animation:hbt 1s infinite}.hb-typing i:nth-child(2){animation-delay:.15s}.hb-typing i:nth-child(3){animation-delay:.3s}@keyframes hbt{50%{opacity:1}}' +
     '.hb-pv{align-self:stretch;margin:-2px 0 2px;background:#fff;border:1px solid rgba(20,83,45,.12);border-radius:14px;padding:12px;font-size:13px;line-height:1.4;animation:hbin .25s ease}@keyframes hbin{from{opacity:0;transform:translateY(6px)}}' +
@@ -369,7 +362,6 @@
       '<header>' + LOGO + '<div class="hb-ti"><b>Calfa Yardım Asistanı</b><small>Otomatik yardım asistanı. Şifre ya da API anahtarı yazma.</small></div></header>' +
       '<div id="hb-log" aria-live="polite"></div>' +
       '<form autocomplete="off"><input id="hb-in" maxlength="300" placeholder="Calfa hakkında bir şey sor" aria-label="Sorunu yaz">' +
-      '<button class="hb-vc" type="button" aria-label="Sesli sohbet" title="Sesli sohbet"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>' +
       '<button class="hb-go" type="button"></button></form>');
     D.body.appendChild(box); D.body.appendChild(btn);
     var log = box.querySelector('#hb-log'), inp = box.querySelector('#hb-in'), store = W.sessionStorage, hist = [];
@@ -452,7 +444,7 @@
           else push({ t: special('@greet'), chips: true }, true);
         }
         log.scrollTop = log.scrollHeight; setTimeout(function () { inp.focus(); }, 60);
-      } else { dictStop(true); convEnd(); }
+      } else { dictStop(true); }
     }
     // Açık kalma durumu saklanmaz: bir bağlantıya tıklayınca yalnızca o sayfa açılır, bot kapalı gelir.
     try { store.removeItem('calfa-help-open'); store.removeItem('calfa-help-speak'); } catch (_) { }
@@ -467,7 +459,7 @@
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) { open(false); btn.focus(); } });
 
     // ---------- Ses: tarayıcının yerleşik konuşma özellikleri kullanılmaz, indirme gerekmez. Ses sitemizin Cloudflare işçisinde işlenir.
-    var form = box.querySelector('form'), go = box.querySelector('.hb-go'), vc = box.querySelector('.hb-vc');
+    var form = box.querySelector('form'), go = box.querySelector('.hb-go');
     var IC = {
       mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
       send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg>',
@@ -490,7 +482,6 @@
       else if (m === 'mic') dictStart();
       else if (m === 'stop') dictStop();
     };
-    vc.onclick = function () { convStart(); };
 
     var CAN = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (W.AudioContext || W.webkitAudioContext) && W.fetch);
     // Ses sunucuda işlenir: tanıma Cloudflare Workers AI üzerinde Whisper Large v3 Turbo (MIT). İndirme gerekmez.
@@ -508,12 +499,6 @@
         return fetch('/api/stt', { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav(audio) })
           .then(function (r) { if (!r.ok) throw new Error('stt ' + r.status); return r.json(); })
           .then(function (j) { return j.text || ''; });
-      },
-      // Sesli cevap: sunucu sesi yoksa (501) null döner, cevap yalnızca yazıyla gösterilir.
-      tts: function (text) {
-        return fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: String(text).slice(0, 600) }) })
-          .then(function (r) { if (!r.ok) { if (W.console) console.warn('Calfa ses: sesli cevap alınamadı (' + r.status + ')'); return null; } return r.arrayBuffer(); })
-          .then(function (b) { if (!b) return null; return new Promise(function (res, rej) { ac().decodeAudioData(b, res, rej); }); });
       }
     };
 
@@ -577,25 +562,6 @@
       };
     }
 
-    // Seslendirme: gelen ses parçalarını sırayla çalar.
-    var Player = (function () {
-      var srcs = [], next = 0, an = null, endCb = null, lastDone = false, pending = 0;
-      function analyser() { if (!an) { an = ac().createAnalyser(); an.fftSize = 256; an.connect(ac().destination); } return an; }
-      return {
-        level: function () { if (!an || !srcs.length) return 0; var a = new Uint8Array(an.fftSize); an.getByteTimeDomainData(a); var s = 0; for (var i = 0; i < a.length; i++) { var v = (a[i] - 128) / 128; s += v * v; } return Math.min(1, Math.sqrt(s / a.length) * 5); },
-        reset: function (onEnd) { this.stop(); endCb = onEnd; lastDone = false; pending = 0; next = 0; },
-        push: function (audio, rate, last) {
-          var ctx = ac(); if (last) lastDone = true;
-          if (!audio || !audio.length) { if (last && !pending && endCb) { var f = endCb; endCb = null; f(); } return; }
-          var b = ctx.createBuffer(1, audio.length, rate); b.copyToChannel ? b.copyToChannel(audio, 0) : b.getChannelData(0).set(audio);
-          var s = ctx.createBufferSource(); s.buffer = b; s.connect(analyser());
-          var at = Math.max(ctx.currentTime + 0.05, next); s.start(at); next = at + b.duration; pending++; srcs.push(s);
-          s.onended = function () { pending--; srcs = srcs.filter(function (x) { return x !== s; }); if (lastDone && !pending && endCb) { var f = endCb; endCb = null; f(); } };
-        },
-        stop: function () { endCb = null; srcs.forEach(function (s) { try { s.onended = null; s.stop(); } catch (_) { } }); srcs = []; pending = 0; next = 0; }
-      };
-    })();
-
     var BAD = /altyaz[ıi]|abone ol|izlediğiniz için|teşekkürler izlediğiniz|www\.|\.com/i;
     function cleanHeard(t) { t = String(t || '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').replace(/\s+/g, ' ').trim(); if (!t || BAD.test(t) || !/[a-zçğıöşü0-9]/i.test(t)) return ''; return t; }
     function noVoice(msg) { push({ t: msg }, true); }
@@ -652,76 +618,6 @@
     function dictReset() { dict = 0; form.classList.remove('listening'); inp.placeholder = PH; setGo(); }
     function dictStop(cancel) { if (cancel) dj = null; if (!dmic) { if (cancel && dict) dictReset(); return; } if (cancel) { dict = 0; dmic.abort(); dictReset(); } else dmic.stop(); }
 
-    // ---------- Sesli sohbet: dinle → anla → cevapla → seslendir → tekrar dinle.
-    var cv = null;
-    function convUI() {
-      var o = el('div', { class: 'hb-vo', role: 'region', 'aria-label': 'Sesli sohbet' },
-        '<div class="hb-orb" aria-hidden="true"><i></i><i></i><i></i></div><div class="hb-vs" aria-live="polite"></div><div class="hb-vt"></div>' +
-        '<div class="hb-vp" hidden><i></i></div><div class="hb-vb"><button type="button" class="hb-vx">Sesli sohbeti bitir</button></div>');
-      box.appendChild(o); box.classList.add('voice');
-      o.querySelector('.hb-vx').onclick = function () { convEnd(); inp.focus(); };
-      o.querySelector('.hb-orb').onclick = function () { if (cv && cv.state === 'speaking') { Player.stop(); listen(); } else if (cv && cv.state === 'listening' && cv.mic) cv.mic.stop(); };
-      return o;
-    }
-    function setState(s, txt) {
-      if (!cv) return; cv.state = s; cv.ui.setAttribute('data-s', s);
-      cv.ui.querySelector('.hb-vs').textContent = txt || { loading: 'Hazırlanıyor…', listening: 'Dinliyorum', thinking: 'Düşünüyorum…', speaking: 'Konuşuyor · sözünü kesmek için dokun' }[s] || '';
-    }
-    function caption(t) { if (cv) cv.ui.querySelector('.hb-vt').textContent = t || ''; }
-    function anim() {
-      if (!cv) return;
-      var l = cv.state === 'speaking' ? Player.level() : cv.state === 'listening' ? (cv.lv || 0) : 0;
-      cv.sm = (cv.sm || 0) * 0.7 + l * 0.3;
-      cv.ui.style.setProperty('--lv', cv.sm.toFixed(3));
-      cv.raf = requestAnimationFrame(anim);
-    }
-    function convStart() {
-      if (cv) return;
-      if (!CAN) return noVoice('Bu tarayıcı sesli sohbeti desteklemiyor. Güncel Chrome, Edge, Safari ya da Firefox ile deneyebilirsin.');
-      dictStop(true);
-      ac();
-      cv = { ui: convUI(), state: '' }; anim();
-      var hi = 'Merhaba, seni dinliyorum. Calfa hakkında ne öğrenmek istersin?'; caption(hi); speak(hi);
-    }
-    function listen() {
-      if (!cv) return;
-      setState('listening'); cv.lv = 0;
-      var my = cv;
-      cv.mic = Mic({
-        silenceMs: 900, noSpeechMs: 0, maxMs: 15000,
-        onLevel: function (l) { if (cv === my) my.lv = l; },
-        onEnd: function (audio) {
-          if (cv !== my) return; my.mic = null;
-          if (!audio) return listen();
-          setState('thinking');
-          VE.stt(audio).then(function (t) {
-            if (cv !== my) return;
-            t = cleanHeard(t);
-            if (!t) { caption('Seni duyamadım, tekrar söyler misin?'); return listen(); }
-            caption('“' + t + '”');
-            var r = reply(t);
-            setTimeout(function () { if (cv === my) { caption(r.a); speak(r.a); } }, 250);
-          }).catch(function () { if (cv === my) listen(); });
-        }
-      });
-      cv.mic.start().catch(function (e) { var m = micErr(e); convEnd(); noVoice(m); });
-    }
-    function speak(text) {
-      if (!cv) return;
-      setState('thinking'); var my = cv;
-      var after = function () { if (cv === my) listen(); };
-      VE.tts(text).then(function (buf) {
-        if (cv !== my) return;
-        if (!buf) { setState('speaking', 'Cevabı okuyabilirsin · sonra seni dinleyeceğim'); return setTimeout(after, Math.min(6000, 1200 + String(text).length * 25)); }
-        setState('speaking'); Player.reset(after); Player.push(buf.getChannelData(0), buf.sampleRate, true);
-      }).catch(function () { if (cv === my) { setState('speaking', 'Cevabı okuyabilirsin · sonra seni dinleyeceğim'); setTimeout(after, Math.min(6000, 1200 + String(text).length * 25)); } });
-    }
-    function convEnd() {
-      if (!cv) return;
-      var c = cv; cv = null;
-      cancelAnimationFrame(c.raf); if (c.mic) c.mic.abort(); Player.stop();
-      c.ui.remove(); box.classList.remove('voice');
-    }
     W.calfaHelp = { open: function () { open(true); }, ask: function (q) { open(true); ask(q); }, answer: answer };
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
