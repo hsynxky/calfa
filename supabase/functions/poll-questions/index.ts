@@ -1,5 +1,5 @@
 // Zamanlanmış iş: bağlı mağazaların cevap bekleyen sorularını çeker ve taslak hazırlar.
-// pg_cron ile birkaç dakikada bir, CRON_SECRET başlığıyla çağrılır.
+// pg_cron ile 5 dakikada bir, Vault'taki calfa_cron_secret başlığıyla çağrılır.
 import { admin, json } from "../_shared/db.ts";
 import { fetchWaitingQuestions, postAnswer, TY_PROD, TY_STAGE, type TyCreds } from "../_shared/trendyol.ts";
 import { checkAnswer, unsupportedNumbers } from "../_shared/guard.ts";
@@ -9,8 +9,11 @@ import { draftAnswer } from "../_shared/draft.ts";
 const BASE = Deno.env.get("TRENDYOL_ENV") === "stage" ? TY_STAGE : TY_PROD;
 
 Deno.serve(async (req) => {
-  if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) return json({ error: "unauthorized" }, 401);
   const db = admin();
+  // Gizli değer Vault'ta üretildi; pg_cron aynı değeri başlıkta gönderir.
+  const { data: secret } = await db.rpc("get_cron_secret");
+  const got = req.headers.get("x-cron-secret");
+  if (!secret || !got || got !== secret) return json({ error: "unauthorized" }, 401);
   const { data: stores, error } = await db.from("stores").select("id, seller_id, answer_mode, marketplace").not("connected_at", "is", null).eq("marketplace", "trendyol");
   if (error) return json({ error: error.message }, 500);
   const report: Record<string, unknown>[] = [];

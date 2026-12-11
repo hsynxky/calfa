@@ -10,11 +10,13 @@ Trendyol'daki cevap bekleyen müşteri sorularını çeker, ilan ve onaylı SSS'
 
 ## Ortam değişkenleri (Supabase panelinden girilir)
 - `ANTHROPIC_API_KEY` — Claude API anahtarı
-- `CRON_SECRET` — zamanlayıcının gönderdiği gizli değer
 - `TRENDYOL_ENV` — `stage` ise test ortamı kullanılır
 - `CALFA_MODEL` — isteğe bağlı, varsayılan `claude-opus-5-5`
 
 Satıcıların Trendyol API anahtarlarını satıcılar kendi panelinden girer; kodda veya depoda anahtar tutulmaz.
+
+## Zamanlayıcı
+pg_cron her 5 dakikada `poll-questions`'ı çağırır. Gizli değer Vault'ta (`calfa_cron_secret`) otomatik üretildi; elle girilmez.
 
 ## Test
 ```
