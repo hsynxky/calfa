@@ -31,3 +31,6 @@ content_path = "./supabase/templates/confirm.html"
 
 [functions.finance-sync]
 verify_jwt = true
+
+[functions.ai-extra]
+verify_jwt = true

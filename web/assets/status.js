@@ -1,18 +1,21 @@
 // Hangi ürün gerçek panelde çalışıyor? Pazarlama sayfalarına rozet ve ürün sayfalarına durum kutusu ekler.
 (function () {
   var ST = {
-    'soru-cevap.html': ['live', 'sorular'], 'kar-hesabi.html': ['live', 'kar'], 'kampanya-hesaplayici.html': ['live', 'kampanya'],
+    'soru-cevap.html': ['live', 'sorular'], 'kar-hesabi.html': ['live', 'kar'], 'hakedis-kontrolu.html': ['live', 'hakedis'], 'kampanya-hesaplayici.html': ['live', 'kampanya'],
     'ilan-yazari.html': ['live', 'ilan'], 'calfaya-sor.html': ['live', 'sor'], 'fiyat-alarmi.html': ['live', 'fiyat'],
     'toplu-duzenleme.html': ['live', 'toplu'], 'stok-tahmini.html': ['live', 'stok'], 'haftalik-rapor.html': ['live', 'rapor'],
     'kargo-iade.html': ['live', 'iade'], 'otomatik-kurallar.html': ['live', 'kurallar'], 'sezon-takvimi.html': ['live', 'takvim'],
-    'e-ihracat.html': ['live', 'ihracat'], 'mobil-uygulama.html': ['live', 'ozet', 'Paneli telefonunda açıp "Ana ekrana ekle" dersen uygulama gibi çalışır.'],
-    'magaza-puani.html': ['part', 'ozet', 'Panelde Calfa\'nın kendi mağaza sağlığı puanı var. Trendyol\'un resmi mağaza puanı API\'de paylaşılmıyor.'],
-    'yorum-iade.html': ['part', 'iade', 'İade nedenleri ve AI yorumu panelde. Ürün yorumları Trendyol API\'sinde olmadığı için henüz yok.'],
-    'muhasebe-e-fatura.html': ['part', 'satislar', 'Muhasebe dosyası (CSV) panelde. E-fatura kesimi, entegratör bağlantısıyla gelecek.'],
-    'anahtar-kelime.html': ['part', 'ilan', 'Arama ifadesi önerileri İlan yazarında. Arama hacmi verisi henüz yok.'],
-    'rakip-takibi.html': ['part', 'fiyat', 'Buybox fiyatı ve sıran Fiyat alarmında. Rakip mağaza takibi Trendyol API\'sinde yok.'],
-    'ekip-yetkiler.html': ['soon'], 'whatsapp-bildirim.html': ['soon'], 'reklam-yoneticisi.html': ['soon'],
-    'pazar-arastirmasi.html': ['soon'], 'studyo.html': ['soon'], 'studyo-video.html': ['soon']
+    'e-ihracat.html': ['live', 'ihracat'], 'mobil-uygulama.html': ['live', 'mobil', 'Paneli telefonunda açıp "Ana ekrana ekle" dersen uygulama gibi çalışır.'],
+    'magaza-puani.html': ['live', 'puan', 'Puanı etkileyen davranışları (soru süresi, kargo, tedarik, iade) senin verinden ölçer. Trendyol\'un resmi puanı API\'de paylaşılmıyor.'],
+    'yorum-iade.html': ['live', 'yorum', 'Trendyol yorumları API\'de paylaşmadığı için yorumları yapıştırıyorsun; iade nedenleri otomatik gelir.'],
+    'muhasebe-e-fatura.html': ['live', 'muhasebe', 'KDV özeti, komisyon ve kesinti listesi, satış dosyası panelde. Faturayı Calfa kesmez; listeyi e-fatura entegratörüne ya da muhasebecine verirsin.'],
+    'anahtar-kelime.html': ['live', 'kelime', 'Arama hacmini Trendyol paylaşmıyor; önem derecesi tahmindir.'],
+    'rakip-takibi.html': ['live', 'rakip', 'Rakip mağazanın adını Trendyol paylaşmıyor; aynı üründeki en iyi fiyatın hareketini izler.'],
+    'ekip-yetkiler.html': ['live', 'ekip'], 'whatsapp-bildirim.html': ['live', 'bildirim', 'Tarayıcı bildirimi ve tek dokunuşla WhatsApp özeti panelde. Kendiliğinden gelen WhatsApp mesajı ücretli API gerektirdiği için şimdilik yok.'],
+    'reklam-yoneticisi.html': ['live', 'reklam', 'Reklam raporunu girer ya da CSV yüklersin; Trendyol reklam verisini API\'de paylaşmıyor.'],
+    'pazar-arastirmasi.html': ['live', 'arastirma', 'Rakip fiyatlarını yapıştırırsın, dağılımı ve kârlı fiyatı Calfa çıkarır.'],
+    'studyo.html': ['live', 'studyo', 'Beyaz fon, stüdyo zemini, gölge, ölçü oku ve Trendyol ölçüsü tarayıcında yapılır. Yapay zekâyla sahne görseli henüz yok.'],
+    'studyo-video.html': ['live', 'video', 'Fotoğraflarından yakınlaşan, geçişli kısa video; ses eklenmez.']
   };
   var LB = { live: 'Panelde', part: 'Panelde, kısmen', soon: 'Yakında' };
   var tag = function (k) { var s = document.createElement('span'); s.className = 'st-b st-' + k; s.textContent = LB[k]; return s; };

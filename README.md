@@ -58,6 +58,14 @@ Statik site. Cloudflare Pages'te yayınlanır: derleme komutu yok, çıktı klas
 - Panel `#hakedis`: siparişteki komisyon oranı ile ekstrede kesilen oranı, komisyon tutarını, teslim edilip satış kaydı oluşmayan siparişleri ve iadede geri gelmeyen komisyonu karşılaştırır; yaklaşan ödemeleri ve kesinti faturalarını gösterir, itiraz listesini CSV indirir.
 - Not: Trendyol belgeleri borç/alacak işaretlerini açıklamıyor; hesap mutlak değerlerle ve kayıt türüne göre yapılır. Gerçek mağaza verisiyle ilk kullanımda rakamlar ekstreyle karşılaştırılmalı.
 
+### Faz 3: bütün araçlar panelde
+Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyüme ve ekip** (site menüsü ve `urunler.html` aynı sırada).
+- `20261212010000_tools_all.sql`: `price_history` ve `buybox_history` (tetikleyiciyle her değişiklik yazılır), `ad_reports`, `store_members` (yonetici, izleyici), `private.can_read/can_write`, üyeler için okuma politikaları, `accept_invites()` ve `member_stores()`. `20261212020000_invite_verified.sql`: davet yalnızca e-postası doğrulanmış hesaba bağlanır.
+- `supabase/functions/ai-extra`: `reviews` (yapıştırılan yorumları temalara ayırır) ve `keywords` (arama ifadesi önerisi). `ai-tool` ile aynı günlük sınırı paylaşır.
+- Panel sayfaları: `#puan` mağaza puanı koçu, `#yorum` yorum analizi, `#rakip` buybox geçmişi, `#kelime` anahtar kelime, `#muhasebe` KDV özeti ve CSV, `#studyo` tarayıcıda arka plan temizleme ve Trendyol ölçüsü, `#video` MediaRecorder ile kısa video, `#arastirma` fiyat dağılımı, `#reklam` ROAS ve net kâr, `#ekip`, `#bildirim` tarayıcı bildirimi ve WhatsApp paylaşım linki, `#mobil`.
+- Ekstralar: Kargo ve iade sayfasında kargoya verilmemiş paketler; Fiyat alarmı ve Toplu düzenlemede son 30 günün en düşük fiyatı (indirim yönetmeliği).
+- Ücretli olduğu için yok: kendiliğinden gelen WhatsApp mesajı (Meta Business API), yapay zekâ sahne görseli, e-fatura kesimi (entegratör).
+
 ### Pazaryeri bilgisi
 - `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).
 - `src: 1` olan cevapların sonuna "kurallar değişebilir, güncel bilgi satıcı panelinde" notu eklenir. Rakamlar Aralık 2026 rehberlerinden alındı; yılda en az iki kez kontrol edilmeli.
