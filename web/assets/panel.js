@@ -60,7 +60,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, sorular: vSorular, sss: vSss, satislar: vSatis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza };
+const VIEWS = { ozet: vOzet, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -601,6 +601,82 @@ async function badge() {
   if (!S.store) return;
   const { count } = await sb.from('alerts').select('id', { count: 'exact', head: true }).eq('store_id', S.store.id).is('read_at', null);
   const c = $('#pn-al'); if (c) { c.hidden = !count; c.textContent = count || ''; }
+}
+
+// ---------- Hakediş kontrolü
+// Trendyol'un cari hesap ekstresindeki satış kayıtlarını sipariş verisiyle karşılaştırır.
+const absN = (v) => Math.abs(+v || 0);
+function finSigned(r) { // satıcının hakedişine etkisi (+ alacak, - borç)
+  if (r.tx_type === 'Sale') return absN(r.seller_revenue ?? (absN(r.credit) - absN(r.commission_amount)));
+  if (r.tx_type === 'Return') return -absN(r.seller_revenue ?? (absN(r.debt) - absN(r.commission_amount)));
+  return (+r.credit || 0) - (+r.debt || 0);
+}
+function finCheck(st, lines, now = Date.now()) {
+  const sales = st.filter((r) => r.tx_type === 'Sale'), rets = st.filter((r) => r.tx_type === 'Return');
+  const lk = new Map(); for (const l of lines) lk.set(l.order_number + '|' + l.barcode, l);
+  const issues = [];
+  for (const r of sales) {
+    const l = lk.get(r.order_number + '|' + r.barcode), amt = absN(r.credit), ca = absN(r.commission_amount), rate = r.commission_rate != null ? +r.commission_rate : null;
+    if (l && l.commission != null && rate != null && Math.abs(+l.commission - rate) >= 0.1) {
+      const diff = amt * (rate - +l.commission) / 100;
+      issues.push({ kind: 'Komisyon oranı farklı', order: r.order_number, barcode: r.barcode, name: l.product_name, expected: +l.commission, actual: rate, diff, note: `Siparişte %${fmtIn(+l.commission)}, hakedişte %${fmtIn(rate)} kesildi.` });
+    } else if (rate != null && amt && Math.abs(ca - amt * rate / 100) > 1) {
+      issues.push({ kind: 'Komisyon tutarı tutmuyor', order: r.order_number, barcode: r.barcode, name: l?.product_name, expected: amt * rate / 100, actual: ca, diff: ca - amt * rate / 100, note: `%${fmtIn(rate)} oranla ${tl(amt * rate / 100)} olmalıydı, ${tl(ca)} kesildi.` });
+    }
+  }
+  const soldKeys = new Set(sales.map((r) => r.order_number));
+  const firstFin = st.length ? Math.min(...st.map((r) => +new Date(r.tx_date))) : now;
+  const seenOrd = new Set();
+  for (const l of lines) {
+    if (l.status !== 'Delivered' || soldKeys.has(l.order_number) || seenOrd.has(l.order_number)) continue;
+    const od = +new Date(l.order_date); if (od < firstFin || now - od < 7 * DAYMS) continue;
+    seenOrd.add(l.order_number);
+    issues.push({ kind: 'Hakediş kaydı yok', order: l.order_number, barcode: l.barcode, name: l.product_name, expected: +l.revenue, actual: 0, diff: null, note: 'Teslim edildi ama ekstrede satış kaydı görünmüyor.' });
+  }
+  for (const r of rets) if (!absN(r.commission_amount) && sales.some((s) => s.order_number === r.order_number && s.barcode === r.barcode && absN(s.commission_amount)))
+    issues.push({ kind: 'İadede komisyon geri gelmemiş', order: r.order_number, barcode: r.barcode, name: lk.get(r.order_number + '|' + r.barcode)?.product_name, expected: null, actual: 0, diff: null, note: 'İade kaydında komisyon iadesi görünmüyor.' });
+  return issues;
+}
+async function vHakedis() {
+  if (needStore()) return;
+  view.innerHTML = head('Hakediş kontrolü', 'Trendyol\'un cari hesap ekstresindeki son 30 günün kayıtları: ne kadar hakediş oluştu, ne zaman ödenecek ve siparişlerinle tutmayan bir şey var mı.') + '<div id="hk"><p class="pn-p">Yükleniyor…</p></div>';
+  $('#b-sync')?.addEventListener('click', async (e) => {
+    const b = e.target; b.disabled = true; const t = b.textContent; b.textContent = 'Güncelleniyor… (1 dk sürebilir)';
+    await sb.functions.invoke('store-sync', { body: { store_id: S.store.id, parts: ['orders'] } });
+    const { data, error } = await sb.functions.invoke('finance-sync', { body: { store_id: S.store.id } });
+    b.disabled = false; b.textContent = t;
+    if (error || !data?.ok) return toast(await fnErr(error, data), true);
+    toast(`${data.rows} hakediş kaydı güncellendi.`); await loadStores(); route();
+  });
+  if (!S.store.connected_at) { $('#hk').innerHTML = noConn(); return; }
+  const [st, lines] = await Promise.all([q('settlements', '*', (x) => x.gte('tx_date', sinceISO(31)).order('tx_date', { ascending: false }), 10000), loadLines(30)]);
+  const box = $('#hk'); if (!box) return;
+  if (!st.length) { box.innerHTML = `<div class="pn-empty"><b>Hakediş verisi yok.</b><span>${S.store.finance_synced_at ? 'Son 30 günde ekstrede kayıt görünmüyor. Kayıtlar sipariş teslim edildikten sonra oluşur.' : '"Trendyol\'dan güncelle" ile hakediş kayıtlarını çek.'}</span></div>`; return; }
+  const set = st.filter((r) => r.kind === 'settlement'), oth = st.filter((r) => r.kind === 'other');
+  const sum = (a, f) => a.reduce((t, r) => t + f(r), 0);
+  const sale = set.filter((r) => r.tx_type === 'Sale'), ret = set.filter((r) => r.tx_type === 'Return');
+  const disc = set.filter((r) => !['Sale', 'Return'].includes(r.tx_type));
+  const ded = oth.filter((r) => r.tx_type === 'DeductionInvoices'), pays = oth.filter((r) => r.tx_type === 'PaymentOrder'), stop = oth.filter((r) => r.tx_type === 'Stoppage');
+  const gross = sum(sale, (r) => absN(r.credit)), com = sum(sale, (r) => absN(r.commission_amount)) - sum(ret, (r) => absN(r.commission_amount));
+  const retAmt = sum(ret, (r) => absN(r.debt)), dedAmt = sum(ded, (r) => absN((+r.debt || 0) - (+r.credit || 0))), stopAmt = sum(stop, (r) => absN((+r.debt || 0) - (+r.credit || 0)));
+  const net = sum(set, finSigned) - dedAmt - stopAmt;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const up = {}; for (const r of set) if (r.payment_date && new Date(r.payment_date) >= today) { const d = r.payment_date.slice(0, 10); up[d] = (up[d] || 0) + finSigned(r); }
+  const upc = Object.entries(up).sort((a, b) => a[0] < b[0] ? -1 : 1).slice(0, 6);
+  const dd = {}; for (const r of ded) { const k = (r.description || 'Kesinti faturası').replace(/\s*\d[\d./-]*\s*$/, '').slice(0, 60); dd[k] = (dd[k] || 0) + absN((+r.debt || 0) - (+r.credit || 0)); }
+  const dds = Object.entries(dd).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const issues = finCheck(set, lines), money = sum(issues.filter((i) => i.diff > 0), (i) => i.diff);
+  const fd = (d) => new Date(d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short' });
+  box.innerHTML = `<div class="pn-kpis">${kpi('Satış (ekstre)', tl0(gross), sale.length + ' kayıt')}${kpi('Komisyon', tl0(com), gross ? '%' + (com / gross * 100).toFixed(1) + ' ortalama' : '')}${kpi('İade', tl0(retAmt), ret.length + ' kayıt')}${kpi('Kesinti ve stopaj', tl0(dedAmt + stopAmt), 'kargo, hizmet bedeli vb.')}${kpi('Net hakediş', tl0(net), 'son 30 gün')}</div>
+  <section class="pn-card"><h2>Kontrol ${issues.length ? `<span class="pn-tag bad">${issues.length} kayıt</span>` : '<span class="pn-tag ok">Sorun yok</span>'}</h2>
+  ${issues.length ? `<p class="pn-p">${money > 0 ? `Fazla kesilmiş olabilecek tutar: <b>${tl(money)}</b>. ` : ''}Aşağıdaki kayıtları Trendyol satıcı panelindeki cari hesap ekstresinde kontrol et; haklıysan satıcı destekten itiraz aç.</p>
+  <div class="pn-row pn-tools"><span></span><button class="btn sm" type="button" id="hk-csv">İtiraz listesini indir (CSV)</button></div>
+  <div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Sipariş</th><th>Ürün</th><th>Sorun</th><th class="r">Fark</th></tr></thead><tbody>${issues.slice(0, 200).map((i) => `<tr><td class="nowrap">${esc(i.order || '-')}</td><td>${esc(i.name || i.barcode || '-')}</td><td><b>${esc(i.kind)}</b><small class="pn-sm" style="display:block">${esc(i.note)}</small></td><td class="r">${i.diff != null ? `<b class="${i.diff > 0 ? 'neg' : ''}">${tl(i.diff)}</b>` : '-'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="pn-p">Ekstredeki komisyon oranları siparişlerinle tutuyor ve teslim edilen siparişlerin hakediş kaydı oluşmuş.</p>'}</section>
+  <div class="pn-cols"><section class="pn-card"><h2>Yaklaşan ödemeler</h2>${upc.length ? `<ul class="pn-pay">${upc.map(([d, v]) => `<li><span>${fd(d)}</span><b>${tl(v)}</b></li>`).join('')}</ul><p class="pn-sm">Kesinti faturaları ödeme gününde ayrıca düşülür.</p>` : '<p class="pn-p">Vadesi gelecek kayıt görünmüyor.</p>'}
+  ${pays.length ? `<h2>Yapılan ödemeler</h2><ul class="pn-pay">${pays.slice(0, 5).map((r) => `<li><span>${fd(r.tx_date)}</span><b>${tl(absN((+r.debt || 0) - (+r.credit || 0)))}</b></li>`).join('')}</ul>` : ''}</section>
+  <section class="pn-card"><h2>Kesinti faturaları</h2>${dds.length ? `<ul class="pn-pay">${dds.map(([k, v]) => `<li><span>${esc(k)}</span><b>${tl(v)}</b></li>`).join('')}</ul>` : '<p class="pn-p">Son 30 günde kesinti faturası yok.</p>'}${disc.length ? `<p class="pn-sm">${disc.length} indirim, kupon ya da provizyon kaydı net hakedişe dahil edildi.</p>` : ''}</section></div>
+  <p class="pn-sm">Veriler ${esc(ago(S.store.finance_synced_at))} güncellendi. Kayıtlar sipariş teslim edildikten sonra oluşur; bu yüzden son günlerin satışları henüz görünmeyebilir. Calfa'nın kontrolüdür, kesin tutar Trendyol cari hesap ekstresindedir.</p>`;
+  $('#hk-csv')?.addEventListener('click', () => csvDl('calfa-hakedis-itiraz.csv', [['Sipariş no', 'Barkod', 'Ürün', 'Sorun', 'Açıklama', 'Beklenen', 'Ekstrede', 'Fark'], ...issues.map((i) => [i.order, i.barcode, i.name, i.kind, i.note, i.expected?.toFixed?.(2) ?? '', i.actual?.toFixed?.(2) ?? '', i.diff?.toFixed?.(2) ?? ''])]));
 }
 
 // ---------- Satışlar ve kâr

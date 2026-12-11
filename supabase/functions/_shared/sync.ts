@@ -3,7 +3,7 @@ import { fetchApprovedProducts, toRows } from "./products.ts";
 import type { TyCreds } from "./trendyol.ts";
 import { CANCELLED, claimRows, fetchBuybox, fetchClaims, fetchOrders, orderRows } from "./orders.ts";
 import { evalRules, type Rule, type RVar } from "./rules.ts";
-import { profit } from "./tools.ts";
+import { profit } from "./profit.ts";
 
 // Ürünleri çeker, yazar; artık Trendyol'da olmayan varyantları siler. Maliyet alanlarına dokunmaz.
 export async function syncProducts(db: SupabaseClient, storeId: string, c: TyCreds, base: string) {

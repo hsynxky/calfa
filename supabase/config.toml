@@ -28,3 +28,6 @@ verify_jwt = true
 [auth.email.template.confirmation]
 subject = "Calfa hesabını onayla"
 content_path = "./supabase/templates/confirm.html"
+
+[functions.finance-sync]
+verify_jwt = true
