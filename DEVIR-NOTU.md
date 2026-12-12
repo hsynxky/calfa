@@ -148,6 +148,7 @@ Kural şu: **"Ücretsiz bir seçenek yoksa yapmıyoruz."**
 - **Pilot formu:** ilk soru "Hangi işi denemek istiyorsun?"; hacim sorusu seçilen işe göre değişir. Pazaryeri soruları yalnızca pazaryeri seçilince görünür.
 - **Yapay zekâ isteğe bağlı:** `ai-tool` fonksiyonuna `action: "biz"` eklendi (order, message, rfp, guest, guide). Anahtar yoksa ya da hata olursa ekranlar kural tabanlı okumayla çalışır. Tutar, adet, tarih ve eşleşmeyi her zaman kural kontrol eder; yapay zekâ yalnızca metni alanlara ayırır.
 - **PDF dosyası:** tarayıcıda PDF okuyucu kütüphanesi yüklenemediği için PDF metni kopyalanıp yapıştırılır; Excel hücreleri de yapıştırılır, `.csv` ve `.txt` dosyası doğrudan okunur.
+- **Site düzeni:** Ürünler menüsü iki bölmeli (7 grup; üzerine gelince küçük önizleme). `urunler.html#g-N` yalnızca o grubu gösterir (N: 0 Temel, 1 Satış, 2 Büyüme, 3 Teklif ve saha, 4 Site/ilan/takvim, 5 Sipariş ve alım, 6 Sektör ve ekip). Ana sayfada `#isletme-araclari` bölümü 34 işletme aracını önizlemeyle gösterir. Yardım botunda her yeni araç için kayıt (`b2_*`).
 - **Yayın:** `ai-tool` (sürüm 3) ve `biz-public` (sürüm 3, şube kontrolü gönderimi) Supabase'e yüklendi; geliştirme ortamından Supabase'e erişim kapalı olduğu için yalnızca taklit sunucuyla denendi.
 
 ### Bekleyen zor projeler (PDF'teki 14 iş)

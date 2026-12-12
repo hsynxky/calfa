@@ -1372,3 +1372,27 @@ html[data-ct=dark] .mp-wa{background:#1f2a24}
   .mg-pane{grid-column:1;grid-row:auto;border-left:0;padding:0 0 8px;min-height:0}
   .mg-ph{display:none}.mg-grid{grid-template-columns:minmax(0,1fr)}
 }
+/* v35 ürünler: grup sekmeleri */
+.pd-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:clamp(20px,3vw,32px) 0 0;scroll-margin-top:90px}
+.pd-tabs a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
+.pd-tabs a i{font-style:normal;font-size:12px;color:var(--muted)}
+.pd-tabs a:hover{background:var(--paper-2)}
+.pd-tabs a[aria-current]{background:var(--green);border-color:var(--green);color:#fff}.pd-tabs a[aria-current] i{color:#d9f0df}
+.pd-sec[hidden]{display:none}
+.pd-tabs+.pd-sec .pd-grp{margin-top:clamp(16px,3vw,28px)}
+/* v35 ana sayfa: işletme araçları */
+.hx-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
+.hx-tab{font:inherit;font-weight:600;font-size:14.5px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.hx-tab i{font-style:normal;font-size:12px;color:var(--muted)}
+.hx-tab[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}.hx-tab[aria-pressed="true"] i{color:#d9f0df}
+.hx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.hx-grid[hidden]{display:none}
+.hx-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px 12px 14px;display:grid;gap:6px;align-content:start}
+.hx-card .mprev{display:grid!important;height:110px;text-decoration:none;color:inherit}
+.hx-card h3{font-size:17px;margin-top:6px}.hx-card h3 a{color:inherit;text-decoration:none}
+.hx-card p{font-size:14px;color:var(--muted);line-height:1.45}
+.hx-acts{display:flex;gap:14px;flex-wrap:wrap;margin-top:2px}
+.hx-card .mprev{height:128px}
+.hx-card .mp-rec,.hx-card .mp-list,.hx-card .mp-bars,.hx-card .mp-camp,.hx-card .mp-col{width:90%}
+.hx-card .mp-rec p,.hx-card .mp-list p{gap:8px}.hx-card .mp-rec p span:last-child{white-space:nowrap}
+.hx-card .mp-rec{padding:6px 10px;font-size:10.5px}

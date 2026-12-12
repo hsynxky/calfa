@@ -31,6 +31,26 @@
     const sync = () => { if (!wide.matches) act(-1); else if (!tabs.some((t) => t.classList.contains('on'))) act(0); };
     sync(); wide.addEventListener('change', sync);
   }
+  // ürünler sayfası: grup sekmeleri (#g-3 yalnızca o grubu gösterir)
+  const pdTabs = document.querySelector('.pd-tabs');
+  if (pdTabs) {
+    const secs = [...document.querySelectorAll('.pd-sec')];
+    const apply = (scroll) => {
+      const h = location.hash; let g = 'all';
+      const m = h.match(/^#g-(\d+)$/); if (m) g = m[1];
+      else { const gm = h.match(/^#grp-(\d+)$/); if (gm) g = gm[1]; }
+      secs.forEach((s) => { s.hidden = g !== 'all' && s.dataset.g !== g; });
+      pdTabs.querySelectorAll('a').forEach((a) => a.dataset.g === g ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+      if (scroll && (g !== 'all' || h === '#hepsi')) requestAnimationFrame(() => pdTabs.scrollIntoView({ block: 'start' }));
+      else if (h && g === 'all' && h !== '#hepsi') { const t = document.getElementById(h.slice(1)); if (t) requestAnimationFrame(() => t.scrollIntoView({ block: 'start' })); }
+    };
+    apply(true); addEventListener('hashchange', () => apply(true));
+  }
+  // ana sayfa: işletme aracı sekmeleri
+  document.querySelectorAll('.hx-tab').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.k; document.querySelectorAll('.hx-tab').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    document.querySelectorAll('.hx-grid').forEach((g) => { g.hidden = g.dataset.k !== k; });
+  }));
   const menu = $('.menu-btn');
   const setMenu = o => { nav.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); const l = menu.querySelector('.mb-t'); if (l) l.textContent = o ? 'Kapat' : 'Menü'; menu.setAttribute('aria-label', o ? 'Menüyü kapat' : 'Menüyü aç'); document.documentElement.classList.toggle('m-lock', o); if (o) { const p = document.getElementById('m-panel'); if (p) p.scrollTop = 0; } };
   if (menu) {
