@@ -63,7 +63,7 @@ async function vTakvim() {
   const clash = up.filter((b) => B.conflicts(up.map(asItem), asItem(b), +R.get(b.parent_id)?.data?.buffer_min || 0).length);
   const out = bs.filter((b) => b.data?.checkout && !b.data?.checkin);
   box.innerHTML = `<div class="pn-kpis">${kpi('Yaklaşan', up.length)}${kpi('Opsiyonu 48 saatte biten', expiring.length, '', expiring.length ? 'warn' : '')}${kpi('Çakışan kayıt', clash.length, '', clash.length ? 'warn' : '')}${kpi('Dışarıda olan set', out.length)}</div>
-  ${expiring.length ? `<section class="pn-card"><h2>Opsiyon süresi doluyor</h2>${expiring.map((b) => `<p class="pn-p"><a href="#takvim" data-bk="${b.id}">${esc(b.title)}</a> · ${esc(R.get(b.parent_id)?.title || '')} · ${dt(b.starts_at)} · opsiyon ${dt(b.data.option_until)} <a class="btn sm" target="_blank" rel="noopener" href="${wa(`Merhaba, ${dt(b.starts_at)} tarihli opsiyonunuz ${dt(b.data.option_until)} itibarıyla düşecek. Kesinleştirmek ister misiniz?`)}">Hatırlat</a></p>`).join('')}</section>` : ''}
+  ${expiring.length ? `<section class="pn-card"><h2>Opsiyon süresi doluyor</h2>${expiring.map((b) => `<p class="pn-p"><a href="#ajanda" data-bk="${b.id}">${esc(b.title)}</a> · ${esc(R.get(b.parent_id)?.title || '')} · ${dt(b.starts_at)} · opsiyon ${dt(b.data.option_until)} <a class="btn sm" target="_blank" rel="noopener" href="${wa(`Merhaba, ${dt(b.starts_at)} tarihli opsiyonunuz ${dt(b.data.option_until)} itibarıyla düşecek. Kesinleştirmek ister misiniz?`)}">Hatırlat</a></p>`).join('')}</section>` : ''}
   <section class="pn-card" id="tk-form"></section>
   <section class="pn-card"><h2>Yaklaşan kayıtlar</h2>${up.length ? `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Tarih</th><th>Kaynak</th><th>Müşteri</th><th>Durum</th><th></th></tr></thead><tbody>${up.map((b) => `<tr><td>${dt(b.starts_at)} – ${new Date(b.ends_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</td><td>${esc(R.get(b.parent_id)?.title || '-')}</td><td>${esc(b.title)}${b.data?.people ? ` · ${b.data.people} kişi` : ''}</td><td><span class="pn-tag${b.status === 'opsiyon' ? ' warn' : ' ok'}">${esc(BSTAT[b.status])}</span>${clash.includes(b) ? ' <span class="pn-tag warn">Çakışma</span>' : ''}</td><td><button class="btn sm" type="button" data-bk="${b.id}">Aç</button></td></tr>`).join('')}</tbody></table></div>` : empty('Yaklaşan kayıt yok.')}</section>
   <section class="pn-card"><h2>Kaynaklar</h2>${rs.length ? rs.map((r) => `<p class="pn-p"><b>${esc(r.title)}</b> · ${esc(RTYPE[r.data?.type] || '')} · tampon ${r.data?.buffer_min || 0} dk${r.data?.capacity ? ` · ${r.data.capacity} kişi` : ''}${(r.data?.parts || []).length ? ` · ${r.data.parts.length} parça` : ''}${(r.data?.packages || []).length ? ` · ${r.data.packages.length} paket` : ''} <button class="btn sm" type="button" data-re="${r.id}">Düzenle</button></p>`).join('') : empty('Henüz kaynak yok.', 'Önce salon, set ya da ekibini ekle.')}</section>`;
@@ -178,7 +178,7 @@ async function vBakim() {
     if (t.matches('[data-rm]')) { if (await del(c.id)) vBakim(); } });
 }
 
-Object.assign(VIEWS, { bayi: vBayi, takvim: vTakvim, bossaat: vBosSaat, bakim: vBakim });
-const v = location.hash.slice(1); if (P.S.user && ['bayi', 'takvim', 'bossaat', 'bakim'].includes(v)) setTimeout(() => P.route(), 0);
+Object.assign(VIEWS, { bayi: vBayi, ajanda: vTakvim, bossaat: vBosSaat, bakim: vBakim });
+const v = location.hash.slice(1); if (P.S.user && ["bayi", "ajanda", "bossaat", "bakim"].includes(v)) setTimeout(() => P.route(), 0);
 }
 }

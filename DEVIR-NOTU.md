@@ -130,6 +130,16 @@ Satıcıların Trendyol anahtarları kodda tutulmaz. Satıcı kendisi girer, Vau
 
 Kural şu: **"Ücretsiz bir seçenek yoksa yapmıyoruz."**
 
+
+### Pazaryeri dışındaki işler (Faz 10, ürün araştırması PDF'i)
+
+- Panelde işletme türü seçilince (Mağaza ve bağlantı) menüde yeni gruplar açılır: İşler ve teklif, Site ve talepler, Saha, Takvim ve tekrar. Pazaryeri satıcısında bu gruplar gizlidir, arama yine bulur.
+- Müşteriye giden her şey `b.html?t=...` bağlantısıdır (teklif, site, seçki, bayi, bakım kartı, teslimat provası, boş saat). Bu sayfalar `biz-public` fonksiyonuyla konuşur; maliyet, iç not, müşteri adı ve telefonu dışarı verilmez.
+- Pilot başvuruları Supabase'de `pilot_applications` tablosunda (Table Editor'dan bakılır).
+- Kamera ve fotoğraflar: özgün kareler kullanıcının cihazına indirilir, sunucuya yüklenmez; küçük resimler tarayıcıda (IndexedDB) durur. Site ve referans fotoğrafları küçültülüp kayda gömülür.
+- Sesli not, yardım botundaki aynı sunucu tarafı tanımayı kullanır (`/api/stt`).
+- **Canlı denenmedi:** `biz-public` fonksiyonu ve pilot formu geliştirme ortamından Supabase'e erişilemediği için yalnızca taklit sunucuyla denendi. İlk gerçek kullanımda bir teklif bağlantısı açıp seçim yapmak, bir de pilot formu doldurmak yeterli kontrol olur.
+
 ---
 
 ## 4. Sıradaki işler (öncelik sırasıyla)
@@ -185,7 +195,7 @@ Hâlâ yapılabilecekler:
 
 ## 7. Teknik notlar (geliştirici için)
 
-- **Test:** `npm test` (39 test). Kâr formülü `supabase/functions/_shared/tools.ts` dosyasında, panel aynı formülü kullanır. Otomasyonun yan etkisiz parçaları `automation/reprice.ts` ve `automation/extra.ts` dosyalarında, testleriyle birlikte.
+- **Test:** `npm test` (47 test). Kâr formülü `supabase/functions/_shared/tools.ts` dosyasında, panel aynı formülü kullanır. Otomasyonun yan etkisiz parçaları `automation/reprice.ts` ve `automation/extra.ts` dosyalarında, testleriyle birlikte.
 - **Yayın:** `main` dalına push → Cloudflare otomatik derler. Derleme durumu GitHub'da commit'in check-runs bölümünde görünür.
 - **Veritabanı değişikliği:** Yeni migration dosyası eklenir ve Supabase'e uygulanır.
 - **İki adımlı giriş:** `20261212090000_mfa.sql` tüm tablolara kısıtlayıcı "mfa required" politikası ekler. Yeni tablo eklenince bu politika o tabloya da eklenmeli (migration'daki döngü yeniden çalıştırılabilir).

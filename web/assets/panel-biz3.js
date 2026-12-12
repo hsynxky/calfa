@@ -57,7 +57,13 @@ function cameraTour(host, shots, key, onShot) {
   $('#ct-end').addEventListener('click', () => { stop(); host.innerHTML = ''; onShot(null); });
   return stop;
 }
-const speech = (btn, area) => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { btn.hidden = true; return; } let r = null; btn.addEventListener('click', () => { if (r) { r.stop(); return; } r = new SR(); r.lang = 'tr-TR'; r.interimResults = false; r.onresult = (e) => { area.value = (area.value ? area.value + ' ' : '') + [...e.results].map((x) => x[0].transcript).join(' '); }; r.onend = () => { r = null; btn.textContent = 'Sesle yaz'; }; btn.textContent = 'Dinliyorum… (durdur)'; r.start(); }); };
+// Sesli not: konuşma sunucuda yazıya çevrilir (Workers AI Whisper, /api/stt); tarayıcının kendi tanıması kullanılmaz.
+const speech = (btn, area) => { const lbl = btn.textContent; let m = null;
+  btn.addEventListener('click', () => { const D = window.CALFA_DICTATE; if (!D || !D.CAN) { toast('Bu tarayıcıda sesle yazma açılamadı. Yazarak devam et.', true); return; }
+    if (m) { m.stop(); return; }
+    m = D.Mic({ silenceMs: 1600, maxMs: 30000, noSpeechMs: 8000, onEnd: (audio) => { m = null; btn.textContent = lbl; btn.classList.remove('pri'); if (!audio) return; btn.disabled = true; btn.textContent = 'Yazıya çevriliyor…';
+      D.stt(audio).then((t) => { t = D.clean(t); if (t) { area.value = (area.value ? area.value.trimEnd() + ' ' : '') + t; area.dispatchEvent(new Event('input', { bubbles: true })); } else toast('Ses anlaşılamadı, tekrar dene.', true); }).catch(() => toast('Ses yazıya çevrilemedi. Yazarak devam et.', true)).finally(() => { btn.disabled = false; btn.textContent = lbl; }); } });
+    m.start().then(() => { btn.textContent = 'Dinliyorum, bitirmek için dokun'; btn.classList.add('pri'); }).catch((e) => { m = null; toast(D.err(e), true); }); }); };
 
 // ---------- Calfa Emlak ----------
 const EST = { aktif: 'Portföyde', satildi: 'Satıldı / kiralandı', kapali: 'Kapalı' };

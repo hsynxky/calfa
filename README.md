@@ -119,3 +119,14 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - `worker/index.js`: `/api/stt` sesi Cloudflare Workers AI üzerinde Whisper Large v3 Turbo (MIT) ile yazıya çevirir (`wrangler.jsonc` içinde `ai` bağlantısı; önizlemeler için `previews` içinde de tanımlı). Workers AI'ın günlük ücretsiz kotası: 10.000 neuron, yaklaşık 200 dakika ses.
 - Sesli cevap (bot sesi) yok: ücretsiz, ticari lisanslı ve kaliteli bir Türkçe ses bulunmadığı için bilinçli olarak eklenmedi.
 - Yalnızca sitenin kendi sayfaları çağırabilir; parça başına en fazla yaklaşık 34 saniye. Konuşurken kısa duraklamalarda parça kesinleşir, parça sürerken her ~1 saniyede ara sonuç gösterilir.
+
+### Faz 10: ürün araştırması PDF'i (pazaryeri dışındaki işler)
+
+- **Pilot öncesi düzeltmeler:** "kaynakları tarar" iddiaları kaldırıldı; fiyat tablosunda bildirim, Hepsiburada ve WhatsApp satırları gerçeğe göre yazıldı; dashboard'a Hepsiburada notu; pilot formu artık gerçekten kaydediyor (`biz-public` → `pilot_applications`, bal küpü alanı, saatte 5 başvuru sınırı).
+- **Veri:** `20261212110000_biz.sql`: `stores.business` (işletme türü), `biz_records` (tek tablo, `kind` ile: quote, lead, site, reference, selection, visit, portfolio, showing, vehicle, dealer, order, resource, booking, waitlist, service_card, price_list, delivery_check, room_try), `biz_events`, `pilot_applications`. Hepsinde RLS ve "mfa required".
+- **Müşteri bağlantıları:** `web/b.html?t=TOKEN` (public.js, public-more.js, public-biz.js) ve edge function `biz-public` (oturumsuz; maliyet ve iç not dışarı çıkmaz; IP günlük tuzlu özetle sınırlanır).
+- **Ortak hesaplar:** `web/assets/biz-core.js` (testleri `tests/biz.test.ts`).
+- **Panel modülleri:** `panel-biz.js` (Teklif, Üretim Onayı, İş Kârı, Kaçan Satışlar, Tedarikçi Fiyatları, Teslimat Provası), `panel-biz2.js` (Calfa Site, Gelen talepler, Referans, Mağaza Seçkisi), `panel-biz3.js` (Calfa Emlak, Calfa Oto, Keşif Defteri; rehberli kamera, cihazda küçük resim, sesli not), `panel-biz4.js` (Calfa Bayi, Takvim ve opsiyon `#ajanda`, Boş Saat, Bakım Kartı).
+- **Menü:** Mağaza ve bağlantı ekranında işletme türü seçilir; menü `data-g` / `data-m` ile türe göre süzülür. Arama bütün araçları her zaman bulur.
+- **Site:** ana sayfada "giriş kapısı" (5 işletme türü), yeni `isletmeler.html` (biz-core ile canlı küçük örnekler), mega menüde bağlantı, yardım botunda 4 yeni kayıt.
+- **Bilinçli olarak yapılmayanlar:** sanal mobilya yerleştirme ve 360° tur, kendiliğinden giden WhatsApp mesajı (ücretli API), ilan yayınlama ve ekspertiz. Fiyatlar değiştirilmedi (PDF de önce pilot sonucunu bekliyor).

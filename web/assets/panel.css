@@ -244,3 +244,13 @@ body[data-role=izleyici] #b-sync,body[data-role=destek] #b-sync{display:none}
 .bz-thumbs img{width:88px;height:66px;object-fit:cover;border-radius:8px}
 .bz-items{width:100%;border-collapse:collapse}
 .bz-items td,.bz-items th{padding:6px;border-bottom:1px solid var(--line,#e5e7eb);text-align:left}
+/* işletme türüne göre menü */
+body[data-biz="pazaryeri"] .sb [data-g]{display:none}
+body:not([data-biz="pazaryeri"]):not([data-biz="hepsi"]) .sb [data-m="pz"]{display:none}
+body[data-biz="hizmet"] .sb :is([data-g="emlak"],[data-g="oto"],[data-g="takvim"],[data-g="bayi"]),
+body[data-biz="emlak"] .sb :is([data-g="oto"],[data-g="takvim"],[data-g="bayi"]),
+body[data-biz="oto"] .sb :is([data-g="emlak"],[data-g="takvim"],[data-g="bayi"]),
+body[data-biz="bayi"] .sb :is([data-g="emlak"],[data-g="oto"],[data-g="takvim"]),
+body:is([data-biz="etkinlik"],[data-biz="kiralama"],[data-biz="randevu"]) .sb :is([data-g="emlak"],[data-g="oto"],[data-g="bayi"]){display:none}
+.sb .sb-hint{display:none;font-size:12px;line-height:1.35;margin:6px 10px;padding:8px 10px;border:1px dashed #f6b81a;border-radius:10px;color:inherit;opacity:.9}
+body[data-biz="pazaryeri"] .sb .sb-hint{display:block}

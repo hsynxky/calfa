@@ -411,3 +411,12 @@
     if (PRODS.length) renderGal(PRODS[0]);
   }
 }
+
+// Giriş kapısı: işletme türü sekmeleri
+(() => {
+  const box = document.getElementById('giris-kapisi'); if (!box) return;
+  const tabs = [...box.querySelectorAll('[role=tab]')];
+  const pick = (t, focus) => { tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); if (focus) t.focus(); try { localStorage.setItem('calfa-gk', t.id); } catch (_) {} };
+  tabs.forEach((t, i) => { t.addEventListener('click', () => pick(t)); t.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); } }); });
+  try { const s = localStorage.getItem('calfa-gk'); const t = s && document.getElementById(s); if (t) pick(t); } catch (_) {}
+})();

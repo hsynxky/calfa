@@ -87,6 +87,7 @@ async function loadStores() {
 }
 function topline() {
   const s = S.store;
+  document.body.dataset.biz = s?.business || 'pazaryeri';
   $('#pn-top').innerHTML = !s ? 'Başlamak için mağazanı ekle.'
     : s.connected_at ? `<span class="pn-ok"></span><span>${esc(s.name)} Trendyol'a bağlı · son kontrol ${esc(ago(s.last_polled_at))} · mod: ${s.answer_mode === 'oto' ? 'otomatik' : 'onaylı'}${s.role ? ' · yetkin: ' + ({ yonetici: 'yönetici', destek: 'müşteri hizmetleri' }[s.role] || 'izleyici') : ''}</span>`
     : `<span class="pn-no"></span><span>${esc(s.name)} henüz Trendyol'a bağlı değil</span>`;
@@ -120,6 +121,7 @@ $('#sb-shade').addEventListener('click', () => sbSet(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sbSet(false); });
 
 // ---------- mağaza ----------
+const BIZ_TYPES = { pazaryeri: 'Pazaryerinde satış (Trendyol)', hizmet: 'Ölçüye özel iş, hizmet, tadilat', emlak: 'Emlak ofisi', oto: 'Galeri ve oto alım-satım', bayi: 'Toptan ve bayi satışı', etkinlik: 'Davet, düğün ve etkinlik', kiralama: 'Kiralama (set, ekipman)', randevu: 'Randevuyla çalışan işletme', hepsi: 'Hepsini göster' };
 function vMagaza() {
   const s = S.store, meta = S.user.user_metadata || {};
   if (s?.role) { view.innerHTML = `<h1 class="pn-h">Mağaza ve bağlantı</h1><section class="pn-card"><h2>${esc(s.name)} ${s.connected_at ? '<span class="pn-tag ok">Bağlı</span>' : '<span class="pn-tag">Bağlı değil</span>'}</h2><p class="pn-p">Bu mağazada ${s.role === 'yonetici' ? 'yönetici' : 'izleyici'}sin. Bağlantı ve API bilgilerini yalnızca mağaza sahibi yönetir.</p><p class="pn-p"><a href="#ekip">Yetkilerin</a></p></section><section class="pn-card"><h2>Kendi mağazanı ekle</h2><p class="pn-p">Mağaza seçiminden "+ Yeni mağaza" de.</p></section>`; return; }
@@ -129,7 +131,8 @@ function vMagaza() {
     <h2>Mağaza bilgisi</h2>
     <form id="f-store" class="pn-form">
       <label>Mağaza adı<input name="name" required maxlength="120" value="${esc(s?.name ?? meta.magaza ?? '')}"></label>
-      <label>Trendyol satıcı numarası (Satıcı ID)<input name="seller_id" inputmode="numeric" pattern="[0-9]{3,20}" required value="${esc(s?.seller_id ?? '')}"><small>Trendyol satıcı panelinde Hesap Bilgilerim, Entegrasyon Bilgileri sayfasında API bilgilerinin yanında yazar.</small></label>
+      <label>İşletme türü<select name="business">${Object.entries(BIZ_TYPES).map(([k, v]) => `<option value="${k}"${(s?.business || 'pazaryeri') === k ? ' selected' : ''}>${v}</option>`).join('')}</select><small>Menüde yalnızca işine yarayan araçlar görünür. Hepsini görmek için "Hepsini göster"i seç; arama çubuğu her aracı her zaman bulur.</small></label>
+      <label>Trendyol satıcı numarası (Satıcı ID)<input name="seller_id" inputmode="numeric" pattern="[0-9]{3,20}" ${['pazaryeri', 'hepsi'].includes(s?.business || 'pazaryeri') ? 'required' : ''} value="${esc(s?.seller_id ?? '')}"><small>Trendyol satıcı panelinde Hesap Bilgilerim, Entegrasyon Bilgileri sayfasında API bilgilerinin yanında yazar.</small></label>
       <button class="btn pri" type="submit">${s ? 'Kaydet' : 'Mağazayı ekle'}</button>
     </form>
   </section>
@@ -152,9 +155,10 @@ function vMagaza() {
     </div>
   </section>` : ''}`;
 
+  $('#f-store').business.addEventListener('change', (e) => { e.target.form.seller_id.required = ['pazaryeri', 'hepsi'].includes(e.target.value); });
   $('#f-store').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.target;
-    const row = { name: f.name.value.trim(), seller_id: f.seller_id.value.trim() };
+    const row = { name: f.name.value.trim(), seller_id: f.seller_id.value.trim() || null, business: f.business.value };
     const q = s ? sb.from('stores').update(row).eq('id', s.id).select().single()
                 : sb.from('stores').insert({ ...row, owner_id: S.user.id, marketplace: 'trendyol' }).select().single();
     const { data, error } = await q;
