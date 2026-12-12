@@ -2,7 +2,7 @@
 {
 const P = window.CALFA_PANEL, B3 = window.CALFA_BIZ3, H = window.CALFA_BIZP, X = window.CALFA_BIZP2;
 if (P && B3 && H && X && P.q) {
-const { $, esc, view, toast, tl, tl0, head, kpi, canAnswer, canWrite, needStore, VIEWS, q, loadLines, loadVariants, noConn, bindSync, sendPrices, CANCEL, S } = P;
+const { $, esc, view, toast, tl, tl0, head, headNo, kpi, canAnswer, canWrite, needStore, VIEWS, q, loadLines, loadVariants, noConn, bindSync, sendPrices, CANCEL, S } = P;
 const { recs, put } = H;
 const { rows, toTxt, card, tbl, ta } = X;
 const n = B3.num, today = B3.iso(Date.now());
@@ -84,7 +84,80 @@ async function vOluStok() {
     await sendPrices([{ barcode: b.dataset.np, price: +b.dataset.p }], b); });
 }
 
-Object.assign(VIEWS, { nakit: vNakit, desi: vDesi, olustok: vOluStok });
-const v0 = location.hash.slice(1); if (P.S.user && ['nakit', 'desi', 'olustok'].includes(v0)) setTimeout(() => P.route(), 0);
+
+// ---------- Set Önerici ----------
+async function vSetOner() {
+  if (needStore()) return;
+  S.soD = S.soD ?? 10; S.soM = S.soM ?? 3;
+  view.innerHTML = head('Set önerici', 'Son 90 günün siparişlerinde aynı sepete giren ürün çiftlerini bulur. Her çift için set fiyatını ve set başı net kârı hesaplar; indirim, komisyon sonrası iki ürünün maliyetinin altına inmez. Set ilanını sen açarsın.', `<label class="pn-inl">İndirim % <input id="so-d" class="pn-num" inputmode="decimal" value="${S.soD}"></label><label class="pn-inl">En az <input id="so-m" class="pn-num" inputmode="numeric" value="${S.soM}"> kez</label>`) + '<div id="so"><p class="pn-p">Yükleniyor…</p></div>';
+  bindSync(['products', 'orders']);
+  if (!S.store.connected_at) { $('#so').innerHTML = noConn(); return; }
+  const [vs, lines] = await Promise.all([loadVariants(), loadLines(90)]); const box = $('#so'); if (!box) return;
+  const L = lines.filter((l) => !CANCEL.includes(l.status)).map((l) => ({ order: l.order_number, code: l.barcode }));
+  const items = vs.map((v) => ({ code: v.barcode, name: v.title, price: n(v.sale_price), cost: n(v.cost) + n(v.other_cost), comm: v.commission }));
+  const draw = () => { S.soD = n($('#so-d').value); S.soM = Math.max(2, parseInt($('#so-m').value, 10) || 3);
+    const comm = items.length ? items.reduce((a, x) => a + (x.comm ?? 15), 0) / items.length : 15;
+    const r = B3.bundlePairs(L, items, { min: S.soM, disc: S.soD, comm });
+    box.innerHTML = `<div class="pn-kpis">${kpi('Sipariş', r.orders, 'Son 90 gün')}${kpi('Çok ürünlü sipariş', r.multi)}${kpi('Set adayı', r.pairs.length, `En az ${S.soM} kez birlikte`)}</div>` +
+      (r.pairs.length ? tbl(['Çift', '>Birlikte', '>Oran', '>Ayrı ayrı', '>Set fiyatı', '>Set başı kâr', ''], r.pairs.slice(0, 100).map((x, i) => `<tr><td>${esc(x.a.name)} + ${esc(x.b.name)}${x.note ? `<br><span class="pn-sm">${esc(x.note)}</span>` : ''}</td><td class="r">${x.together}</td><td class="r">%${x.share_a} / %${x.share_b}</td><td class="r">${tl(x.sum)}</td><td class="r">${tl(x.price)}</td><td class="r">${x.profit != null ? tl(x.profit) : 'Maliyet yok'}</td><td><button class="btn sm" type="button" data-cp="${i}">Set metnini kopyala</button></td></tr>`)) : `<div class="pn-empty"><b>Henüz set adayı yok.</b><span>Son 90 günde en az ${S.soM} kez aynı siparişte geçen ürün çifti bulunamadı. Eşiği düşürebilirsin.</span></div>`) +
+      `<p class="pn-sm">Oran: birinci ürünü alanların yüzde kaçı ikinciyi de almış / ikinciyi alanların yüzde kaçı birinciyi de almış. Komisyon ortalaması: %${Math.round(comm)}. Maliyet "Ürünler ve maliyet" ekranından gelir.</p>`;
+    box.onclick = (e) => { const b = e.target.closest('[data-cp]'); if (!b) return; const x = r.pairs[+b.dataset.cp];
+      navigator.clipboard?.writeText(`${x.title}\nİçerik: 1 adet ${x.a.name}, 1 adet ${x.b.name}\nSet fiyatı: ${x.price} TL (ayrı ayrı ${x.sum} TL)`); toast('Set metni kopyalandı'); };
+  };
+  draw(); for (const id of ['#so-d', '#so-m']) $(id)?.addEventListener('change', draw);
+}
+
+// ---------- Lansman Planı ----------
+async function vLansman() {
+  if (needStore()) return;
+  view.innerHTML = headNo('Lansman planı', 'Yeni ürünün ilk 30 günü: rakiplerin biraz altında ama zarar etmeyen başlangıç fiyatı, ilk yorumlardan sonra geçilecek fiyat, reklam bütçesinin günlere dağılımı ve her günün işi. Satış adedi tahmin edilmez; fiyatı sen değiştirirsin.') + '<div id="ln"><p class="pn-p">Yükleniyor…</p></div>';
+  const list = await recs('launch_plan'); const box = $('#ln'); if (!box) return;
+  const cur = list.find((x) => x.id === S.lnId) || list[0] || null;
+  const d = cur?.data || { name: '', cost: '', comm: 15, margin: 20, comp: '', budget: '', start: today, done: [] };
+  const r = cur ? B3.launchPlan({ ...d, comp: String(d.comp || '').split(/[,;\s]+/) }) : null;
+  box.innerHTML = (list.length > 1 ? `<div class="pn-row" style="flex-wrap:wrap">${list.map((x) => `<button class="btn sm${cur && x.id === cur.id ? ' pri' : ''}" type="button" data-ln="${x.id}">${esc(x.title)}</button>`).join('')}</div>` : '') +
+    (r ? `<div class="pn-kpis">${kpi('Başlangıç fiyatı', tl(r.intro), r.unit_intro != null ? 'Satış başı ' + tl(r.unit_intro) : '')}${kpi('15. günden', tl(r.after), r.unit_after != null ? 'Satış başı ' + tl(r.unit_after) : '')}${kpi('Rakip ortası', r.median ? tl(r.median) : '-')}${kpi('Taban', tl(r.floor), 'Bunun altı zarar')}</div>` +
+      (r.warn.length ? card('Uyarı', r.warn.map((w) => `<p class="pn-p">${esc(w)}</p>`).join('')) : '') +
+      card('Gün gün', tbl(['', 'Gün', 'Tarih', 'İş'], r.days.map((x, i) => `<tr><td><input type="checkbox" data-dn="${i}"${(d.done || []).includes(i) ? ' checked' : ''}></td><td>${x.day}</td><td>${dd(x.date)}</td><td>${esc(x.task)}</td></tr>`)) +
+        (r.ad.length ? `<p class="pn-p">${r.ad.map((a) => `${a.from}-${a.to}. gün: günde ${tl(a.daily)}`).join(' · ')}</p>` : '')) : '') +
+    card(cur ? 'Ürün bilgisi' : 'Yeni lansman', `<div class="pn-form bz-grid"><label>Ürün adı<input id="ln-n" value="${esc(d.name || '')}"></label><label>Maliyet (TL)<input id="ln-c" value="${esc(d.cost ?? '')}" inputmode="decimal"></label><label>Komisyon %<input id="ln-k" value="${esc(d.comm ?? 15)}" inputmode="decimal"></label><label>Hedef marj %<input id="ln-m" value="${esc(d.margin ?? 20)}" inputmode="decimal"></label><label>30 günlük reklam (TL)<input id="ln-b" value="${esc(d.budget ?? '')}" inputmode="decimal"></label><label>Başlangıç günü<input id="ln-s" type="date" value="${esc(d.start || today)}"></label></div><label class="pn-sm">Rakip fiyatları (virgülle)<input id="ln-r" value="${esc(d.comp || '')}" style="width:100%"></label>
+      ${canAnswer() ? `<div class="pn-row"><button class="btn pri" type="button" id="ln-sv">${cur ? 'Kaydet' : 'Planı çıkar'}</button>${cur ? '<button class="btn" type="button" id="ln-new">Yeni ürün için plan</button>' : ''}</div>` : ''}`);
+  const read = () => ({ ...d, name: $('#ln-n').value.trim() || 'Yeni ürün', cost: n($('#ln-c').value), comm: n($('#ln-k').value), margin: n($('#ln-m').value), budget: n($('#ln-b').value), start: $('#ln-s').value || today, comp: $('#ln-r').value.trim() });
+  box.addEventListener('click', async (e) => { const t = e.target;
+    if (t.dataset.ln) { S.lnId = t.dataset.ln; vLansman(); return; }
+    if (t.id === 'ln-new') { S.lnId = 'yeni'; const x = { name: '', cost: '', comm: 15, margin: 20, comp: '', budget: '', start: today, done: [] }; const s2 = await put({ kind: 'launch_plan', title: 'Yeni ürün', data: x }); if (s2) { S.lnId = s2.id; vLansman(); } return; }
+    if (t.id === 'ln-sv') { const x = read(); if (!x.cost) return toast('Maliyeti yaz.', true); const s2 = await put({ ...(cur || { kind: 'launch_plan' }), title: x.name, data: x }); if (s2) { S.lnId = s2.id; toast('Plan kaydedildi'); vLansman(); } } });
+  box.addEventListener('change', async (e) => { const c = e.target.closest('[data-dn]'); if (!c || !cur) return; const i = +c.dataset.dn; const done = new Set(d.done || []); c.checked ? done.add(i) : done.delete(i); d.done = [...done]; await put({ ...cur, data: d }); });
+}
+
+// ---------- Fiyat Deneyi ----------
+async function vFiyatDeney() {
+  if (needStore()) return;
+  view.innerHTML = head('Fiyat deneyi', 'Bir ürün için iki fiyat seç. Haftalar dönüşümlü A ve B fiyatına ayrılır; her haftanın satışı siparişlerinden sayılır. Sonunda adet değil günlük net kâr karşılaştırılır. Fiyatı her hafta başı sen değiştirirsin; Calfa kendiliğinden değiştirmez.') + '<div id="fd"><p class="pn-p">Yükleniyor…</p></div>';
+  bindSync(['products', 'orders']);
+  if (!S.store.connected_at) { $('#fd').innerHTML = noConn(); return; }
+  const [vs, list, lines] = await Promise.all([loadVariants(), recs('price_test'), loadLines(70)]); const box = $('#fd'); if (!box) return;
+  const cur = list[0] || null; const d = cur?.data || null;
+  let res = '';
+  if (d) { const v = vs.find((x) => x.barcode === d.barcode); const sch = B3.testSchedule(d.start, d.weeks); const u = B3.armUnits(lines.filter((l) => !CANCEL.includes(l.status)), d.barcode, sch);
+    const cost = n(v?.cost) + n(v?.cargo_cost) + n(v?.other_cost); const r = B3.priceTest({ cost, comm: v?.commission ?? 15, a: { price: d.a, ...u.A }, b: { price: d.b, ...u.B } });
+    const now = sch.find((s) => s.from <= today && s.to >= today); const want = now ? (now.arm === 'A' ? d.a : d.b) : null; const live = n(v?.sale_price);
+    res = `<div class="pn-kpis">${kpi('Kazanan', r.winner ? r.winner + ' fiyatı' : r.enough ? 'Berabere' : 'Henüz erken', '', !r.enough ? 'warn' : 'ok')}${kpi('Aylık fark', tl0(r.diff_month))}${kpi('Bu hafta', now ? now.arm + ': ' + tl(want) : 'Deney bitti')}${kpi('Şu anki fiyat', tl(live), want && Math.abs(live - want) > 0.01 ? 'Takvimle uyuşmuyor' : '', want && Math.abs(live - want) > 0.01 ? 'warn' : '')}</div>` +
+      card(esc(v ? v.title : d.barcode), `<p class="pn-p">${esc(r.text)}</p>` + tbl(['Fiyat', '>Gün', '>Satış', '>Günde kâr'], [['A', r.a], ['B', r.b]].map(([k, x]) => `<tr><td>${k}: ${tl(x.price)}</td><td class="r">${x.days}</td><td class="r">${x.units}</td><td class="r">${tl(x.per_day_profit)}</td></tr>`)) +
+        tbl(['Hafta', 'Tarih', 'Fiyat'], sch.map((s, i) => `<tr><td>${i + 1}</td><td>${dd(s.from)} - ${dd(s.to)}</td><td>${s.arm}: ${tl(s.arm === 'A' ? d.a : d.b)}</td></tr>`)) +
+        (want && Math.abs(live - want) > 0.01 && canWrite() ? `<div class="pn-row"><button class="btn pri" type="button" id="fd-ap" data-p="${want}">Bu haftanın fiyatını uygula (${tl(want)})</button></div>` : '') +
+        (!cost ? '<p class="pn-sm">Bu ürünün maliyeti girilmemiş; kâr hesabı eksik. Maliyeti "Ürünler ve maliyet" ekranından gir.</p>' : '') +
+        '<p class="pn-sm">Kampanya ya da sezon dönemine denk gelen haftalar sonucu bozar. Fark %10\'dan küçükse berabere sayılır.</p>');
+  }
+  const opt = vs.filter((v) => v.on_sale !== false).slice(0, 1000).map((v) => `<option value="${esc(v.barcode)}"${d && d.barcode === v.barcode ? ' selected' : ''}>${esc(v.title)} · ${esc(v.barcode)}</option>`).join('');
+  box.innerHTML = res + card(cur ? 'Deneyi değiştir' : 'Yeni deney', `<div class="pn-form bz-grid"><label>Ürün<select id="fd-b">${opt}</select></label><label>A fiyatı (TL)<input id="fd-a" value="${esc(d?.a ?? '')}" inputmode="decimal"></label><label>B fiyatı (TL)<input id="fd-bb" value="${esc(d?.b ?? '')}" inputmode="decimal"></label><label>Başlangıç<input id="fd-s" type="date" value="${esc(d?.start || today)}"></label><label>Hafta sayısı<input id="fd-w" value="${esc(d?.weeks || 4)}" inputmode="numeric"></label></div>${canAnswer() ? '<div class="pn-row"><button class="btn pri" type="button" id="fd-sv">Kaydet</button></div>' : ''}`);
+  box.addEventListener('click', async (e) => { const t = e.target;
+    if (t.id === 'fd-sv') { const x = { barcode: $('#fd-b').value, a: n($('#fd-a').value), b: n($('#fd-bb').value), start: $('#fd-s').value || today, weeks: Math.max(2, Math.min(8, parseInt($('#fd-w').value, 10) || 4)) };
+      if (!x.a || !x.b || x.a === x.b) return toast('İki farklı fiyat yaz.', true); if (await put({ ...(cur || { kind: 'price_test' }), title: x.barcode, data: x })) { toast('Deney kaydedildi'); vFiyatDeney(); } return; }
+    if (t.id === 'fd-ap') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Onayla: Trendyol\'a gönder'; return; } await sendPrices([{ barcode: d.barcode, price: +t.dataset.p }], t); } });
+}
+
+Object.assign(VIEWS, { nakit: vNakit, desi: vDesi, olustok: vOluStok, setoner: vSetOner, lansman: vLansman, fiyatdeney: vFiyatDeney });
+const v0 = location.hash.slice(1); if (P.S.user && ['nakit', 'desi', 'olustok', 'setoner', 'lansman', 'fiyatdeney'].includes(v0)) setTimeout(() => P.route(), 0);
 }
 }

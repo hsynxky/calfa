@@ -159,6 +159,14 @@ Kural şu: **"Ücretsiz bir seçenek yoksa yapmıyoruz."**
 - **Desi Düşürücü** (`desi-dusurucu.html`, panel `#desi`): desi = en x boy x yükseklik / 3000 (bölen değiştirilebilir), ağırlık büyükse ağırlık. Ürün her yönde döndürülür, dolgu payı eklenir. Kargo tablosunu satıcı girer. Barkod yazılırsa son 30 günün satışı aylık adet olur.
 - **Ölü Stok Eritici** (`olu-stok.html`, panel `#olustok`): son N gün satışsız ya da stoku 180 günden uzun yeten ürünler; bağlı para, aylık tutma maliyeti (varsayılan %2). Taban fiyat = maliyet / (1 - komisyon). İndirim payı varsa yeni fiyat, yoksa çok satanla set, yoksa eritme. Fiyat yalnızca iki kez onaylanınca mevcut `price-update` fonksiyonuyla gider.
 
+### Satış deneyleri (Faz 13)
+
+Satış araçlarına üç araç; grup 12 araca, toplam 66 araca çıktı. Hesaplar yine `biz-core3.js` (bundlePairs, launchPlan, priceTest, testSchedule, armUnits), testler `tests/biz3.test.ts`, demo `dash-biz3.js`, panel `panel-biz7.js`. Kayıtlar `biz_records` (launch_plan, price_test).
+
+- **Set Önerici** (`set-onerici.html`, panel `#setoner`): son 90 günün siparişlerinde aynı siparişte geçen çiftler, iki yönlü oran ve lift. Set fiyatı indirimli toplam; komisyon sonrası iki maliyetin altına inmez. İlan açmaz, set metnini kopyalar.
+- **Lansman Planı** (`lansman-plani.html`, panel `#lansman`): başlangıç fiyatı rakip medyanının %95'i (taban altıysa tabanın %2 üstü), 15. günden medyan ile hedef marj fiyatının büyüğü (medyanın %115'ini aşarsa %110). Reklam bütçesi %40/%40/%20. 10 maddelik iş listesi, işaretlenebilir.
+- **Fiyat Deneyi** (`fiyat-deneyi.html`, panel `#fiyatdeney`): haftalık dönüşümlü A/B takvimi, adetler sipariş satırlarından. Günlük net kâr karşılaştırılır; her kolda 7 gün ve 20 satış yoksa "henüz erken", fark %10'dan küçükse berabere. Bu haftanın fiyatı iki onayla `price-update` ile gider.
+
 ### Bekleyen zor projeler (PDF'teki 14 iş)
 
 Bunlar ücretli servis, resmî entegrasyon, lisans ya da insan kararı gerektirdiği için şimdi yapılmadı. Yanlarında bugün atılan ilk adım var.

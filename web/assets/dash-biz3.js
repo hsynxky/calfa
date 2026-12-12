@@ -15,7 +15,7 @@
   const rows = (s) => String(s || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[;\t]/).map((x) => x.trim()));
 
   const seed = () => ({
-    ver: 1, cash: 10000, days: 45,
+    ver: 2, cash: 10000, days: 45,
     inn: `${addD(9)};8000;Trendyol hakedişi\n${addD(16)};6500;Trendyol hakedişi\n${addD(23)};7200;Trendyol hakedişi;belirsiz`,
     out: `${addD(2)};2000;Kira;aylik\n${addD(4)};15000;Tedarikçi ödemesi\n${addD(1)};700;Reklam;haftalik\n${addD(19)};4000;Ambalaj`,
     w: 20, l: 25, h: 8, kg: 0.6, monthly: 300, cur: 'Büyük',
@@ -23,8 +23,13 @@
     rates: '1;40\n3;55\n5;70\n10;110\n20;170',
     st: `ÖRN-01;Örnek Ürün A (çok satan);50;100;250;15;40;120;${addD(-1)}\nÖRN-02;Örnek Ürün B;20;100;200;20;0;0;${addD(-100)}\nÖRN-03;Örnek Ürün C;10;100;130;20;0;0;\nÖRN-04;Örnek Ürün D;300;10;30;15;0;30;${addD(-21)}\nÖRN-05;Örnek Ürün E;5;;50;15;0;0;`,
     hold: 2,
+    sp: 'NEV-01;Örnek Nevresim;500;250\nYK-02;Örnek Yastık kılıfı;100;70\nCR-03;Örnek Çarşaf;220;120\nHV-04;Örnek Havlu;150;80',
+    so: 'S1;NEV-01,YK-02\nS2;NEV-01,YK-02\nS3;NEV-01,YK-02,HV-04\nS4;NEV-01,YK-02\nS5;NEV-01,YK-02\nS6;NEV-01,YK-02\nS7;NEV-01\nS8;NEV-01,CR-03\nS9;NEV-01,CR-03\nS10;HV-04\nS11;CR-03,HV-04\nS12;NEV-01',
+    sd: 10, sm: 3, scomm: 20,
+    lc: 100, lcomm: 20, lm: 20, lcomp: '200, 220, 260', lb: 1400,
+    tc: 100, tcomm: 20, ta: 200, tau: 70, tad: 14, tb: 230, tbu: 56, tbd: 14,
   });
-  const S = DS.bz3 = DS.bz3 && DS.bz3.ver === 1 ? DS.bz3 : seed();
+  const S = DS.bz3 = DS.bz3 && DS.bz3.ver === 2 ? DS.bz3 : seed();
   ACT.b3Reset = () => { DS.bz3 = seed(); dsave(); location.reload(); };
   ACT.b3Run = () => { dsave(); reV(); };
   ACT.b3Apply = () => toast('Önizleme: panelde yeni fiyatı onaylayınca Trendyol\'a gönderilir.');
@@ -74,5 +79,42 @@
       note('Kural', 'Taban fiyat = maliyet / (1 - komisyon). Bunun altına inen öneri çıkmaz; fiyat yalnızca sen onaylayınca değişir. Çok satan ürün: ' + esc(r.best || '-') + '.') +
       `<div style="margin:14px 0">Aylık tutma maliyeti (depo + paranın maliyeti) %${inp('hold', 50)}</div>` +
       box('Ürünler (kod;ad;stok;maliyet;fiyat;komisyon %;30 gün satış;90 gün satış;son satış)', ta('st', 6) + run()) + demoNote;
+  };
+  // Set Önerici
+  V.setoner = () => {
+    const items = rows(S.sp).map(([code, name, price, cost]) => ({ code, name, price: B.num(price), cost: B.num(cost) }));
+    const lines = rows(S.so).flatMap(([order, codes]) => String(codes || '').split(',').map((c) => ({ order, code: c.trim() })));
+    const r = B.bundlePairs(lines, items, { min: B.num(S.sm) || 3, disc: B.num(S.sd), comm: B.num(S.scomm) });
+    return vh('Set Önerici', 'Aynı siparişte birlikte alınan ürünleri bulur; zarar etmeyen set fiyatını ve set başı kârı hesaplar.') +
+      cards([['Sipariş', r.orders, 'Son 90 gün'], ['Çok ürünlü', r.multi, 'Birden fazla ürün içeren'], ['Set adayı', r.pairs.length, `En az ${B.num(S.sm) || 3} kez birlikte`], ['En güçlü çift', r.pairs[0] ? r.pairs[0].together + ' sipariş' : '-', r.pairs[0] ? esc(r.pairs[0].a.name + ' + ' + r.pairs[0].b.name) : '']]) +
+      tbl(['Çift', '>Birlikte', '>Oran', '>Ayrı ayrı', '>Set fiyatı', '>Set başı kâr', ''], r.pairs.map((x) => `<tr><td>${esc(x.a.name)} + ${esc(x.b.name)}${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td class="r">${x.together}</td><td class="r">%${x.share_a.toLocaleString('tr-TR')} / %${x.share_b.toLocaleString('tr-TR')}</td><td class="r">${tl(x.sum)}</td><td class="r">${tl(x.price)}</td><td class="r">${x.profit != null ? tl(x.profit) : '-'}</td><td><button class="btn sm" type="button" data-act="b3Set">Set taslağı</button></td></tr>`)) +
+      note('Nasıl okunur', 'Oran: A alanların yüzde kaçı B de almış / B alanların yüzde kaçı A da almış. Set fiyatı, komisyon sonrası iki ürünün maliyetinin altına inmez.') +
+      `<div style="margin:14px 0">Set indirimi %${inp('sd', 50)} · Komisyon %${inp('scomm', 50)} · En az ${inp('sm', 50)} kez birlikte</div>` +
+      two(box('Ürünler (kod;ad;fiyat;maliyet)', ta('sp', 4)), box('Siparişler (sipariş;kodlar virgülle)', ta('so', 4) + run())) + demoNote;
+  };
+  ACT.b3Set = () => toast('Önizleme: panelde set ilanı için başlık, açıklama ve fiyat taslağı hazırlanır; ilanı sen açarsın.');
+
+  // Lansman Planı
+  V.lansman = () => {
+    const r = B.launchPlan({ cost: S.lc, comm: S.lcomm, margin: S.lm, comp: String(S.lcomp || '').split(/[,;\s]+/), budget: S.lb, start: today });
+    return vh('Lansman Planı', 'Yeni ürünün ilk 30 günü: başlangıç fiyatı, ikinci dönem fiyatı, reklam bütçesi ve her günün işi.') +
+      cards([['Başlangıç fiyatı', tl(r.intro), r.unit_intro != null ? `Satış başı ${tl(r.unit_intro)}` : ''], ['15. günden', tl(r.after), r.unit_after != null ? `Satış başı ${tl(r.unit_after)}` : ''], ['Rakip ortası', r.median ? tl(r.median) : '-', 'Girdiğin fiyatlardan'], ['Taban fiyat', tl(r.floor), 'Bunun altı zarar']]) +
+      (r.warn.length ? note('Uyarı', r.warn.map(esc).join('<br>')) : '') +
+      tbl(['Gün', 'Tarih', 'İş'], r.days.map((d) => `<tr><td>${d.day}</td><td>${dd(d.date)}</td><td>${esc(d.task)}</td></tr>`)) +
+      (r.ad.length ? `<div class="box" style="margin:14px 0"><div class="box-h"><h2>Reklam bütçesi</h2></div>${r.ad.map((a) => `<p>${a.from}-${a.to}. gün: günde ${tl(a.daily)}</p>`).join('')}</div>` : '') +
+      `<div class="box" style="margin:14px 0"><div class="box-h"><h2>Ürün</h2></div><p>Maliyet ${inp('lc', 80)} TL · Komisyon %${inp('lcomm', 50)} · Hedef marj %${inp('lm', 50)} · 30 günlük reklam ${inp('lb', 80)} TL</p><p>Rakip fiyatları ${inp('lcomp', 220)}</p>${run('Planı çıkar')}</div>` + demoNote;
+  };
+
+  // Fiyat Deneyi
+  V.fiyatdeney = () => {
+    const r = B.priceTest({ cost: S.tc, comm: S.tcomm, a: { price: S.ta, units: S.tau, days: S.tad }, b: { price: S.tb, units: S.tbu, days: S.tbd } });
+    const sch = B.testSchedule(addD(-28), 4);
+    const row = (k, x) => `<tr><td><b>${k}</b>: ${tl(x.price)}</td><td class="r">${x.days}</td><td class="r">${x.units}</td><td class="r">${x.per_day_units.toLocaleString('tr-TR')}</td><td class="r">${tl(x.unit)}</td><td class="r">${tl(x.per_day_profit)}</td><td>${r.winner === k ? bd('ok', 'Kazanan') : ''}</td></tr>`;
+    return vh('Fiyat Deneyi', 'İki fiyatı haftalık dönüşümlü dener; adet değil günlük net kârı karşılaştırır.') +
+      cards([['Kazanan', r.winner ? r.winner + ' fiyatı' : r.enough ? 'Berabere' : 'Henüz erken', r.enough ? `Fark %${r.rel.toLocaleString('tr-TR')}` : '7 gün ve 20 satış gerekir', !r.enough], ['Günlük fark', tl(r.diff_day), 'Net kâr'], ['Aylık fark', tl(r.diff_month), '30 gün'], ['Takvim', sch.length + ' hafta', 'A, B, A, B']]) +
+      tbl(['Fiyat', '>Gün', '>Satış', '>Günde satış', '>Satış başı kâr', '>Günde kâr', ''], [row('A', r.a), row('B', r.b)]) +
+      note('Calfa notu', esc(r.text)) +
+      tbl(['Hafta', 'Tarih', 'Fiyat'], sch.map((s, i) => `<tr><td>${i + 1}</td><td>${dd(s.from)} - ${dd(s.to)}</td><td>${s.arm === 'A' ? 'A: ' + tl(B.num(S.ta)) : 'B: ' + tl(B.num(S.tb))}</td></tr>`)) +
+      `<div class="box" style="margin:14px 0"><div class="box-h"><h2>Deney</h2></div><p>Maliyet ${inp('tc', 70)} TL · Komisyon %${inp('tcomm', 50)}</p><p>A fiyatı ${inp('ta', 70)} TL · ${inp('tad', 50)} gün · ${inp('tau', 50)} satış</p><p>B fiyatı ${inp('tb', 70)} TL · ${inp('tbd', 50)} gün · ${inp('tbu', 50)} satış</p>${run('Karşılaştır')}<p class="muted">Panelde satış adetleri siparişlerinden kendiliğinden sayılır.</p></div>` + demoNote;
   };
 });

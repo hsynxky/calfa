@@ -41,3 +41,28 @@ test('ölü stok: indirim, set ve maliyet uyarısı', () => {
   assert.equal(by.C.act, 'set'); assert.equal(by.D.state, 'yavas'); assert.equal(by.D.cover, 900); assert.equal(by.E.act, 'maliyet');
   assert.equal(r.tied, 2000 + 1000 + 3000); assert.equal(r.hold_month, 120);
 });
+test('set önerici: birlikte alınanlar, lift ve taban fiyat', () => {
+  const L: any[] = []; let o = 0;
+  for (let i = 0; i < 6; i++) { o++; L.push({ order: 'S' + o, code: 'A' }, { order: 'S' + o, code: 'B' }); }
+  for (let i = 0; i < 4; i++) { o++; L.push({ order: 'S' + o, code: 'A' }); }
+  for (let i = 0; i < 2; i++) { o++; L.push({ order: 'S' + o, code: 'A' }, { order: 'S' + o, code: 'C' }); }
+  const r = B.bundlePairs(L, [{ code: 'A', name: 'Nevresim', price: 500, cost: 250 }, { code: 'B', name: 'Yastık kılıfı', price: 100, cost: 70 }], { min: 3, disc: 10, comm: 20 });
+  assert.equal(r.orders, 12); assert.equal(r.pairs.length, 1);
+  const p = r.pairs[0]; assert.equal(p.together, 6); assert.equal(p.share_b, 100); assert.equal(p.price, 540); assert.equal(p.profit, 540 * 0.8 - 320);
+  const r2 = B.bundlePairs(L, [{ code: 'A', price: 500, cost: 400 }, { code: 'B', price: 100, cost: 80 }], { min: 3, disc: 30, comm: 20 });
+  assert.equal(r2.pairs[0].price, 600); assert.ok(r2.pairs[0].note);
+});
+test('lansman planı: rakip altı başlangıç, taban koruması, 15. gün fiyatı', () => {
+  const r = B.launchPlan({ cost: 100, comm: 20, margin: 20, comp: [200, 220, 260], budget: 1400, start: '2027-01-01' });
+  assert.equal(r.median, 220); assert.equal(r.intro, 209); assert.equal(r.target, 167); assert.equal(r.after, 220);
+  assert.equal(r.ad[0].daily, 80); assert.equal(r.days.find((d: any) => d.day === 15).date, '2027-01-15');
+  const low = B.launchPlan({ cost: 100, comm: 20, comp: [110, 120] }); assert.equal(low.intro, Math.ceil(125 * 1.02)); assert.ok(low.warn.length);
+});
+test('fiyat deneyi: günlük kâr, erken uyarısı, takvim ve dönem adedi', () => {
+  const r = B.priceTest({ cost: 100, comm: 20, a: { price: 200, units: 70, days: 14 }, b: { price: 230, units: 56, days: 14 } });
+  assert.equal(r.a.per_day_profit, 300); assert.equal(r.b.per_day_profit, 336); assert.equal(r.winner, 'B'); assert.equal(r.diff_month, 1080);
+  assert.equal(B.priceTest({ cost: 100, a: { price: 200, units: 5, days: 3 }, b: { price: 210, units: 4, days: 3 } }).enough, false);
+  const s = B.testSchedule('2026-11-01', 4); assert.deepEqual(s.map((x: any) => x.arm), ['A', 'B', 'A', 'B']);
+  const u = B.armUnits([{ barcode: 'X', order_date: '2026-11-02T10:00:00', qty: 2 }, { barcode: 'X', order_date: '2026-11-09T10:00:00', qty: 1 }, { barcode: 'Y', order_date: '2026-11-09T10:00:00' }], 'X', s);
+  assert.equal(u.A.units, 2); assert.equal(u.B.units, 1); assert.equal(u.A.days, 14);
+});

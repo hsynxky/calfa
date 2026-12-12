@@ -103,5 +103,74 @@
     return { items: out, dead: out.filter((x) => x.state === 'olu').length, slow: out.filter((x) => x.state === 'yavas').length, tied, hold_month: r2(tied * hold / 100), hold_year: r2(tied * hold / 100 * 12), best: best ? best.name : null };
   }
 
-  g.CALFA_BIZ3 = { num, r2, iso, addDays, addMonths, gun, cashCalendar, payoutsFromSettlements, desiOf, billable, priceFor, fits, boxFit, deadStock };
+
+  // ---------- Set Önerici ----------
+  // Aynı siparişte birlikte alınan ürün çiftleri. Destek: birlikte geçtiği sipariş sayısı. Lift > 1: tesadüften sık.
+  // Set fiyatı: iki fiyatın toplamından indirim; komisyon sonrası iki maliyetin altına inmez.
+  function bundlePairs(lines, items, o = {}) {
+    const minN = num(o.min) || 3, disc = o.disc == null ? 10 : num(o.disc), comm = o.comm == null ? 15 : num(o.comm);
+    const byOrder = {}; for (const l of lines || []) { if (!l.order || !l.code) continue; (byOrder[l.order] = byOrder[l.order] || new Set()).add(l.code); }
+    const orders = Object.values(byOrder); const N = orders.length; const cnt = {}, pair = {};
+    for (const set of orders) { const a = [...set].sort(); a.forEach((c) => cnt[c] = (cnt[c] || 0) + 1);
+      for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const k = a[i] + '|' + a[j]; pair[k] = (pair[k] || 0) + 1; } }
+    const I = Object.fromEntries((items || []).map((x) => [x.code, x]));
+    const out = [];
+    for (const [k, n] of Object.entries(pair)) { if (n < minN) continue; const [a, b] = k.split('|'); const A = I[a] || { code: a, name: a }, Bx = I[b] || { code: b, name: b };
+      const lift = N ? r2((n / N) / ((cnt[a] / N) * (cnt[b] / N))) : 0; const pa = num(A.price), pb = num(Bx.price), ca = num(A.cost), cb = num(Bx.cost);
+      const sum = pa + pb; const floor = ca + cb > 0 && comm < 100 ? r2((ca + cb) / (1 - comm / 100)) : 0;
+      let price = sum ? Math.floor(sum * (1 - disc / 100)) : 0; let note = '';
+      if (floor && price < floor) { price = Math.ceil(floor); note = 'İndirim taban fiyatta durduruldu.'; }
+      const unit = price && comm < 100 ? r2(price * (1 - comm / 100) - ca - cb) : null;
+      out.push({ a: A, b: Bx, together: n, share_a: r2(n / cnt[a] * 100), share_b: r2(n / cnt[b] * 100), lift, sum: r2(sum), price, floor, profit: ca + cb > 0 ? unit : null, note,
+        title: `${A.name} + ${Bx.name} seti` }); }
+    out.sort((x, y) => y.together - x.together || y.lift - x.lift);
+    return { orders: N, multi: orders.filter((s) => s.size > 1).length, pairs: out };
+  }
+
+  // ---------- Lansman Planı ----------
+  // Yeni ürünün ilk 30 günü: başlangıç fiyatı (rakip medyanının biraz altı, taban üstü), 15. günden hedef fiyat, günlük reklam ve gün gün iş listesi.
+  function launchPlan(o) {
+    const cost = num(o.cost), comm = o.comm == null ? 15 : num(o.comm), margin = o.margin == null ? 20 : num(o.margin), start = o.start || iso(Date.now());
+    const comp = (o.comp || []).map(num).filter((x) => x > 0).sort((a, b) => a - b);
+    const med = comp.length ? (comp.length % 2 ? comp[(comp.length - 1) / 2] : (comp[comp.length / 2 - 1] + comp[comp.length / 2]) / 2) : 0;
+    const floor = cost > 0 && comm < 100 ? r2(cost / (1 - comm / 100)) : 0;
+    const target = cost > 0 && comm + margin < 100 ? Math.ceil(cost / (1 - (comm + margin) / 100)) : 0;
+    let intro = med ? Math.floor(med * 0.95) : target; const warn = [];
+    if (floor && intro < floor) { intro = Math.ceil(floor * 1.02); warn.push('Rakiplerin altına inmek zarara sokuyor; başlangıç fiyatı tabanın hemen üstünde.'); }
+    let after = med ? Math.max(target, Math.floor(med)) : target; if (med && target > med * 1.15) { after = Math.floor(med * 1.1); warn.push(`Hedef marjla fiyat (${target} TL) rakip ortasının çok üstünde; ikinci dönem ${after} TL önerildi, marj hedefin altında kalır.`); }
+    if (!comp.length) warn.push('Rakip fiyatı girilmedi; başlangıç fiyatı hedef fiyattır.');
+    const budget = num(o.budget); const ad = budget ? [{ from: 1, to: 7, daily: r2(budget * 0.4 / 7) }, { from: 8, to: 21, daily: r2(budget * 0.4 / 14) }, { from: 22, to: 30, daily: r2(budget * 0.2 / 9) }] : [];
+    const T = [[1, 'İlan kontrolü: başlık, 8 görsel, beden/ölçü tablosu, anahtar kelimeler'], [1, `Başlangıç fiyatı ${intro} TL`], [2, 'İlk soruları aynı gün cevapla; cevapları Onaylı SSS\'ye ekle'],
+      [3, 'İlk 10 siparişi aynı gün kargola: geç kargo puanı ilk haftada belirleyici'], [5, 'İlk siparişlere teşekkür ve yorum ricası notu (pakete kart)'], [7, 'İlk hafta: görüntülenme, sepete ekleme, satış. Dönüşüm düşükse görsel ve fiyatı gözden geçir'],
+      [10, 'İade nedeni varsa ilanı düzelt (ölçü, renk, malzeme)'], [15, `Fiyatı ${after || intro} TL'ye çıkar (ilk yorumlar geldiyse)`], [21, 'Reklamı en iyi dönüşen kelimelerde bırak, kalanını kapat'], [30, 'Değerlendir: net kâr, yorum puanı, iade oranı. Devam, kampanya ya da ölü stok kararı']];
+    const days = T.map(([d, t]) => ({ day: d, date: addDays(start, d - 1), task: t }));
+    const unitIntro = intro && comm < 100 ? r2(intro * (1 - comm / 100) - cost) : null, unitAfter = after && comm < 100 ? r2(after * (1 - comm / 100) - cost) : null;
+    return { median: med, floor, target, intro, after: after || intro, unit_intro: unitIntro, unit_after: unitAfter, ad, days, warn };
+  }
+
+  // ---------- Fiyat Deneyi ----------
+  // İki fiyat dönemini günlük kâra göre karşılaştırır. Her dönemde en az 7 gün ve 20 satış yoksa sonuç "henüz erken".
+  function priceTest(o) {
+    const cost = num(o.cost), comm = o.comm == null ? 15 : num(o.comm);
+    const per = (x) => { const price = num(x.price), units = num(x.units), days = Math.max(1, num(x.days)); const unit = r2(price * (1 - comm / 100) - cost);
+      return { price, units, days, unit, per_day_units: r2(units / days), per_day_profit: r2(unit * units / days) }; };
+    const A = per(o.a || {}), Bv = per(o.b || {});
+    const enough = A.days >= 7 && Bv.days >= 7 && A.units >= 20 && Bv.units >= 20;
+    const win = A.per_day_profit === Bv.per_day_profit ? null : A.per_day_profit > Bv.per_day_profit ? 'A' : 'B';
+    const diff = r2(Math.abs(A.per_day_profit - Bv.per_day_profit)); const rel = Math.max(A.per_day_profit, Bv.per_day_profit) ? r2(diff / Math.max(Math.abs(A.per_day_profit), Math.abs(Bv.per_day_profit)) * 100) : 0;
+    let text;
+    if (!enough) text = 'Henüz erken: her fiyatta en az 7 gün ve 20 satış gerekiyor.';
+    else if (rel < 10) text = `Fark küçük (%${rel}); iki fiyat da aynı kârı bırakıyor. Yüksek olan fiyatta kalmak stok ve iade açısından daha az risklidir.`;
+    else text = `${win} fiyatı günde ${diff.toLocaleString('tr-TR')} TL daha fazla kâr bırakıyor; ayda yaklaşık ${Math.round(diff * 30).toLocaleString('tr-TR')} TL.`;
+    if (A.unit <= 0 || Bv.unit <= 0) text += ' Uyarı: fiyatlardan biri komisyon sonrası zarar ediyor.';
+    return { a: A, b: Bv, enough, winner: enough && rel >= 10 ? win : null, diff_day: diff, diff_month: r2(diff * 30), rel, text };
+  }
+  // Deney takvimi: haftalar dönüşümlü A ve B (gün etkisini dengeler).
+  function testSchedule(start, weeks = 4) { const w = Math.max(2, Math.min(8, num(weeks) || 4)); return Array.from({ length: w }, (_, i) => ({ from: addDays(start, i * 7), to: addDays(start, i * 7 + 6), arm: i % 2 ? 'B' : 'A' })); }
+  // Sipariş satırlarından dönem satışı: takvimdeki her kolun günlerine düşen adet.
+  function armUnits(lines, code, sched) { const r = { A: { units: 0, days: 0 }, B: { units: 0, days: 0 } }; const today = iso(Date.now());
+    for (const s of sched) { if (s.from > today) continue; const to = s.to < today ? s.to : today; r[s.arm].days += Math.round((new Date(to + 'T12:00:00') - new Date(s.from + 'T12:00:00')) / DAY) + 1;
+      for (const l of lines || []) { const d = iso(l.order_date || l.date); if (l.barcode === code && d >= s.from && d <= to) r[s.arm].units += num(l.qty) || 1; } }
+    return r; }
+  g.CALFA_BIZ3 = { num, r2, iso, addDays, addMonths, gun, cashCalendar, payoutsFromSettlements, desiOf, billable, priceFor, fits, boxFit, deadStock, bundlePairs, launchPlan, priceTest, testSchedule, armUnits };
 })(typeof window !== 'undefined' ? window : globalThis);
