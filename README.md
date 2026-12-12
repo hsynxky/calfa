@@ -99,6 +99,15 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - Panel `#kacak` sayfası ve Özet'te kart. `huntCompute()` son 30 günün siparişleri, hakediş ekstresi, iadeleri ve stoğundan kayıp kalemlerini çıkarır: fazla kesilen komisyon, iadede geri gelmeyen komisyon (itiraz edilebilir), zararına satış (düzeltilebilir), hakedişi görünmeyen teslimat ve mükerrer kesinti faturası (kontrol et), önlenebilir iade ve satışı duran ürün (tahmini), yavaş dönen stoğa bağlı sermaye. İtiraz kalemleri için hazır destek talebi metni ve CSV.
 - Fikir belgesi: "Calfa: çığır açacak ürün fikirleri" (Claude Docs). Sıradaki fikirler: Soru doktoru, Ya şöyle olursa? simülatörü, Onay kutusu, İade Kalkanı, Fotoğraftan yayına.
 
+### Faz 9: fikir belgesinin geri kalanı
+
+- **Onay kutusu** (`#onay`): soru taslakları, zarar eden ürüne fiyat önerisi (%5 marj, alt sınırın altına inmez), hakediş itirazı, satışı duran ürün, hatırlatma ve uyarı tek listede. Sağa kaydırma ya da "Onayla" işlemi yapar (cevap gönderir, fiyatı `price-update` ile yollar); "Sonra" 24 saat gizler. Ertelemeler tarayıcıda (localStorage) tutulur.
+- **Soru doktoru** (`#doktor`): son 90 günün soruları ve 30 günün iadeleri anahtar kelimeyle 8 konuya ayrılır; ilanda geçmeyen konu "İlanda yok" olarak işaretlenir, İlan yazarına not aktarılır.
+- **Ya şöyle olursa?** (`#simule`): fiyat, adet, kargo, komisyon, maliyet değişikliğini son 30 günün satırlarıyla yeniden hesaplar; düz Türkçe cümle kodla (yapay zekâsız) alanlara çevrilir.
+- **İade Kalkanı** (`#kalkan`): `20261212100000_pack_proofs.sql`. Tarayıcı kamerasıyla, ekrana sipariş no ve saat yazılı video; video cihaza indirilir, tabloya SHA-256, süre, zaman yazılır. Şüpheli iadede itiraz metni.
+- **Fotoğraftan yayına** (`#yeni`): yeni edge function `ai-photo` (fotoğraf küçültülüp gönderilir, saklanmaz; `ai_tool` günlük sınırını paylaşır). Başlık, açıklama, kategori, özellikler, kontrol listesi; fiyat `priceFor` ile hedef marja göre. Stüdyo'ya fotoğraf aktarımı. Trendyol'a doğrudan ürün oluşturma henüz yok (kategori özellik eşleştirmesi gerekiyor).
+- **Yapay zekâ vitrini** (`#vitrin`): 12 ölçütle 100 üzerinden ilan puanı.
+
 ### Pazaryeri bilgisi
 - `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).
 - `src: 1` olan cevapların sonuna "kurallar değişebilir, güncel bilgi satıcı panelinde" notu eklenir. Rakamlar Aralık 2026 rehberlerinden alındı; yılda en az iki kez kontrol edilmeli.

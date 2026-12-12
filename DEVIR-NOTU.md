@@ -172,7 +172,9 @@ Rakip araştırmasından sonra eklenenler (ayrıntı `RAKIP-ARASTIRMASI.md`): Tr
 
 **Kaçak Avcısı (12 Aralık):** Panelde `Kaçak Avcısı` sayfası ve Özet kartı. Son 30 günde mağazadan sızan parayı TL olarak bulur, itiraz metni hazırlar. Gerçek ekstreyle doğrulanmalı (hakediş işaretleri pilotta kontrol edilecek).
 
-Sıradaki büyük fikirler (fikir belgesindeki sırayla): Soru doktoru, "Ya şöyle olursa?" kâr simülatörü, Onay kutusu, İade Kalkanı (paketleme videosu), Fotoğraftan yayına.
+Fikir belgesinin geri kalanı da eklendi (12 Aralık): Onay kutusu, Soru doktoru, "Ya şöyle olursa?" kâr simülatörü, İade Kalkanı (paketleme videosu kanıtı), Fotoğraftan yayına (yeni `ai-photo` fonksiyonu), Yapay zekâ vitrini (ilan puanı). Ayrıntı README Faz 9.
+
+Sıradaki: Fotoğraftan yayına için Trendyol'a doğrudan ürün oluşturma (kategori özelliklerini Trendyol'un listesinden çekip eşleştirmek gerekiyor), Onay kutusu sayısının menüde her açılışta görünmesi.
 
 Hâlâ yapılabilecekler:
 - **Telegram uyarısı** (bot ücretsiz) ve **saatlik planlı kampanya fiyatı** (otomasyona plan tablosu eklenir).
@@ -187,6 +189,7 @@ Hâlâ yapılabilecekler:
 - **Yayın:** `main` dalına push → Cloudflare otomatik derler. Derleme durumu GitHub'da commit'in check-runs bölümünde görünür.
 - **Veritabanı değişikliği:** Yeni migration dosyası eklenir ve Supabase'e uygulanır.
 - **İki adımlı giriş:** `20261212090000_mfa.sql` tüm tablolara kısıtlayıcı "mfa required" politikası ekler. Yeni tablo eklenince bu politika o tabloya da eklenmeli (migration'daki döngü yeniden çalıştırılabilir).
+- **ai-photo fonksiyonu:** Supabase'e yüklenen sürümde `_shared/draft.ts` sadece `PROVIDER` satırını içerir (fonksiyon taslak üretmez). Depodaki tam `draft.ts` ile yeniden yüklemek de sorun çıkarmaz.
 - **Panel kodu:** `web/assets/panel.js` tek dosya. Ekranlar `VIEWS` haritasında, adres `panel.html#ekran` biçiminde.
 - **Ücretsiz katmanlar:** Supabase free, Cloudflare Workers free, Workers AI (Whisper ve FLUX sahne, günlük kotası var), Resend free.
 - **Açık kontrol:** Workers AI ücretsiz kotası aşılırsa sahne üretimi ve ses→yazı o gün durur. Sınır panelde kullanıcıya bildirilir.

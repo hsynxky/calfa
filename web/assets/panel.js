@@ -100,7 +100,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, onay: vOnay, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, kalkan: vKalkan, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, yeni: vYeni, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
+const VIEWS = { ozet: vOzet, onay: vOnay, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, kalkan: vKalkan, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, yeni: vYeni, vitrin: vVitrin, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -1140,6 +1140,44 @@ async function vYeni() {
     } catch (err) { toast(err.message || 'Hazırlanamadı.', true); }
     b.disabled = false; b.textContent = 'İlanı hazırla';
   });
+}
+
+// ---------- Yapay zekâ vitrini: ilanın makinece okunabilirlik puanı
+// Trendyol'un kişiselleştirilmiş araması ve sohbet botlarının ürün önerileri eksiksiz, ölçülü, net ilanları öne çıkarır.
+function vitrinScore(p, qn = 0) {
+  const t = p.title || '', d = p.description || '', at = p.attributes && typeof p.attributes === 'object' ? Object.keys(p.attributes).length : 0, all = t + ' ' + d;
+  const checks = [
+    ['Başlık uzunluğu', t.length >= 40 && t.length <= 100, 10, `Başlık ${t.length} karakter; 40-100 arası olmalı.`],
+    ['Başlıkta büyük harf yığını yok', !/[A-ZÇĞİÖŞÜ]{6,}/.test(t), 5, 'Başlıktaki tamamı büyük harf kelimeleri düzelt.'],
+    ['Marka', !!p.brand, 10, 'Marka bilgisi eksik.'],
+    ['Kategori', !!p.category, 5, 'Kategori bilgisi gelmedi; ürünleri güncelle.'],
+    ['Açıklama uzunluğu', d.length >= 300, 15, `Açıklama ${d.length} karakter; en az 300 karakter olmalı.`],
+    ['Maddeli yapı', /(^|\n)\s*[-•*]\s/.test(d), 5, 'Açıklamaya madde işaretli özellik listesi ekle.'],
+    ['Ölçü bilgisi', /\d+\s?(cm|mm|m|lt|ml|gr|g|kg)\b|\d+\s?x\s?\d+/i.test(all), 15, 'Ölçü, hacim ya da ağırlığı sayıyla yaz (cm, ml, gr).'],
+    ['Malzeme', /%\s?\d+|\d+\s?%|pamuk|keten|polyester|deri|ahşap|çelik|cam|seramik|plastik|silikon|yün|viskon|akrilik|alüminyum/i.test(all), 10, 'Malzemeyi (ve varsa yüzdesini) yaz.'],
+    ['Kullanım ve bakım', /yıka|bakım|temizle|kullanım|ütü|bulaşık makinesi/i.test(d), 5, 'Kullanım ya da bakım talimatı ekle.'],
+    ['Özellik alanları', at >= 5, 10, `Trendyol özellik alanlarından ${at} tanesi dolu; en az 5 olmalı.`],
+    ['Görsel', !!p.image, 5, 'Ürün görseli bulunamadı.'],
+    ['Soru yükü', qn < 3, 5, `Son 90 günde ${qn} soru; ilanda cevabı olmayan bilgiler var (Soru doktoru).`],
+  ];
+  const score = checks.reduce((s, c) => s + (c[1] ? c[2] : 0), 0);
+  return { score, miss: checks.filter((c) => !c[1]).map((c) => ({ name: c[0], tip: c[3], w: c[2] })).sort((a, b) => b.w - a.w) };
+}
+async function vVitrin() {
+  if (needStore()) return;
+  view.innerHTML = head('Yapay zekâ vitrini', 'Her ilana 100 üzerinden okunabilirlik puanı verir. Trendyol\'un kişiselleştirilmiş araması ve sohbet botlarının ürün önerileri eksiksiz, ölçülü ve net ilanları öne çıkarır.') + '<div id="vt"><p class="pn-p">Puanlanıyor…</p></div>';
+  bindSync(['products']);
+  const [ps, qs] = await Promise.all([q('products', 'ext_id, title, description, brand, category, image, attributes', undefined, 5000), q('questions', 'product_ext_id', (x) => x.gte('asked_at', sinceISO(90)), 5000)]);
+  const box = $('#vt'); if (!box) return;
+  if (!ps.length) { box.innerHTML = '<div class="pn-empty"><b>Ürün yok.</b><span>"Trendyol\'dan güncelle" ile ürünleri çek.</span></div>'; return; }
+  const qc = {}; for (const x of qs) if (x.product_ext_id) qc[x.product_ext_id] = (qc[x.product_ext_id] || 0) + 1;
+  const rows = ps.map((p) => ({ p, ...vitrinScore(p, qc[p.ext_id] || 0) })).sort((a, b) => a.score - b.score);
+  const avg = Math.round(rows.reduce((t, r) => t + r.score, 0) / rows.length), low = rows.filter((r) => r.score < 60).length;
+  const common = {}; for (const r of rows) for (const m of r.miss) common[m.name] = (common[m.name] || 0) + 1;
+  box.innerHTML = `<div class="pn-kpis">${kpi('Ortalama puan', avg + '/100')}${kpi('Zayıf ilan', low, '60 puanın altında')}${kpi('İlan', rows.length)}</div>
+  <section class="pn-card"><h2>En sık eksikler</h2><ul class="pn-pay">${Object.entries(common).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `<li><span>${esc(k)}</span><b>${v} ilan</b></li>`).join('')}</ul></section>
+  <section class="pn-card"><h2>İlanlar (en zayıftan)</h2><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>İlan</th><th class="r">Puan</th><th>İlk düzeltilecek</th><th></th></tr></thead><tbody>${rows.slice(0, 60).map((r, i) => `<tr><td>${esc(r.p.title)}</td><td class="r"><span class="pn-score ${r.score >= 80 ? 'ok' : r.score >= 60 ? 'wait' : 'bad'}">${r.score}</span></td><td>${r.miss.slice(0, 2).map((m) => esc(m.tip)).join('<br>') || 'Eksik yok'}</td><td>${r.miss.length ? `<a class="btn sm" href="#ilan" data-vt="${i}">İlan yazarı</a>` : ''}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">Calfa'nın kendi ölçütleridir; Trendyol'un sıralama formülü açık değildir.</p></section>`;
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-vt]'); if (!b) return; const r = rows[+b.dataset.vt]; S.carry = { product: r.p.ext_id, note: ('Eksikler: ' + r.miss.map((m) => m.tip).join(' ') + ' Bilmediğin bilgiyi uydurma, yer tutucu bırak.').slice(0, 500) }; });
 }
 
 // ---------- Satışlar ve kâr
