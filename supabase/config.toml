@@ -37,3 +37,6 @@ verify_jwt = true
 
 [functions.automation]
 verify_jwt = false
+
+[functions.biz-public]
+verify_jwt = false   # müşteri bağlantıları; token ve hız sınırıyla korunur

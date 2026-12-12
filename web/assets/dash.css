@@ -774,3 +774,4 @@ html[data-ct=dark] .wa-dash{background:#1f2a24}
 @media (max-width:820px){.kur-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.kur-pick,.kur-pick.two{grid-template-columns:minmax(0,1fr)}}
 .ni.play[data-a=kurulum]{animation:pop .5s ease}
 .kur-mks{display:flex;gap:4px}
+.demo-hb{margin:0 0 14px;padding:10px 14px;border:1px solid var(--amber-line,#e7c66a);background:var(--amber-bg,#fdf4dc);border-radius:var(--r,10px);font-size:14px;color:var(--ink)}

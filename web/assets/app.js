@@ -311,11 +311,21 @@
 
   const pf = $('#pilot-form');
   if (pf) {
-    pf.addEventListener('submit', e => {
+    pf.addEventListener('submit', async e => {
       e.preventDefault(); if (!valid(pf)) return;
       const low = pf.soru.value === '0', ad = pf.ad.value.trim().split(' ')[0];
+      const btn = pf.querySelector('button[type=submit]'), note = $('#pilot-note'), cfg = window.CALFA_CFG;
+      const body = { action: 'pilot', ad: pf.ad.value.trim(), eposta: pf.eposta.value.trim(), tel: pf.tel.value.trim(), magaza: pf.magaza.value.trim(), pazaryeri: pf.pazaryeri.value, soru: pf.soru.value, kategori: pf.kategori.value, not: pf.not.value.trim(), kvkk: pf.kvkk.checked, hp: pf.website ? pf.website.value : '' };
+      btn.disabled = true; btn.textContent = 'Gönderiliyor…';
+      let ok = false;
+      try {
+        const r = await fetch(cfg.url + '/functions/v1/biz-public', { method: 'POST', headers: { 'content-type': 'application/json', apikey: cfg.key, authorization: 'Bearer ' + cfg.key }, body: JSON.stringify(body) });
+        const j = await r.json().catch(() => ({})); ok = r.ok && j.ok;
+        if (!ok && note) note.textContent = j.error || 'Başvuru gönderilemedi. Biraz sonra yeniden dene.';
+      } catch (_) { if (note) note.textContent = 'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.'; }
+      if (!ok) { btn.disabled = false; btn.textContent = 'Başvurumu gönder'; if (note) note.classList.add('bad'); return; }
       const box = document.createElement('div'); box.className = 'pilot-ok'; box.setAttribute('role', 'status'); box.tabIndex = -1;
-      box.innerHTML = '<span class="pilot-ok-ic" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span><h2 class="form-h">Teşekkürler' + (ad ? ', ' + ad.replace(/[<>&"]/g, '') : '') + '.</h2><p>' + (low ? 'Şu an günde 5\'ten az soru aldığın için seni bekleme listesine aldık. Soru-cevap AI\'ının değeri soru sayısı arttıkça belirginleşiyor; genel kullanıma açıldığında ilk sen haberdar olacaksın.' : 'Başvurunu aldık. Pilot için seçilirsen 3 iş günü içinde seni arayıp kurulum için bir saat belirleyeceğiz.') + '</p><p class="note">Önizleme: form şimdilik bir yere gönderilmedi.</p><p style="margin-top:14px"><a class="btn btn-ghost" href="guvenlik.html">Veri güvenliğini incele</a></p>';
+      box.innerHTML = '<span class="pilot-ok-ic" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span><h2 class="form-h">Teşekkürler' + (ad ? ', ' + esc(ad) : '') + '.</h2><p>' + (low ? 'Başvurunu kaydettik. Şu an günde 5\'ten az soru aldığın için seni bekleme listesine aldık; genel kullanıma açıldığında ilk sen haberdar olacaksın.' : 'Başvurunu kaydettik. Pilot için seçilirsen 3 iş günü içinde seni arayıp kurulum için bir saat belirleyeceğiz.') + '</p><p style="margin-top:14px"><a class="btn btn-ghost" href="guvenlik.html">Veri güvenliğini incele</a></p>';
       pf.replaceWith(box); box.focus();
     });
   }

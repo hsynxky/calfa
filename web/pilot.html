@@ -48,8 +48,9 @@
     <label>Kategori<select name="kategori"><option>Giyim</option><option>Ev ve yaşam</option><option>Elektronik</option><option>Kozmetik</option><option>Anne ve bebek</option><option>Diğer</option></select></label>
     <label>Eklemek istediğin bir şey var mı? <span class="opt">İsteğe bağlı</span><textarea name="not" rows="3"></textarea></label>
     <label class="cb"><input type="checkbox" name="kvkk" required aria-describedby="h-pkv"><span><a class="link" href="kvkk.html">KVKK aydınlatma metnini</a> okudum, başvurum için benimle iletişime geçilmesini kabul ediyorum.</span></label><span class="help" id="h-pkv"></span>
+    <label class="hp" aria-hidden="true">Web siten<input name="website" tabindex="-1" autocomplete="off"></label>
     <button class="btn btn-primary" type="submit">Başvurumu gönder</button>
-    <p class="note">Önizleme: form şimdilik bir yere gönderilmez.</p>
+    <p class="note" id="pilot-note">Başvurun Calfa ekibine kaydedilir; 3 iş günü içinde dönüş yapılır.</p>
   </form>
 </div></section>
 <section class="band"><div class="wrap"><p class="ask">Pilotta neler var?</p><h2 style="margin-bottom:22px">Önce en çok zaman kazandıran araçlar.</h2><div class="tr-grid four"><article class="tr-card"><span class="tr-ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg></span><h3>Soru-cevap AI'ı</h3><p>Trendyol sorularına ilanından ve SSS'inden cevap taslağı, tek dokunuşla onay.</p></article><article class="tr-card"><span class="tr-ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 13.5V9a4.5 4.5 0 0 1 9 0v4.5l1.5 1.5h-12z"/><path d="M8.5 17a1.6 1.6 0 0 0 3 0"/></svg></span><h3>Anında bildirim</h3><p>Yeni soru ve süresi dolmak üzere olan soru için WhatsApp, Telegram ya da e-posta.</p></article><article class="tr-card"><span class="tr-ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="11" height="15" rx="2"/><rect x="7" y="5" width="6" height="3" rx=".6"/><path d="M7.5 11.5h.01M12.5 11.5h.01M7.5 14.5h.01M12.5 14.5h.01"/></svg></span><h3>Kâr hesabı</h3><p>Komisyon, kargo ve KDV sonrası net kârın.</p></article><article class="tr-card"><span class="tr-ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="7" r="3.2"/><path d="M3.8 17c.9-3.2 3.3-5 6.2-5s5.3 1.8 6.2 5"/></svg></span><h3>Birebir kurulum</h3><p>Kurulumu seninle birlikte yaparız, her hafta kısa bir görüşmeyle geri bildirimini alırız.</p></article></div></div></section>
@@ -66,7 +67,7 @@
   </div>
 </footer>
 <div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Sitede ara"><div class="pal-in"><input id="pal-in" placeholder="Ara: ürün, özellik ya da iş (ör. iade, komisyon, fotoğraf)…" autocomplete="off" aria-controls="pal-list"><ul id="pal-list"></ul></div></div>
-<script src="assets/catalog.js"></script><script src="assets/glass.js"></script><script src="assets/app.js"></script>
+<script src="assets/config.js"></script><script src="assets/catalog.js"></script><script src="assets/glass.js"></script><script src="assets/app.js"></script>
 <script src="assets/helpbot.js" defer></script>
 </body>
 </html>
