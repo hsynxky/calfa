@@ -100,7 +100,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, onay: vOnay, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
+const VIEWS = { ozet: vOzet, onay: vOnay, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, kalkan: vKalkan, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -1053,6 +1053,53 @@ async function vOnay() {
   draw();
 }
 function onayBadge() { const b = $('#pn-on'); if (b) { b.hidden = !S.onayN; b.textContent = S.onayN || ''; } }
+
+// ---------- İade Kalkanı
+// Paketleme anı telefon kamerasıyla, ekrana sipariş numarası ve saat yazılarak kaydedilir. Video cihazda kalır (indirilir);
+// Calfa'ya sadece parmak izi (SHA-256), süre ve zaman yazılır. Şüpheli iadede itiraz metni bu kayıtla hazırlanır.
+const KALKAN_SUS = /boş|bos kutu|eksik|yanlış|yanlis|farklı ürün|kullanılmış|kullanilmis|kırık|kirik|hasar|bozuk|parça/i;
+const sha256hex = async (blob) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function vKalkan() {
+  if (needStore()) return;
+  view.innerHTML = head('İade Kalkanı', 'Paketlerken 10-30 saniyelik video çek: ekrana sipariş numarası, tarih ve saat yazılır. Boş kutu, yanlış ya da kullanılmış ürün iadesi gelirse kanıtın ve itiraz metnin hazır olur.') +
+  `<section class="pn-card"><h2>Paketle ve kaydet</h2>${canAnswer() ? `<form class="pn-row" id="f-kk" style="flex-wrap:wrap"><input name="ref" required maxlength="60" placeholder="Sipariş ya da paket numarası" aria-label="Sipariş ya da paket numarası" style="min-width:220px"><button class="btn" type="button" id="kk-scan">Barkod okut</button><button class="btn pri" type="submit" id="kk-go">Kaydı başlat</button></form>
+  <div id="kk-cam" hidden><video id="kk-v" playsinline muted style="display:none"></video><canvas id="kk-c" style="width:100%;max-width:480px;border-radius:12px;background:#111"></canvas><div class="pn-row"><button class="btn pri" type="button" id="kk-stop">Kaydı bitir</button><span class="pn-sm" id="kk-t"></span></div></div>
+  <p class="pn-sm">Video telefonuna indirilir, Calfa'ya yüklenmez (adres etiketi görünebilir). Videoyu silme; itirazda bu dosyayı eklersin. Kayıt en fazla 30 saniye.</p>` : '<p class="pn-p">Kayıt için cevap yetkisi gerekir.</p>'}</section><div id="kk"><p class="pn-p">Yükleniyor…</p></div>`;
+  const [pp, cl, lines] = await Promise.all([q('pack_proofs', '*', (x) => x.order('recorded_at', { ascending: false }), 500), loadClaims(30), loadLines(30)]);
+  const box = $('#kk'); if (!box) return;
+  const byOrd = new Map(pp.filter((p) => p.order_number).map((p) => [p.order_number, p]));
+  const rows = cl.map((c) => ({ c, p: byOrd.get(c.order_number), sus: KALKAN_SUS.test((c.reason || '') + ' ' + (c.customer_note || '')) })).sort((a, b) => (b.sus - a.sus) || (!!b.p - !!a.p));
+  const txt = (r) => `Merhaba,\n\n${r.c.order_number} numaralı siparişin iadesinde gelen ürün gönderdiğimiz ürünle uyuşmuyor (iade nedeni: ${r.c.reason || '-'}${r.c.customer_note ? '; müşteri notu: ' + r.c.customer_note : ''}).\n\n${r.p ? `Paketleme anını kayıt altına aldık: ${new Date(r.p.recorded_at).toLocaleString('tr-TR')} tarihli, ${fmtIn(+r.p.seconds)} saniyelik video ("${r.p.file_name}"). Videoda ürün, paket ve sipariş numarası görünmektedir. Dosyanın SHA-256 parmak izi: ${r.p.sha256}. Video ektedir.` : 'Ürünü eksiksiz ve kusursuz gönderdik.'}\n\nİadenin incelenmesini ve ürün bedelinin hesabıma yansıtılmamasını rica ederim.\n\nTeşekkürler.`;
+  box.innerHTML = `<div class="pn-kpis">${kpi('Paketleme kaydı', pp.length, 'toplam')}${kpi('Kanıtlı iade', rows.filter((r) => r.p).length, 'son 30 gün')}${kpi('Şüpheli iade', rows.filter((r) => r.sus).length, 'boş, eksik, yanlış, hasarlı')}</div>
+  <section class="pn-card"><h2>İadeler ve kanıtlar</h2>${rows.length ? `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Sipariş</th><th>Ürün ve neden</th><th>Kanıt</th><th></th></tr></thead><tbody>${rows.slice(0, 50).map((r, i) => `<tr><td class="nowrap">${esc(r.c.order_number || '-')}</td><td>${esc(r.c.product_name || '-')}<small class="pn-sm" style="display:block">${esc(r.c.reason || '-')}${r.sus ? ' · <b>şüpheli</b>' : ''}</small></td><td>${r.p ? `<span class="pn-tag ok">Video var</span><small class="pn-sm" style="display:block">${esc(new Date(r.p.recorded_at).toLocaleDateString('tr-TR'))}</small>` : '<span class="pn-tag">Yok</span>'}</td><td>${r.sus || r.p ? `<button class="btn sm" type="button" data-kk="${i}">İtiraz metni</button>` : ''}</td></tr>`).join('')}</tbody></table></div><div id="kk-txt"></div>` : '<p class="pn-p">Son 30 günde iade yok.</p>'}</section>
+  <section class="pn-card"><h2>Son paketleme kayıtları</h2>${pp.length ? `<ul class="pn-pay">${pp.slice(0, 15).map((p) => `<li><span>${esc(p.order_number || p.ref)} · ${esc(new Date(p.recorded_at).toLocaleString('tr-TR'))}</span><b>${fmtIn(+p.seconds)} sn</b></li>`).join('')}</ul>` : '<p class="pn-p">Henüz kayıt yok. İlk paketi kaydet.</p>'}</section>`;
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-kk]'); if (!b) return; const r = rows[+b.dataset.kk]; $('#kk-txt').innerHTML = `<h3>${esc(r.c.order_number)} için itiraz metni</h3><pre class="pn-pre" id="kk-pre">${esc(txt(r))}</pre><div class="pn-row"><button class="btn pri" type="button" data-copy="kk-pre">Metni kopyala</button></div><p class="pn-sm">Trendyol satıcı panelinde iade itirazı açarken yapıştır${r.p ? ' ve telefonundaki videoyu ekle' : ''}. Kararı Trendyol verir.</p>`; });
+  const f = $('#f-kk'); if (!f) return;
+  let stream = null, rec = null, timer = null, raf = 0, scanning = false;
+  const stopAll = () => { cancelAnimationFrame(raf); clearInterval(timer); stream?.getTracks().forEach((t) => t.stop()); stream = null; scanning = false; const c = $('#kk-cam'); if (c) c.hidden = true; };
+  const cam = async () => { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }); const v = $('#kk-v'); v.srcObject = stream; await v.play(); $('#kk-cam').hidden = false; return v; };
+  const paint = (v, label) => { const c = $('#kk-c'); if (!c) return; const g = c.getContext('2d'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480; const loop = () => { if (!stream) return; g.drawImage(v, 0, 0, c.width, c.height); if (label) { const s = Math.max(16, c.width / 32); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, c.height - s * 2.2, c.width, s * 2.2); g.fillStyle = '#fff'; g.font = `600 ${s}px system-ui,sans-serif`; g.fillText(`${label} · ${new Date().toLocaleString('tr-TR')} · Calfa`, s * 0.6, c.height - s * 0.75); } raf = requestAnimationFrame(loop); }; loop(); return c; };
+  $('#kk-scan').addEventListener('click', async () => {
+    if (!('BarcodeDetector' in window)) return toast('Bu tarayıcı barkod okumayı desteklemiyor; numarayı elle yaz.', true);
+    try { const v = await cam(); paint(v, ''); scanning = true; const det = new BarcodeDetector(); $('#kk-t').textContent = 'Barkodu kameraya göster…';
+      while (scanning) { const r = await det.detect(v).catch(() => []); if (r[0]?.rawValue) { f.ref.value = r[0].rawValue.slice(0, 60); toast('Okundu: ' + f.ref.value); break; } await new Promise((ok) => setTimeout(ok, 300)); }
+    } catch (e) { toast('Kamera açılamadı: ' + e.message, true); } stopAll();
+  });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (rec) return; const ref = f.ref.value.trim(); const l = lines.find((x) => x.order_number === ref || x.package_id === ref); const ord = l?.order_number || null;
+    try { const v = await cam(); const c = paint(v, 'Sipariş ' + (ord || ref)); const mt = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((m) => window.MediaRecorder?.isTypeSupported?.(m)); if (!mt) throw new Error('Bu tarayıcı video kaydını desteklemiyor.');
+      const parts = [], t0 = Date.now(); rec = new MediaRecorder(c.captureStream(15), { mimeType: mt, videoBitsPerSecond: 1500000 }); rec.ondataavailable = (ev) => ev.data.size && parts.push(ev.data);
+      rec.onstop = async () => { const sec = (Date.now() - t0) / 1000; stopAll(); rec = null; const blob = new Blob(parts, { type: mt.split(';')[0] }), ext = mt.includes('mp4') ? 'mp4' : 'webm';
+        const name = `calfa-paket-${(ord || ref).replace(/[^\w-]/g, '')}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${ext}`;
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+        const { error } = await sb.from('pack_proofs').insert({ store_id: S.store.id, ref, order_number: ord, file_name: name, sha256: await sha256hex(blob), bytes: blob.size, seconds: Math.round(sec * 10) / 10 });
+        if (error) return toast('Video indirildi ama kayıt yazılamadı: ' + error.message, true);
+        toast(`Kaydedildi${ord ? '' : ' (sipariş eşleşmedi, numara olduğu gibi saklandı)'}. Videoyu silme.`); vKalkan(); };
+      rec.start(1000); $('#kk-go').disabled = true; timer = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); $('#kk-t').textContent = `Kaydediliyor: ${s} sn`; if (s >= 30) rec?.stop(); }, 500);
+    } catch (err) { stopAll(); rec = null; toast('Kayıt başlatılamadı: ' + err.message, true); }
+  });
+  $('#kk-stop').addEventListener('click', () => { if (rec) rec.stop(); else stopAll(); });
+}
 
 // ---------- Satışlar ve kâr
 // Kategori ve marka bazında ciro ve net kâr
