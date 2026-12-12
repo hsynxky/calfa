@@ -1145,5 +1145,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('sb').classList.contains('open')) { sbSet(false); tg.focus(); } });
   new MutationObserver(() => { if (!$('sb').classList.contains('open') && tg.getAttribute('aria-expanded') === 'true') sbSet(false); }).observe($('sb'), {attributes: true, attributeFilter: ['class']});
   if (!store.get('calfa-demo') && store.get('calfa-auth')) $('demo-pill').textContent = 'Önizleme: hesabın açıldı, mağazan bağlanana kadar örnek veriler gösteriliyor.';
+  window.CALFA_DASH = { V, ACT, DS, dsave, reV, show, esc, tl, tl0, cards, note, bd, tbl, toast, openM, closeM, mHead, showUndo, $, view };
+  (window.CALFA_DASH_EXT || []).forEach((f) => f(window.CALFA_DASH));
   paintStore(); show();
 }
