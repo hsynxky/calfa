@@ -1,6 +1,6 @@
 # Calfa: devir notu
 
-Tarih: 11 Aralık 2026. Bu dosya projenin bugünkü durumunu, şimdiye kadar yapılanları, sıradaki işleri ve ileride eklenebilecekleri tek yerde toplar. Kod deposunda (`DEVIR-NOTU.md`) ve proje dosyalarında aynı kopya var.
+Son güncelleme: 12 Aralık 2026. Bu dosya projenin bugünkü durumunu, şimdiye kadar yapılanları, sıradaki işleri ve ileride eklenebilecekleri tek yerde toplar. Kod deposunda (`DEVIR-NOTU.md`) ve proje dosyalarında aynı kopya var.
 
 ---
 
@@ -8,8 +8,9 @@ Tarih: 11 Aralık 2026. Bu dosya projenin bugünkü durumunu, şimdiye kadar yap
 
 Calfa, Trendyol satıcıları için yapay zekâ destekli bir yönetim platformu (Hepsiburada desteği daha sonra gelecek). İki parçadan oluşur:
 
-- **Tanıtım sitesi:** Ana sayfa, 26 ürün sayfası, fiyatlar, pilot başvurusu, yasal sayfalar ve yardım botu.
-- **Gerçek panel (`panel.html`):** Satıcı kaydolur, Trendyol API bilgilerini girer. Sorular, siparişler, ürünler, hakediş ve buybox verisi otomatik çekilir. 31 ekranda iş yapılır.
+- **Tanıtım sitesi:** Ana sayfa, 66 ürünün her biri için tanıtım sayfası, yedi gruplu ürünler sayfası, fiyatlar, pilot başvurusu, yasal sayfalar ve yardım botu.
+- **Demo panel (`dashboard.html`):** Kayıt olmadan örnek mağaza verisiyle bütün araçlar denenir; veri yalnızca tarayıcıda kalır.
+- **Gerçek panel (`panel.html`):** Satıcı kaydolur, Trendyol API bilgilerini girer. Sorular, siparişler, ürünler, hakediş ve buybox verisi otomatik çekilir. Yaklaşık 75 ekranda iş yapılır.
 
 Marka renkleri koyu yeşil `#14532d` ve safran `#f6b81a`. Yazı tipi Figtree.
 
@@ -31,7 +32,7 @@ Marka renkleri koyu yeşil `#14532d` ve safran `#f6b81a`. Yazı tipi Figtree.
 
 ```
 web/                 Site ve panel (statik dosyalar)
-  index.html, urunler.html, fiyatlar.html, pilot.html, 26 ürün sayfası, yasal sayfalar
+  index.html, urunler.html, fiyatlar.html, pilot.html, 66 ürün sayfası, yasal sayfalar (toplam 80 html)
   panel.html         Gerçek panel
   dashboard.html     Örnek verili demo panel (#demo)
   assets/panel.js    Panelin bütün ekranları (tek dosya)
@@ -39,9 +40,9 @@ web/                 Site ve panel (statik dosyalar)
   assets/app.js      Site etkileşimleri (stüdyo demo, soru demo vb.)
   sw.js, manifest    Telefona uygulama olarak kurulum (PWA) ve anlık bildirim
 worker/index.js      Cloudflare Worker: /api/stt (ses→yazı), /api/fx (TCMB kuru), /api/scene (AI sahne)
-supabase/migrations  Veritabanı şeması (13 dosya)
-supabase/functions   Sunucu fonksiyonları (11 adet + _shared)
-tests/               Otomatik testler (npm test, 38 test)
+supabase/migrations  Veritabanı şeması (17 dosya)
+supabase/functions   Sunucu fonksiyonları (13 adet + _shared)
+tests/               Otomatik testler (npm test, 72 test)
 ```
 
 ### Sunucu fonksiyonları (Supabase Edge Functions)
@@ -78,7 +79,9 @@ Satıcıların Trendyol anahtarları kodda tutulmaz. Satıcı kendisi girer, Vau
 ## 3. Şimdiye kadar yapılanlar
 
 ### Site
-- Ana sayfa, 26 ürün sayfası, `urunler.html` (üç grup: Temel araçlar, Satış araçları, Büyüme ve ekip), fiyatlar, pilot başvurusu.
+- Ana sayfa, 66 ürün sayfası, `urunler.html` (yedi grup: Temel 12, Satış 12, Büyüme ve ekip 8, Teklif ve saha 8, Site/ilan/takvim 9, Sipariş ve alım 8, Sektör ve ekip 9), fiyatlar, pilot başvurusu.
+- Ürünler menüsü iki bölmeli: solda yedi grup (fare kısa süre durunca açılır, çapraz geçişte karışmaz), sağda iki sütun. Ürünün üstüne gelince küçük önizleme açılır ve yalnızca aynı sütundaki alttaki ürünler kayar. Menünün beyaz alanı sabit boyda (520 px), esnemez.
+- Ana sayfada "Yeni: set, lansman ve fiyat deneyi", "Yeni: para, kargo ve stok" ve dört işletme grubu bölümü; her araç önizlemeli kartla.
 - Yasal sayfalar: KVKK, gizlilik, kullanım şartları, güvenlik. **Hepsi taslak, avukat kontrolü gerekir.**
 - Logo, yardım botu (sağ altta, mikrofonla yazma destekli, Whisper ile ses→yazı), soru-cevap ve stüdyo demoları.
 - Örnek verilerde gerçek şirket adı kullanılmadı, "Örnek" olarak işaretli.
@@ -86,7 +89,7 @@ Satıcıların Trendyol anahtarları kodda tutulmaz. Satıcı kendisi girer, Vau
 - Ürün sayfalarındaki vaatler panelle karşılaştırıldı. Yapılamayanların metni gerçeğe uyduruldu (bölüm 5).
 - Soru cevaplama süresi her yerde **12 saat** olarak düzeltildi (önceden 9 saat yazıyordu).
 
-### Panel (31 ekran; işletme araçlarıyla birlikte 69)
+### Panel (yaklaşık 75 ekran)
 **Temel araçlar**
 - **Özet:** 7 günlük ciro, kâr, sipariş, bekleyen soru, mağaza sağlığı, haftanın tek işi.
 - **Sorular:** Taslak, kaynak gösterme, yasaklı kelime kontrolü, 10–2.000 karakter sınırı, onaylı ve otomatik mod.
@@ -198,7 +201,7 @@ Bunlar ücretli servis, resmî entegrasyon, lisans ya da insan kararı gerektird
    - buybox isteğindeki `storeFrontCode: TR` başlığı (gerçek mağazayla hiç denenmedi),
    - hakediş ekstresinin işaretleri. Trendyol borç/alacak işaretini belgelemiyor; ilk kullanımda rakamlar ekstreyle karşılaştırılmalı.
    - fiyat gönderimi ve geri alma.
-2. **Haftalık rapor e-postası.** Kod hazır, yayında. Resend'de yalnızca gönderim yetkili bir anahtar oluşturup Supabase'e `RESEND_API_KEY` sırrı olarak eklemen yeterli. Resend'in ücretsiz katmanında ayda 3.000 e-posta var.
+2. **Haftalık rapor e-postası.** Kod hazır, yayında. **Karar bekliyor:** thread'deki "Resend anahtarı oluşturayım mı?" kartı cevaplanmadı. Resend'de yalnızca gönderim yetkili bir anahtar oluşturup Supabase'e `RESEND_API_KEY` sırrı olarak eklemen yeterli. Resend'in ücretsiz katmanında ayda 3.000 e-posta var.
 3. **Yasal sayfalar.** KVKK, gizlilik ve kullanım şartları taslak; yayından önce bir avukata kontrol ettirilmeli.
 4. **Hepsiburada bağlantısı.** Sitede her yerde "yakında" yazıyor. Merchant API ile soru, sipariş, ürün ve buybox eklenecek. Panelin yapısı buna hazır.
 5. **Ödeme ve abonelik.** Fiyatlar sayfası var ama ödeme altyapısı yok. Başlangıçta havale ve elle aktivasyon ücretsiz bir yol.
@@ -243,7 +246,7 @@ Hâlâ yapılabilecekler:
 
 ## 7. Teknik notlar (geliştirici için)
 
-- **Test:** `npm test` (47 test). Kâr formülü `supabase/functions/_shared/tools.ts` dosyasında, panel aynı formülü kullanır. Otomasyonun yan etkisiz parçaları `automation/reprice.ts` ve `automation/extra.ts` dosyalarında, testleriyle birlikte.
+- **Test:** `npm test` (72 test). Kâr formülü `supabase/functions/_shared/tools.ts` dosyasında, panel aynı formülü kullanır. Otomasyonun yan etkisiz parçaları `automation/reprice.ts` ve `automation/extra.ts` dosyalarında, testleriyle birlikte.
 - **Yayın:** `main` dalına push → Cloudflare otomatik derler. Derleme durumu GitHub'da commit'in check-runs bölümünde görünür.
 - **Veritabanı değişikliği:** Yeni migration dosyası eklenir ve Supabase'e uygulanır.
 - **İki adımlı giriş:** `20261212090000_mfa.sql` tüm tablolara kısıtlayıcı "mfa required" politikası ekler. Yeni tablo eklenince bu politika o tabloya da eklenmeli (migration'daki döngü yeniden çalıştırılabilir).
@@ -266,3 +269,33 @@ Abonelik bitse bile bunlar senin hesaplarında kalır:
 - [ ] Yapay zekâ anahtarı (Gemini ya da Claude), Supabase sırlarında
 
 Kodun tamamı GitHub'da ve proje dosyalarındaki `calfa-app/` yedeğinde duruyor. Başka bir geliştirici ya da yeni bir Claude oturumu bu dosyayı ve README'yi okuyarak devam edebilir.
+
+---
+
+## 9. Kısa özet: yapılanlar ve bundan sonrası
+
+### Bugüne kadar (özet)
+- **Faz 1-9:** Tanıtım sitesi, gerçek panel (Supabase + Trendyol API), demo panel, yardım botu, stüdyo, otomasyonlar, ekip rolleri, iki adımlı giriş, PWA, rakip araştırmasından gelen eklemeler, Kaçak Avcısı.
+- **Faz 10-11:** Pazaryeri dışındaki işletmeler için 34 araç (teklif, saha, site, ilan, takvim, sipariş, sektör). Zor 14 iş ertelendi (bölüm 3).
+- **Site düzeni (12 Aralık):** İki bölmeli Ürünler menüsü, grup sayfaları (`urunler.html#g-N`), ana sayfa önizlemeleri, menü hareket düzeltmeleri.
+- **Faz 12:** Nakit Takvimi, Desi Düşürücü, Ölü Stok Eritici.
+- **Faz 13:** Set Önerici, Lansman Planı, Fiyat Deneyi.
+
+### Bundan sonra yapmak istediklerim (öncelik sırasıyla)
+1. **Gerçek mağazayla pilot** (bölüm 4, madde 1). Özellikle hakediş işaretleri, buybox başlığı, fiyat gönderme/geri alma. Yeni araçlardan Nakit Takvimi (ödeme günleri), Ölü Stok Eritici ve Fiyat Deneyi (sipariş adetleri) gerçek veriyle kontrol edilmeli.
+2. **Resend kararı:** Cevap gelirse yalnızca gönderim yetkili anahtar açılır, kullanıcı Supabase'e `RESEND_API_KEY` olarak ekler. Ücretsiz.
+3. **Yasal sayfaların avukat kontrolü.**
+4. **Ödeme:** Başta havale ve elle aktivasyon (ücretsiz). Kart altyapısı sonra.
+5. **Hepsiburada bağlantısı** (Merchant API). Sitede "yakında".
+6. **Fotoğraftan yayına için Trendyol'a doğrudan ürün oluşturma** (kategori özelliği eşleştirmesi).
+7. **Küçük ücretsiz eklemeler:** Telegram uyarısı, saatlik planlı kampanya fiyatı, tedarikçi sipariş geçmişi, Set Önerici'den doğrudan set ilanı taslağı (Trendyol ürün oluşturma gelince), Fiyat Deneyi haftası değişince anlık bildirim.
+8. **Sonra:** n11, Amazon TR, Shopify; özel alan adı (satın alma kullanıcının kararı).
+
+### Yapılmayacaklar (kural: ücretsiz seçenek yoksa yapmıyoruz)
+Ücretli WhatsApp API, SMS/telefon doğrulama, sesli bot, e-fatura entegratörü, ücretli veri kazıma. Klinik, kredi/sigorta, aday eleme ve hukuki karar araçları hiç yapılmayacak.
+
+### Yeni bir oturum nasıl devam eder?
+1. Bu dosyayı ve `README.md`'yi oku.
+2. `npm test` ile testleri çalıştır (72 test).
+3. Yeni araç eklerken izlenen yol: hesap `web/assets/biz-core*.js` + test, ürün sayfası (stok-tahmini.html şablonu), demo `dash-biz*.js` ve `dashboard.html` menüsü, panel `panel-biz*.js` ve `panel.html` menüsü, Ürünler menüsü (74+ html'deki mega), `urunler.html`, ana sayfa, `catalog.js`, `helpbot.js`.
+4. `main`'e push otomatik yayınlar; derleme sonucu commit'in check-runs bölümünde.
