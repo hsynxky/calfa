@@ -6,6 +6,8 @@ if (P && B) {
 const { sb, S, $, esc, view, toast, ago, fnErr, tl, tl0, pct, numIn, fmtIn, headNo, kpi, csvDl, canWrite, canAnswer, needStore, VIEWS } = P;
 
 // ---------- ortak ----------
+// Her çizimde yeni kapsayıcı: olay dinleyicileri eski ekranlarda birikmez.
+const wrapView = () => { const V = document.createElement('div'); V.append(...view.childNodes); view.append(V); return V; };
 const tok = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const pubUrl = (t, extra = '') => new URL('b.html?t=' + encodeURIComponent(t) + extra, location.href).href;
 const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
@@ -166,12 +168,13 @@ async function quoteEditor(id) {
     if (nr) { toast(msg); quoteEditor(id); }
   };
   const rerender = async () => { r.data = d; d.versions[d.versions.length - 1] = draft; const t = r.data; await sb.from('biz_records').update({ data: t }).eq('id', id); quoteEditor(id); };
-  view.addEventListener('change', (e) => {
+  const V = wrapView();
+  V.addEventListener('change', (e) => {
     const i = e.target.closest('[data-f="item"]'); if (!i) return;
     const it = (pl.data.items || []).find((x) => x.name === i.value); if (!it) return;
     const l = draft.options[+i.dataset.o].lines[+i.dataset.l]; read(); Object.assign(l, { item: it.name, code: it.code, unit: it.unit, price: it.price, cost: it.cost }); rerender();
   });
-  view.addEventListener('click', async (e) => {
+  V.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.matches('[data-qq]')) { read(); $('#bz-ask').textContent = d.questions_public.map((x, i) => `${i + 1}. ${x}`).join('\n') || 'Sormak istediklerini işaretle.'; return; }
     if (t.dataset.add != null) { read(); draft.options[+t.dataset.add].lines.push({ item: '', code: '', qty: 1, unit: 'adet', price: null, cost: null }); return rerender(); }

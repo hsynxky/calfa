@@ -218,3 +218,13 @@ body[data-role=izleyici] #b-sync,body[data-role=destek] #b-sync{display:none}
 .pn-note.bad{border-color:#e7a39a;background:var(--red-bg,#fdeceb)}
 .pn-tag.warn{background:var(--amber-bg,#fdf4dc);color:var(--ink)}
 @media (max-width:700px){.bz-two{grid-template-columns:1fr}}
+.bz-photos{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.bz-photos figure{margin:0;display:grid;gap:4px}
+.bz-photos img{width:140px;height:105px;object-fit:cover;border-radius:10px;border:1px solid var(--line-2)}
+.bz-ba{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.bz-ba figure{margin:0;display:grid;gap:6px;border:1px dashed var(--line-2);border-radius:10px;padding:8px;min-height:90px}
+.bz-ba img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.bz-dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:6px 0;font-size:14px}
+.bz-dl dt{color:var(--muted)}
+.bz-dl dd{margin:0}
+.bz-inl{display:flex!important;align-items:center;gap:8px;flex-direction:row!important}
