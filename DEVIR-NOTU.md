@@ -170,6 +170,10 @@ Bunlar sitede önceden vaat ediliyordu. Ücretsiz ya da yasal bir yolu olmadığ
 
 Rakip araştırmasından sonra eklenenler (ayrıntı `RAKIP-ARASTIRMASI.md`): Trendyol hizmet bedeli ve stopaj (Kâr hesabı), tarife analizi (Kampanya hesaplayıcı), satışı duran ürünler (Özet), yavaş dönen stok (Stok tahmini), kategori ve marka kârlılığı (Satışlar), iki adımlı giriş (Ekip ve yetkiler).
 
+**Kaçak Avcısı (12 Aralık):** Panelde `Kaçak Avcısı` sayfası ve Özet kartı. Son 30 günde mağazadan sızan parayı TL olarak bulur, itiraz metni hazırlar. Gerçek ekstreyle doğrulanmalı (hakediş işaretleri pilotta kontrol edilecek).
+
+Sıradaki büyük fikirler (fikir belgesindeki sırayla): Soru doktoru, "Ya şöyle olursa?" kâr simülatörü, Onay kutusu, İade Kalkanı (paketleme videosu), Fotoğraftan yayına.
+
 Hâlâ yapılabilecekler:
 - **Telegram uyarısı** (bot ücretsiz) ve **saatlik planlı kampanya fiyatı** (otomasyona plan tablosu eklenir).
 - **Geciken ödeme uyarısı, teslim sözü önerisi, salt okuma ChatGPT/Claude bağlantısı:** pilot verisinden sonra.

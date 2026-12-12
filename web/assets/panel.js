@@ -100,7 +100,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
+const VIEWS = { ozet: vOzet, kacak: vKacak, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -674,13 +674,13 @@ async function vOzet() {
   const m = aggregate(lines, vm);
   const h = health({ waitH: qs.map((x) => (now - new Date(x.asked_at)) / 3600000), claims: cl.length, units: m.units, vs, bb });
   box.innerHTML = `<div class="pn-kpis">${kpi('Ciro (7 gün)', tl0(w1.rev), delta(w1.rev, w0.rev))}${kpi('Tahmini net kâr', w1.netCover ? tl0(w1.net) : '-', w1.netCover && w1.netCover < 0.99 ? `cironun %${Math.round(w1.netCover * 100)}'i için` : '')}${kpi('Sipariş', w1.orders, delta(w1.orders, w0.orders))}${kpi('Bekleyen soru', qs.length, '', qs.length ? 'warn' : '')}</div>
-  <div id="oz-all"></div><div id="oz-goal"></div><div id="oz-stop"></div>
+  <div id="oz-hunt"></div><div id="oz-all"></div><div id="oz-goal"></div><div id="oz-stop"></div>
   <section class="pn-card"><h2>Mağaza sağlığı <span class="pn-score ${h.total >= 80 ? 'ok' : h.total >= 60 ? 'wait' : 'bad'}">${h.total}/100</span></h2>
   <div class="pn-bars">${h.parts.map(([n, s, d]) => `<div class="pn-bar"><span>${n}</span><i><b style="width:${s}%" class="${s >= 80 ? 'ok' : s >= 60 ? 'wait' : 'bad'}"></b></i><small>${esc(d)}</small></div>`).join('')}</div>
   <p class="pn-sm">Calfa'nın kendi hesabıdır; Trendyol'un mağaza puanı API'de paylaşılmıyor.</p></section>
   <section class="pn-card"><h2>Uyarılar ${al.length ? `<span class="pn-tag">${al.length}</span>` : ''}</h2>${al.length ? `<ul class="pn-alerts">${al.map((a) => `<li data-al="${a.id}"><div><b>${esc(a.title)}</b><small>${esc(a.body || '')} · ${esc(ago(a.created_at))}</small></div><button class="btn sm" type="button">Okundu</button></li>`).join('')}</ul>` : `<p class="pn-p">Yeni uyarı yok. <a href="#kurallar">Kurallar</a> sayfasından hangi durumda uyarı alacağını seç.</p>`}</section>
   <section class="pn-card"><h2>Bu hafta en çok satanlar</h2>${w1.rows.length ? `<ol class="pn-top5">${w1.rows.slice(0, 5).map((r) => `<li><span>${esc(r.name)}</span><b>${r.units} adet · ${tl0(r.rev)}</b></li>`).join('')}</ol>` : '<p class="pn-p">Bu hafta satış yok ya da siparişler henüz çekilmedi.</p>'}</section>`;
-  goalCard($('#oz-goal'), lines, vm); allStores($('#oz-all')); stopped($('#oz-stop'), vs, lines);
+  huntCard($('#oz-hunt')).catch(() => {}); goalCard($('#oz-goal'), lines, vm); allStores($('#oz-all')); stopped($('#oz-stop'), vs, lines);
   for (const li of box.querySelectorAll('[data-al]')) li.querySelector('button').addEventListener('click', async () => {
     const { error } = await sb.from('alerts').update({ read_at: new Date().toISOString() }).eq('id', li.dataset.al);
     if (error) return toast(error.message, true); li.remove(); badge();
@@ -818,6 +818,80 @@ async function vHakedis() {
   <section class="pn-card"><h2>Kesinti faturaları</h2>${dds.length ? `<ul class="pn-pay">${dds.map(([k, v]) => `<li><span>${esc(k)}</span><b>${tl(v)}</b></li>`).join('')}</ul>` : '<p class="pn-p">Son 30 günde kesinti faturası yok.</p>'}${disc.length ? `<p class="pn-sm">${disc.length} indirim, kupon ya da provizyon kaydı net hakedişe dahil edildi.</p>` : ''}</section></div>
   <p class="pn-sm">Veriler ${esc(ago(S.store.finance_synced_at))} güncellendi. Kayıtlar sipariş teslim edildikten sonra oluşur; bu yüzden son günlerin satışları henüz görünmeyebilir. Calfa'nın kontrolüdür, kesin tutar Trendyol cari hesap ekstresindedir.</p>`;
   $('#hk-csv')?.addEventListener('click', () => csvDl('calfa-hakedis-itiraz.csv', [['Sipariş no', 'Barkod', 'Ürün', 'Sorun', 'Açıklama', 'Beklenen', 'Ekstrede', 'Fark'], ...issues.map((i) => [i.order, i.barcode, i.name, i.kind, i.note, i.expected?.toFixed?.(2) ?? '', i.actual?.toFixed?.(2) ?? '', i.diff?.toFixed?.(2) ?? ''])]));
+}
+
+// ---------- Kaçak Avcısı
+// Son 30 günün verisinden mağazadan sızan parayı bulur. Her kalem: kesin (itiraz/düzeltme), kontrol (doğrulanmalı), tahmini, sermaye.
+const HUNT_ORD = { kesin: 0, duzelt: 1, kontrol: 2, tahmini: 3, sermaye: 4 };
+const HUNT_PREV = /kusur|hasar|bozuk|yanl[ıi]ş|eksik|farkl[ıi]|k[üu]ç[üu]k|b[üu]y[üu]k|dar |dar$|bol |bol$|kal[ıi]p|beden|renk/i;
+async function huntData() {
+  const [vs, lines, st, cl] = await Promise.all([loadVariants(), loadLines(30), q('settlements', '*', (x) => x.gte('tx_date', sinceISO(31)).order('tx_date', { ascending: false }), 10000), loadClaims(30)]);
+  return { vs, lines, st, cl };
+}
+function huntCompute({ vs, lines, st, cl }, now = Date.now()) {
+  const vm = vmapOf(vs), out = [];
+  const name = (b, n) => n || (vm.get(b) ? vName(vm.get(b)) : b || '-');
+  // 1) Hakediş: fazla kesilen komisyon, eksik hakediş kaydı, iadede geri gelmeyen komisyon
+  const set = st.filter((r) => r.kind === 'settlement');
+  if (set.length) {
+    const iss = finCheck(set, lines, now);
+    const over = iss.filter((i) => i.diff > 0.5);
+    if (over.length) out.push({ id: 'kom', kind: 'kesin', title: 'Fazla kesilen komisyon', amount: over.reduce((t, i) => t + i.diff, 0), why: 'Ekstredeki komisyon, siparişteki orandan ya da tutardan fazla.', fix: 'İtiraz metnini kopyala, Trendyol satıcı panelinde destek talebi aç.', rows: over.map((i) => ({ k: i.order, n: name(i.barcode, i.name), d: i.note, v: i.diff })), claim: true });
+    const miss = iss.filter((i) => i.kind === 'Hakediş kaydı yok');
+    if (miss.length) out.push({ id: 'hak', kind: 'kontrol', title: 'Hakedişi görünmeyen teslimatlar', amount: miss.reduce((t, i) => { const l = lines.find((x) => x.order_number === i.order); return t + (+i.expected || 0) * (1 - (+(l?.commission ?? 0)) / 100); }, 0), why: 'Teslim edileli 7 günden fazla olmuş ama ekstrede satış kaydı yok. Tutar, komisyon düşülmüş tahmini hakediştir.', fix: 'Cari hesap ekstresinde kontrol et; gerçekten yoksa itiraz et.', rows: miss.map((i) => { const l = lines.find((x) => x.order_number === i.order); return { k: i.order, n: name(i.barcode, i.name), d: i.note, v: (+i.expected || 0) * (1 - (+(l?.commission ?? 0)) / 100) }; }), claim: true });
+    const sales = set.filter((r) => r.tx_type === 'Sale');
+    const rc = iss.filter((i) => i.kind === 'İadede komisyon geri gelmemiş').map((i) => { const s = sales.find((x) => x.order_number === i.order && x.barcode === i.barcode); return { ...i, diff: absN(s?.commission_amount) }; });
+    if (rc.length) out.push({ id: 'irc', kind: 'kesin', title: 'İadede geri gelmeyen komisyon', amount: rc.reduce((t, i) => t + i.diff, 0), why: 'Ürün iade edildi ama satışta kesilen komisyon iade kaydında geri verilmemiş.', fix: 'İtiraz metnini kopyala, destek talebi aç.', rows: rc.map((i) => ({ k: i.order, n: name(i.barcode, i.name), d: i.note, v: i.diff })), claim: true });
+    // Aynı gün, aynı açıklama ve aynı tutarla iki kez kesilen fatura
+    const ded = st.filter((r) => r.tx_type === 'DeductionInvoices'), seen = new Map(), dup = [];
+    for (const r of ded) { const amt = absN((+r.debt || 0) - (+r.credit || 0)); const k = String(r.tx_date).slice(0, 10) + '|' + (r.description || '').replace(/\s*[A-Z]{2,}\d[\w./-]*\s*$/, '') + '|' + amt.toFixed(2); if (seen.has(k)) dup.push({ r, amt }); else seen.set(k, r); }
+    if (dup.length) out.push({ id: 'dup', kind: 'kontrol', title: 'İki kez kesilmiş olabilecek faturalar', amount: dup.reduce((t, x) => t + x.amt, 0), why: 'Aynı gün, aynı açıklama ve aynı tutarla birden fazla kesinti faturası var.', fix: 'Fatura numaralarını ekstrede karşılaştır; mükerrerse itiraz et.', rows: dup.map(({ r, amt }) => ({ k: new Date(r.tx_date).toLocaleDateString('tr-TR'), n: r.description || 'Kesinti faturası', d: 'Aynı kesinti ikinci kez görünüyor.', v: amt })), claim: true });
+  }
+  // 2) Zararına satılan siparişler (maliyeti girilmiş ürünlerde)
+  const neg = new Map();
+  for (const l of lines) { if (CANCEL.includes(l.status)) continue; const n = lineNet(l, vm); if (n == null || n >= -0.5) continue; const b = neg.get(l.barcode) || { b: l.barcode, n: name(l.barcode, l.product_name), loss: 0, cnt: 0, disc: 0 }; b.loss += -n; b.cnt += l.qty || 1; b.disc += +l.seller_discount || 0; neg.set(l.barcode, b); }
+  if (neg.size) { const rs = [...neg.values()].sort((a, b) => b.loss - a.loss); out.push({ id: 'zar', kind: 'duzelt', title: 'Zararına satılan ürünler', amount: rs.reduce((t, r) => t + r.loss, 0), why: 'Komisyon, kargo, KDV ve maliyet düşülünce bu satışlar zarar ettirdi.', fix: 'Fiyatı ya da alt sınırı yükselt, kampanya ve kupondan çıkar.', go: ['#urunler', 'Fiyat ve alt sınır'], rows: rs.map((r) => ({ k: r.cnt + ' adet', n: r.n, d: r.disc > 0 ? `Satıcı indirimi/kupon: ${tl(r.disc)}` : 'Fiyat maliyeti karşılamıyor', v: r.loss })) }); }
+  // 3) Önlenebilir iadeler: ürün ya da ilan kaynaklı nedenler, gidiş-dönüş kargo kaybı (tahmini)
+  const pv = cl.filter((c) => HUNT_PREV.test((c.reason || '') + ' ' + (c.customer_note || '')));
+  if (pv.length) { const by = new Map(); for (const c of pv) { const b = by.get(c.barcode) || { n: name(c.barcode, c.product_name), cnt: 0, loss: 0, r: {} }; b.cnt++; b.loss += 2 * (+(vm.get(c.barcode)?.cargo_cost) || 0); b.r[c.reason || '-'] = (b.r[c.reason || '-'] || 0) + 1; by.set(c.barcode, b); }
+    const rs = [...by.values()].sort((a, b) => b.cnt - a.cnt); const tot = rs.reduce((t, r) => t + r.loss, 0);
+    out.push({ id: 'iad', kind: 'tahmini', title: 'Önlenebilir iadeler', amount: tot, why: `Beden, renk, kusur gibi ilan ya da ürün kaynaklı ${pv.length} iade. Tutar, ürün kartındaki kargo bedeliyle gidiş-dönüş kargo kaybıdır${tot ? '' : ' (kargo bedeli girilmemiş)'}.`, fix: 'İlanı düzelt: beden tablosu, gerçek renk fotoğrafı, kalite kontrolü.', go: ['#iade', 'İade analizi'], rows: rs.map((r) => ({ k: r.cnt + ' iade', n: r.n, d: Object.entries(r.r).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} (${v})`).join(', '), v: r.loss })) }); }
+  // 4) Satışı duran ürünler: son 30 günün hızıyla haftalık kaçan kâr (tahmini)
+  const sold = new Map(); for (const l of lines) if (!CANCEL.includes(l.status)) { const s = sold.get(l.barcode) || { q: 0, rev: 0, net: 0, known: true }; s.q += l.qty; s.rev += +l.revenue; const n = lineNet(l, vm); if (n == null) s.known = false; else s.net += n; sold.set(l.barcode, s); }
+  const stp = vs.filter((v) => sold.has(v.barcode) && (v.on_sale === false || v.stock === 0)).map((v) => { const s = sold.get(v.barcode); return { v, s, wk: (s.known ? s.net : s.rev) / 30 * 7 }; }).filter((x) => x.wk > 0).sort((a, b) => b.wk - a.wk);
+  if (stp.length) out.push({ id: 'dur', kind: 'tahmini', title: 'Satışı duran ürünler (haftalık)', amount: stp.reduce((t, x) => t + x.wk, 0), why: 'Son 30 günde satan ama şu an satışta olmayan ya da stoğu biten ürünler. Tutar, bu hızla bir haftada kaçan net kârdır (maliyet yoksa ciro).', fix: 'Stok ekle ya da ürünü yeniden satışa aç.', go: ['#stok', 'Stok tahmini'], rows: stp.map((x) => ({ k: x.s.q + ' adet/30 gün', n: vName(x.v), d: x.v.on_sale === false ? 'Satışta değil' : 'Stok 0', v: x.wk })) });
+  // 5) Yavaş dönen stoğa bağlı sermaye (kayıp değil, nakde çevrilebilir)
+  const slow = vs.filter((v) => (v.stock || 0) > 0 && +v.cost > 0).map((v) => { const d = (sold.get(v.barcode)?.q || 0) / 30; return { v, left: d ? v.stock / d : Infinity, cap: v.stock * +v.cost }; }).filter((x) => x.left > 90).sort((a, b) => b.cap - a.cap);
+  if (slow.length) out.push({ id: 'ser', kind: 'sermaye', title: 'Rafta bekleyen sermaye', amount: slow.reduce((t, x) => t + x.cap, 0), why: 'Bu hızla 90 günden uzun yetecek ya da hiç satmayan stok, maliyet fiyatıyla.', fix: 'Kampanyaya sok, paket yap ya da yeni tedarik siparişini durdur.', go: ['#kampanya', 'Kampanya hesaplayıcı'], rows: slow.map((x) => ({ k: x.v.stock + ' adet', n: vName(x.v), d: x.left === Infinity ? '30 günde hiç satmadı' : `~${Math.round(x.left)} gün yeter`, v: x.cap })) });
+  const sum = (k) => out.filter((x) => k.includes(x.kind)).reduce((t, x) => t + x.amount, 0);
+  return { items: out.sort((a, b) => HUNT_ORD[a.kind] - HUNT_ORD[b.kind] || b.amount - a.amount), found: sum(['kesin', 'duzelt', 'kontrol']), est: sum(['tahmini']), cap: sum(['sermaye']), hasFin: set.length > 0, hasCost: vs.some((v) => v.cost != null) };
+}
+const HUNT_TAG = { kesin: ['ok', 'İtiraz edilebilir'], duzelt: ['wait', 'Düzeltilebilir'], kontrol: ['', 'Kontrol et'], tahmini: ['', 'Tahmini'], sermaye: ['', 'Sermaye'] };
+function huntClaimText(items) {
+  const rows = items.filter((x) => x.claim).flatMap((x) => x.rows.map((r) => `- ${r.k} · ${r.n}: ${x.title.toLocaleLowerCase('tr-TR')}, ${tl(r.v)} (${r.d})`));
+  return rows.length ? `Merhaba,\n\nCari hesap ekstremi siparişlerimle karşılaştırdığımda aşağıdaki kayıtlarda fark görüyorum:\n\n${rows.join('\n')}\n\nBu kayıtların kontrol edilmesini ve fark varsa hesabıma yansıtılmasını rica ederim.\n\nTeşekkürler.` : '';
+}
+async function vKacak() {
+  if (needStore()) return;
+  view.innerHTML = head('Kaçak Avcısı', 'Son 30 günün siparişlerini, hakediş ekstresini, iadeleri ve stoğu tarar; mağazandan sızan parayı TL olarak bulur ve her biri için ne yapacağını söyler.') + '<div id="kc"><p class="pn-p">Taranıyor…</p></div>';
+  bindSync(['orders', 'claims']);
+  if (!S.store.connected_at) { $('#kc').innerHTML = noConn(); return; }
+  const r = huntCompute(await huntData()), box = $('#kc'); if (!box) return;
+  const claim = huntClaimText(r.items);
+  box.innerHTML = `<div class="pn-kpis">${kpi('Bulunan para', tl0(r.found), 'itiraz edilecek, düzeltilecek ya da kontrol edilecek')}${kpi('Tahmini kaçan', tl0(r.est), 'önlenebilir iade, duran satış')}${kpi('Rafta bekleyen sermaye', tl0(r.cap), 'nakde çevrilebilir')}</div>
+  ${!r.hasFin || !r.hasCost ? `<p class="pn-note">${!r.hasFin ? 'Hakediş ekstresi henüz çekilmedi; komisyon ve kesinti kontrolleri için <a href="#hakedis">Hakediş kontrolü</a>nden güncelle. ' : ''}${!r.hasCost ? 'Ürün maliyetleri girilmemiş; zarar ve sermaye hesabı için <a href="#urunler">maliyetleri gir</a>.' : ''}</p>` : ''}
+  ${r.items.length ? r.items.map((x) => `<section class="pn-card"><h2>${esc(x.title)} <span class="pn-tag ${HUNT_TAG[x.kind][0]}">${HUNT_TAG[x.kind][1]}</span> <span class="pn-hunt-amt">${tl0(x.amount)}</span></h2><p class="pn-p">${esc(x.why)} <b>Ne yapmalı:</b> ${esc(x.fix)}${x.go ? ` <a href="${x.go[0]}">${esc(x.go[1])} →</a>` : ''}</p>
+    <div class="pn-tbl-w"><table class="pn-tbl"><tbody>${x.rows.slice(0, 15).map((w) => `<tr><td class="nowrap">${esc(w.k)}</td><td>${esc(w.n)}<small class="pn-sm" style="display:block">${esc(w.d)}</small></td><td class="r"><b>${tl(w.v)}</b></td></tr>`).join('')}</tbody></table></div>${x.rows.length > 15 ? `<p class="pn-sm">+${x.rows.length - 15} kayıt daha (CSV'de)</p>` : ''}</section>`).join('')
+  : '<div class="pn-empty"><b>Bu dönemde kaçak bulunmadı.</b><span>Komisyonlar tutuyor, zararına satış ve önlenebilir iade görünmüyor.</span></div>'}
+  ${claim ? `<section class="pn-card"><h2>Hazır itiraz metni</h2><p class="pn-p">Trendyol satıcı panelinde destek talebi açarken yapıştır. Göndermeden önce kayıtları ekstrede kontrol et.</p><pre class="pn-pre" id="kc-claim">${esc(claim)}</pre><div class="pn-row"><button class="btn pri" type="button" data-copy="kc-claim">Metni kopyala</button></div></section>` : ''}
+  <div class="pn-row"><button class="btn" type="button" id="kc-csv">Tüm bulguları indir (CSV)</button></div>
+  <p class="pn-sm">Calfa'nın kendi hesabıdır. "İtiraz edilebilir" ve "Kontrol et" tutarları Trendyol'un ekstresiyle doğrulanmalıdır; itirazın sonucunu Trendyol belirler. Tahmini tutarlar son 30 günün hızıyla hesaplanır.</p>`;
+  $('#kc-csv').addEventListener('click', () => csvDl(`calfa-kacak-${new Date().toISOString().slice(0, 10)}.csv`, [['Bulgu', 'Tür', 'Kayıt', 'Ürün / açıklama', 'Not', 'Tutar'], ...r.items.flatMap((x) => x.rows.map((w) => [x.title, HUNT_TAG[x.kind][1], w.k, w.n, w.d, w.v.toFixed(2)]))]));
+}
+async function huntCard(el) {
+  if (!el) return; const r = huntCompute(await huntData()); if (!el.isConnected || !r.items.length) return;
+  const top = r.items.filter((x) => x.kind !== 'sermaye').slice(0, 3);
+  el.innerHTML = `<section class="pn-card pn-hunt"><h2>Kaçak Avcısı <span class="pn-hunt-amt">${tl0(r.found + r.est)}</span></h2><p class="pn-p">Son 30 günde mağazandan sızan para: <b>${tl0(r.found)}</b> itiraz edilecek, düzeltilecek ya da kontrol edilecek; <b>${tl0(r.est)}</b> tahmini kaçan.${r.cap ? ` Ayrıca rafta <b>${tl0(r.cap)}</b> sermaye bekliyor.` : ''}</p>${top.length ? `<ul class="pn-pay">${top.map((x) => `<li><span>${esc(x.title)}</span><b>${tl0(x.amount)}</b></li>`).join('')}</ul>` : ''}<div class="pn-row"><a class="btn pri" href="#kacak">Ayrıntılar ve itiraz metni</a></div></section>`;
 }
 
 // ---------- Satışlar ve kâr

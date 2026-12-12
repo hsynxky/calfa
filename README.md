@@ -94,6 +94,11 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - Panel: Kâr hesabında Trendyol hizmet bedeli düğmesi ve stopaj notu; Kampanya hesaplayıcıda tarife analizi (4 fiyat/komisyon bandı); Özet'te satışı duran ürünler; Stok tahmininde yavaş dönen stok ve bağlı sermaye; Satışlar'da kategori ve marka kârlılığı.
 - `20261212090000_mfa.sql`: İki adımlı giriş (TOTP). `private.mfa_ok()` ve tüm tablolarda kısıtlayıcı "mfa required" politikası: doğrulanmış faktörü olan kullanıcı aal2 olmadan veri göremez. Panelde Ekip sayfasında açma/kapama, girişte kod ekranı.
 
+### Faz 8: Kaçak Avcısı
+
+- Panel `#kacak` sayfası ve Özet'te kart. `huntCompute()` son 30 günün siparişleri, hakediş ekstresi, iadeleri ve stoğundan kayıp kalemlerini çıkarır: fazla kesilen komisyon, iadede geri gelmeyen komisyon (itiraz edilebilir), zararına satış (düzeltilebilir), hakedişi görünmeyen teslimat ve mükerrer kesinti faturası (kontrol et), önlenebilir iade ve satışı duran ürün (tahmini), yavaş dönen stoğa bağlı sermaye. İtiraz kalemleri için hazır destek talebi metni ve CSV.
+- Fikir belgesi: "Calfa: çığır açacak ürün fikirleri" (Claude Docs). Sıradaki fikirler: Soru doktoru, Ya şöyle olursa? simülatörü, Onay kutusu, İade Kalkanı, Fotoğraftan yayına.
+
 ### Pazaryeri bilgisi
 - `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).
 - `src: 1` olan cevapların sonuna "kurallar değişebilir, güncel bilgi satıcı panelinde" notu eklenir. Rakamlar Aralık 2026 rehberlerinden alındı; yılda en az iki kez kontrol edilmeli.
