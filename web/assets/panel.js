@@ -100,7 +100,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, kacak: vKacak, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
+const VIEWS = { ozet: vOzet, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -540,7 +540,7 @@ async function vIlan() {
   <label>Ek bilgi (isteğe bağlı)<textarea name="note" rows="2" maxlength="500" placeholder="Örnek: Model 1.82 m, L beden giyiyor. Kumaş 160 gr/m²."></textarea><small>İlanda olmayan ama doğru olan bilgileri yaz; Calfa sadece bunları ekler.</small></label>
   <button class="btn pri" type="submit">Önerini hazırla</button></form></section><div id="il-out" aria-live="polite"></div>`;
   const f = $('#f-il');
-  const cur = () => { const p = ps.find((x) => x.ext_id === f.p.value); $('#il-cur').innerHTML = `<b>Şu anki başlık</b><p>${esc(p.title)} <span class="pn-sm">(${p.title.length} karakter)</span></p><b>Şu anki açıklama</b><p class="pn-desc">${esc((p.description || 'Açıklama yok.').slice(0, 600))}${(p.description || '').length > 600 ? '…' : ''}</p>`; };
+  const cur = () => { const p = ps.find((x) => x.ext_id === f.p.value); $('#il-cur').innerHTML = `<b>Şu anki başlık</b><p>${esc(p?.title || '')} <span class="pn-sm">(${(p?.title || '').length} karakter)</span></p><b>Şu anki açıklama</b><p class="pn-desc">${esc((p.description || 'Açıklama yok.').slice(0, 600))}${(p.description || '').length > 600 ? '…' : ''}</p>`; };
   if (S.carry?.title) { const t = S.carry.title.toLocaleLowerCase('tr'), hit = ps.find((x) => (x.title || '').toLocaleLowerCase('tr') === t) || ps.find((x) => (x.title || '').toLocaleLowerCase('tr').includes(t) || t.includes((x.title || '').toLocaleLowerCase('tr'))); if (hit) S.carry.product = hit.ext_id; else { f.note.value = S.carry.note; toast('Ürünü listeden seç; iade notu ek bilgiye yazıldı.'); S.carry = null; } }
   if (S.carry && ps.some((x) => x.ext_id === S.carry.product)) { f.p.value = S.carry.product; f.note.value = S.carry.note; toast('Not ek bilgiye aktarıldı.'); } S.carry = null;
   f.p.addEventListener('change', () => { cur(); $('#il-out').innerHTML = ''; }); cur();
@@ -892,6 +892,111 @@ async function huntCard(el) {
   if (!el) return; const r = huntCompute(await huntData()); if (!el.isConnected || !r.items.length) return;
   const top = r.items.filter((x) => x.kind !== 'sermaye').slice(0, 3);
   el.innerHTML = `<section class="pn-card pn-hunt"><h2>Kaçak Avcısı <span class="pn-hunt-amt">${tl0(r.found + r.est)}</span></h2><p class="pn-p">Son 30 günde mağazandan sızan para: <b>${tl0(r.found)}</b> itiraz edilecek, düzeltilecek ya da kontrol edilecek; <b>${tl0(r.est)}</b> tahmini kaçan.${r.cap ? ` Ayrıca rafta <b>${tl0(r.cap)}</b> sermaye bekliyor.` : ''}</p>${top.length ? `<ul class="pn-pay">${top.map((x) => `<li><span>${esc(x.title)}</span><b>${tl0(x.amount)}</b></li>`).join('')}</ul>` : ''}<div class="pn-row"><a class="btn pri" href="#kacak">Ayrıntılar ve itiraz metni</a></div></section>`;
+}
+
+// ---------- Soru doktoru
+// Aynı konu bir ürüne tekrar tekrar soruluyorsa ya da iade nedeni oluyorsa ilanda o bilgi eksiktir.
+const DOC_TOPICS = [
+  ['beden', 'Beden ve kalıp', /beden|kal[ıi]p|dar m[ıi]|bol m[ıi]|k[üu]ç[üu]k|b[üu]y[üu]k|boy[uü]m|kilom|kilo |numara|tam kal[ıi]p/i, /beden tablosu|kal[ıi]p|ölçü tablosu|manken/i, 'Beden tablosunu cm olarak ekle (göğüs, bel, boy) ve mankenin boyunu, giydiği bedeni yaz.'],
+  ['renk', 'Renk', /renk|ton|koyu|açık m[ıi]|fotoğraftaki gibi|solma|soluk/i, /renk|ton/i, 'Gün ışığında çekilmiş gerçek renk fotoğrafı ekle, rengi açıklamada adıyla yaz.'],
+  ['malzeme', 'Kumaş ve malzeme', /kuma[şs]|pamuk|keten|polyester|malzeme|terletir|kal[ıi]n m[ıi]|ince mi|i[çc]i/i, /%|pamuk|keten|polyester|malzeme|kuma[şs]/i, 'Kumaş içeriğini yüzde olarak ve kalınlığını yaz.'],
+  ['olcu', 'Ölçü ve boyut', /ölçü|ebat|boyut|kaç cm|cm mi|uzunluk|genişlik|yükseklik|santim|litre|kapasite/i, /\d+\s?(cm|mm|m|lt|l)\b|ebat|ölçü/i, 'Ölçüleri cm olarak ve bir ölçü görseliyle ekle.'],
+  ['bakim', 'Yıkama ve kullanım', /yıka|ütü|kurutma|makinede|nasıl kullan|bakım|çeker mi|çekme/i, /yıka|ütü|bakım|makine/i, 'Yıkama sıcaklığını, kurutma ve ütü talimatını yaz.'],
+  ['kargo', 'Kargo ve teslim', /kargo|ne zaman gelir|teslim|kaç gün|hızlı|bugün/i, /kargo|teslim|gün içinde/i, 'Kargoya veriliş süresini açıklamada belirt.'],
+  ['stok', 'Stok ve varyant', /stok|gelecek mi|ne zaman gelecek|tükendi|başka renk|başka beden|var mı/i, null, 'Tükenen varyantlar için stok tahmini sayfasından sipariş ver; sık sorulan varyantı eklemeyi düşün.'],
+  ['garanti', 'Garanti ve orijinallik', /garanti|orijinal|faturalı|sahte|ithalat/i, /garanti|orijinal|fatura/i, 'Garanti süresini ve fatura bilgisini yaz.'],
+];
+const docTopic = (t) => DOC_TOPICS.filter((x) => x[2].test(t || '')).map((x) => x[0]);
+function doctorCompute(qs, ps, cl, vs, now = Date.now()) {
+  const pm = new Map(ps.map((p) => [p.ext_id, p])), vm = vmapOf(vs), by = new Map();
+  const get = (id, name) => { if (!by.has(id)) by.set(id, { id, name: pm.get(id)?.title || name || 'Ürün', t: {} }); return by.get(id); };
+  for (const q0 of qs) {
+    const id = q0.product_ext_id || q0.product_name; if (!id) continue; const recent = now - new Date(q0.asked_at) <= 30 * DAYMS;
+    for (const k of docTopic(q0.text)) { const t = get(id, q0.product_name).t; t[k] = t[k] || { q: 0, q30: 0, q60: 0, r: 0, ex: [] }; t[k].q++; if (recent) t[k].q30++; else if (now - new Date(q0.asked_at) <= 60 * DAYMS) t[k].q60++; if (t[k].ex.length < 2) t[k].ex.push(q0.text); }
+  }
+  for (const c of cl) {
+    const id = vm.get(c.barcode)?.content_id || c.product_name; if (!id) continue;
+    for (const k of docTopic((c.reason || '') + ' ' + (c.customer_note || ''))) { const t = get(id, c.product_name).t; t[k] = t[k] || { q: 0, q30: 0, q60: 0, r: 0, ex: [] }; t[k].r++; }
+  }
+  const rows = [];
+  for (const p of by.values()) for (const [k, x] of Object.entries(p.t)) {
+    const tp = DOC_TOPICS.find((d) => d[0] === k), desc = (pm.get(p.id)?.title || '') + ' ' + (pm.get(p.id)?.description || '');
+    const score = x.q + x.r * 2; if (score < 2) continue;
+    rows.push({ pid: p.id, name: p.name, k, label: tp[1], q: x.q, q30: x.q30, q60: x.q60, r: x.r, ex: x.ex, missing: tp[3] ? !tp[3].test(desc) : false, fix: tp[4], score: score * (tp[3] && !tp[3].test(desc) ? 1.5 : 1), inStore: pm.has(p.id) });
+  }
+  return rows.sort((a, b) => b.score - a.score);
+}
+async function vDoktor() {
+  if (needStore()) return;
+  view.innerHTML = head('Soru doktoru', 'Aynı bilgi bir ürüne tekrar tekrar soruluyorsa ya da iade nedeni oluyorsa ilanda eksik demektir. Son 90 günün sorularını ve son 30 günün iadelerini konulara ayırır, ilana ne eklemen gerektiğini söyler.') + '<div id="dk"><p class="pn-p">İnceleniyor…</p></div>';
+  bindSync(['questions', 'products', 'claims']);
+  const [qs, ps, cl, vs] = await Promise.all([q('questions', 'product_ext_id, product_name, text, asked_at', (x) => x.gte('asked_at', sinceISO(90)), 5000), q('products', 'ext_id, title, description', undefined, 5000), loadClaims(30), loadVariants()]);
+  const box = $('#dk'); if (!box) return;
+  const rows = doctorCompute(qs, ps, cl, vs);
+  if (!rows.length) { box.innerHTML = `<div class="pn-empty"><b>Tekrar eden bir eksik görünmüyor.</b><span>${qs.length ? 'Sorular dağınık; aynı konu bir ürüne en az iki kez sorulunca burada görünür.' : 'Henüz soru yok.'}</span></div>`; return; }
+  const miss = rows.filter((r) => r.missing).length;
+  box.innerHTML = `<div class="pn-kpis">${kpi('Tekrar eden konu', rows.length, 'ürün × konu')}${kpi('İlanda eksik', miss, 'açıklamada hiç geçmiyor')}${kpi('İlgili iade', rows.reduce((t, r) => t + r.r, 0), 'son 30 gün')}</div>
+  <section class="pn-card"><h2>Reçeteler</h2><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th>Konu</th><th class="r">Soru</th><th class="r">İade</th><th>Ne eklemeli</th><th></th></tr></thead><tbody>
+  ${rows.slice(0, 40).map((r, i) => `<tr><td>${esc(r.name)}</td><td><b>${esc(r.label)}</b>${r.missing ? ' <span class="pn-tag bad">İlanda yok</span>' : ''}${r.ex.length ? `<small class="pn-sm" style="display:block">"${esc(r.ex[0].slice(0, 80))}"</small>` : ''}</td><td class="r">${r.q}${r.q60 || r.q30 ? `<small class="pn-sm" style="display:block">${r.q30} son 30 gün · ${r.q60} önceki</small>` : ''}</td><td class="r">${r.r || '-'}</td><td>${esc(r.fix)}</td><td>${r.inStore ? `<a class="btn sm" href="#ilan" data-dk="${i}">İlan yazarına aktar</a>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  <p class="pn-sm">"Son 30 gün · önceki" sayıları ilanı düzelttikten sonra soruların azalıp azalmadığını gösterir. Konular anahtar kelimeyle ayrılır; Calfa'nın tahminidir.</p></section>`;
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-dk]'); if (!b) return; const r = rows[+b.dataset.dk]; S.carry = { product: r.pid, note: (`Müşteriler "${r.label}" konusunu ${r.q} kez sordu${r.r ? `, ${r.r} iade bu nedenle` : ''}. ${r.fix} Bu bilgiyi açıklamaya doğal biçimde ekle; bilmediğin ölçüyü uydurma, yer tutucu bırak.`).slice(0, 500) }; });
+}
+
+// ---------- Ya şöyle olursa? (kâr simülatörü)
+// Son 30 günün gerçek satışlarını değiştirilmiş koşullarla yeniden hesaplar. Hesap koddadır; metin sadece alanları doldurur.
+function simParse(t) {
+  const o = {};
+  for (const part of (t || '').toLocaleLowerCase('tr-TR').replace(/(\d),(\d)/g, '$1.$2').split(/\s+ve\s+|,|;|\s+ama\s+|\s+ile\s+/)) Object.assign(o, simClause(part));
+  return o;
+}
+function simClause(s) {
+  const o = {};
+  const num = (re) => { const m = s.match(re); return m ? parseFloat(m[1]) : null; };
+  const up = (re) => re.test(s);
+  let v;
+  if ((v = num(/kargo[^0-9%]*?(\d+(?:\.\d+)?)\s*(?:tl|lira)?/)) != null) o.cargo = up(/kargo[^.]*?(düş|azal|ucuzla|indir)/) ? -v : v;
+  if ((v = num(/komisyon[^0-9]*?(\d+(?:\.\d+)?)/)) != null) o.com = up(/komisyon[^.]*?(düş|azal|indir)/) ? -v : v;
+  if ((v = num(/maliyet[^0-9%]*?%?\s*(\d+(?:\.\d+)?)/)) != null) o.cost = up(/maliyet[^.]*?(düş|azal|ucuzla)/) ? -v : v;
+  if ((v = num(/%\s*(\d+(?:\.\d+)?)\s*(?:indirim|ucuz)/) ?? num(/(\d+(?:\.\d+)?)\s*%?\s*indirim/)) != null) o.price = -v;
+  else if ((v = num(/%\s*(\d+(?:\.\d+)?)\s*zam/) ?? num(/(\d+(?:\.\d+)?)\s*%?\s*zam/) ?? num(/(?:fiyat|zam)[^0-9]*?%?\s*(\d+(?:\.\d+)?)/)) != null) o.price = up(/fiyat[^.]*?(düş|azal|indir)/) ? -v : v;
+  if ((v = num(/(?:satış|adet|sipariş)[^0-9]*?%?\s*(\d+(?:\.\d+)?)/)) != null) o.vol = up(/(satış|adet|sipariş)[^.]*?(düş|azal)/) ? -v : v;
+  return o;
+}
+function simRun(lines, vm, sc) {
+  const ok = lines.filter((l) => !CANCEL.includes(l.status)), by = new Map(); let base = 0, next = 0, rev0 = 0, rev1 = 0, known = 0;
+  for (const l of ok) {
+    const v = vm.get(l.barcode); if (!v || v.cost == null) continue; known++;
+    const qn = l.qty || 1, unit = +l.revenue / qn, c = +(l.commission ?? v.commission ?? 0), vat = +(l.vat_rate ?? v.vat_rate ?? 20), g = +(v.cargo_cost ?? 0), o = +(v.other_cost ?? 0), cost = +v.cost;
+    const a = profit({ price: unit, cost, commission: c, vat, cargo: g, other: o }).net * qn;
+    const p1 = unit * (1 + (sc.price || 0) / 100), q1 = qn * (1 + (sc.vol || 0) / 100);
+    const b = profit({ price: p1, cost: cost * (1 + (sc.cost || 0) / 100), commission: Math.max(0, c + (sc.com || 0)), vat, cargo: Math.max(0, g + (sc.cargo || 0)), other: o }).net * q1;
+    base += a; next += b; rev0 += +l.revenue; rev1 += p1 * q1;
+    const r = by.get(l.barcode) || { name: vName(v), a: 0, b: 0 }; r.a += a; r.b += b; by.set(l.barcode, r);
+  }
+  const rows = [...by.values()].map((r) => ({ ...r, d: r.b - r.a })).sort((x, y) => x.d - y.d);
+  return { base, next, rev0, rev1, rows, flip: rows.filter((r) => r.a >= 0 && r.b < 0), known, total: ok.length };
+}
+async function vSimule() {
+  if (needStore()) return;
+  const P = [['Kargo 10 TL artarsa', { cargo: 10 }], ['Komisyon 2 puan artarsa', { com: 2 }], ['Her şeye %10 indirim', { price: -10 }], ['%10 indirim, satış %30 artarsa', { price: -10, vol: 30 }], ['Maliyet %15 artarsa', { cost: 15 }], ['%5 zam, satış %10 düşerse', { price: 5, vol: -10 }]];
+  view.innerHTML = head('Ya şöyle olursa?', 'Bir değişikliğin aylık net kârına etkisini son 30 günün gerçek satışlarıyla hesaplar. Düz Türkçe yaz ya da alanları doldur.') + `<section class="pn-card"><form id="f-sim" class="pn-form"><label>Soru<input name="t" placeholder="Örnek: kargo 8 TL artarsa ve %10 indirim yaparsam ne olur?"></label>
+  <div class="pn-row" style="flex-wrap:wrap">${P.map(([t], i) => `<button class="btn sm" type="button" data-sp="${i}">${esc(t)}</button>`).join('')}</div>
+  <div class="pn-grid">${[['price', 'Fiyat değişimi (%)'], ['vol', 'Satış adedi değişimi (%)'], ['cargo', 'Kargo değişimi (TL/adet)'], ['com', 'Komisyon değişimi (puan)'], ['cost', 'Maliyet değişimi (%)']].map(([k, t]) => `<label>${t}<input class="pn-num" name="${k}" inputmode="decimal" placeholder="0"></label>`).join('')}</div>
+  <button class="btn pri" type="submit">Hesapla</button></form></section><div id="sim"></div>`;
+  bindSync(['orders']);
+  if (!S.store.connected_at) { $('#sim').innerHTML = noConn(); return; }
+  const [vs, lines] = await Promise.all([loadVariants(), loadLines(30)]); const vm = vmapOf(vs), f = $('#f-sim'); if (!f) return;
+  const fill = (o) => { for (const k of ['price', 'vol', 'cargo', 'com', 'cost']) f[k].value = o[k] != null ? fmtIn(o[k]) : ''; };
+  const run = () => {
+    const sc = {}; for (const k of ['price', 'vol', 'cargo', 'com', 'cost']) { const n = numIn(f[k].value); if (n) sc[k] = n; }
+    const r = simRun(lines, vm, sc), d = r.next - r.base, box = $('#sim'); if (!box) return;
+    if (!r.known) { box.innerHTML = '<div class="pn-empty"><b>Maliyet girilmiş ürünün satışı yok.</b><span><a href="#urunler">Ürünler ve maliyet</a> sayfasından maliyetleri gir.</span></div>'; return; }
+    box.innerHTML = `<div class="pn-kpis">${kpi('Şu anki net kâr (30 gün)', tl0(r.base))}${kpi('Değişiklikten sonra', tl0(r.next), (d >= 0 ? '+' : '') + tl0(d))}${kpi('Ciro', tl0(r.rev1), (r.rev1 - r.rev0 >= 0 ? '+' : '') + tl0(r.rev1 - r.rev0))}${kpi('Zarara geçen ürün', r.flip.length)}</div>
+    <section class="pn-card"><h2>En çok etkilenen ürünler</h2><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Şu an</th><th class="r">Sonra</th><th class="r">Fark</th></tr></thead><tbody>${r.rows.slice(0, 15).map((x) => `<tr><td>${esc(x.name)}${x.a >= 0 && x.b < 0 ? ' <span class="pn-tag bad">Zarara geçer</span>' : ''}</td><td class="r">${tl0(x.a)}</td><td class="r"><b class="${x.b < 0 ? 'neg' : ''}">${tl0(x.b)}</b></td><td class="r">${tl0(x.d)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="pn-sm">Maliyeti girilmiş ${r.known} satış satırı üzerinden (toplam ${r.total}). Satış adedi değişimi senin tahminindir; Calfa talebi tahmin etmez. KDV ve komisyon Kâr hesabındaki formülle hesaplanır.</p></section>`;
+  };
+  f.addEventListener('submit', (e) => { e.preventDefault(); const o = simParse(f.t.value); if (f.t.value.trim() && !Object.keys(o).length) toast('Sorudan bir değişiklik çıkaramadım; alanları doldur.', true); else if (f.t.value.trim()) fill(o); run(); });
+  view.querySelectorAll('[data-sp]').forEach((b) => b.addEventListener('click', () => { const [t, o] = P[+b.dataset.sp]; f.t.value = t; fill(o); run(); }));
 }
 
 // ---------- Satışlar ve kâr
