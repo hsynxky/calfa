@@ -1,4 +1,4 @@
-// Müşteriye açık bağlantılar (teklif, site, seçki, bayi, bakım kartı, teslimat provası, boş saat) ve pilot başvurusu.
+// Müşteriye açık bağlantılar (teklif, site, seçki, bayi, bakım kartı, teslimat provası, boş saat, şube kontrolü) ve pilot başvurusu.
 // Oturum gerektirmez; her kayıt yalnızca token ile bulunur. Maliyet, iç not ve kişisel bilgiler asla dışarı verilmez.
 import { admin, json } from "../_shared/db.ts";
 
@@ -41,6 +41,7 @@ function project(r: Rec, store: { name: string }) {
   if (r.kind === "service_card") return { ...base, card: { model: S(d.model, 120), installed_at: d.installed_at || null, interval_months: N(d.interval_months), next_due: d.next_due || null, items: (d.items || []).map((x: any) => S(x, 120)).slice(0, 20) } };
   if (r.kind === "dealer") return { ...base, dealer: S(d.name, 120), updated_at: d.prices_updated_at || null, prices: (d.prices || []).map((p: any) => ({ code: S(p.code, 60), name: S(p.name, 160), price: N(p.price), case_qty: N(p.case_qty) || 1, stock: N(p.stock) })), last_order: d.last_order || [] };
   if (r.kind === "delivery_check") return { ...base, pkg: d.pkg || null, answers: d.answers || null };
+  if (r.kind === "branch_check") { const subs = d.subs || {}; return { ...base, branch: S(d.branch, 120), due: d.due || null, items: (d.items || []).slice(0, 40).map((it: any, i: number) => ({ t: S(it.t, 160), hint: S(it.hint, 300), ask_price: it.price != null && it.price !== "", sent: !!(subs[i]?.photo || subs[i]?.note), verified: !!subs[i]?.verified, rejected: subs[i]?.rejected ? S(subs[i].reason, 200) || true : false })) }; }
   if (r.kind === "booking") return { ...base, starts_at: r.starts_at, ends_at: r.ends_at, offer: S(d.offer_text, 300) };
   return base;
 }
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
 
   if (b.action === "pilot") {
     if (S(b.hp)) return json({ ok: true });
-    const row = { name: S(b.ad, 120), email: S(b.eposta, 200), phone: S(b.tel, 30), store_name: S(b.magaza, 120), marketplace: S(b.pazaryeri, 40), daily_questions: S(b.soru, 20), category: S(b.kategori, 60), note: S(b.not, 2000) || null, ip_hash: ih };
+    const row = { name: S(b.ad, 120), email: S(b.eposta, 200), phone: S(b.tel, 30), store_name: S(b.magaza, 120), marketplace: S(b.pazaryeri, 40), daily_questions: S(b.soru, 20), category: S(b.kategori, 60), try_job: S(b.is, 60) || null, monthly_volume: S(b.hacim, 40) || null, note: S(b.not, 2000) || null, ip_hash: ih };
     if (row.name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row.email) || row.phone.replace(/\D/g, "").length < 10 || !row.store_name || b.kvkk !== true) return json({ error: "Lütfen zorunlu alanları doldur." }, 400);
     const { count } = await db.from("pilot_applications").select("id", { count: "exact", head: true }).eq("ip_hash", ih).gte("created_at", since);
     if ((count ?? 0) >= 5) return json({ error: "Çok fazla başvuru. Bir saat sonra yeniden dene." }, 429);
@@ -154,6 +155,14 @@ Deno.serve(async (req) => {
   if (r.kind === "delivery_check" && b.action === "answer") {
     const a: Record<string, unknown> = {}; for (const [k, v] of Object.entries(b.answers || {}).slice(0, 30)) a[S(k, 40)] = typeof v === "number" ? v : S(v, 300);
     d.answers = { ...a, at: now }; await db.from("biz_records").update({ data: d, status: "cevaplandi" }).eq("id", r.id); await log("answer"); return json({ ok: true });
+  }
+  if (r.kind === "branch_check" && b.action === "submit") {
+    const i = N(b.idx); if (i == null || i < 0 || !d.items?.[i]) return json({ error: "Madde bulunamadı." }, 400);
+    const photo = typeof b.photo === "string" && b.photo.startsWith("data:image/jpeg;base64,") && b.photo.length < 120000 ? b.photo : null;
+    const note = S(b.note, 400), price = N(b.price);
+    if (!photo && !note) return json({ error: "Fotoğraf ya da not ekle." }, 400);
+    d.subs = d.subs || {}; d.subs[i] = { photo, note, price, at: now, by: S(b.name, 60) };
+    await db.from("biz_records").update({ data: d, status: "geldi" }).eq("id", r.id); await log("submit", { idx: i }); return json({ ok: true });
   }
   if (r.kind === "booking" && b.action === "claim") {
     const name = S(b.name, 80); if (name.length < 2) return json({ error: "Adını yaz." }, 400);

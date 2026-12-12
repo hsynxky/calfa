@@ -1,7 +1,7 @@
-// AI araçları: ilan yazarı (listing) ve Calfa'ya sor (ask). Mağaza başına günlük sınır var.
+// AI araçları: ilan yazarı (listing), Calfa'ya sor (ask), iade, çeviri ve işletme belgeleri (biz). Mağaza başına günlük sınır var.
 import { admin, asUser, json } from "../_shared/db.ts";
 import { generateJson } from "../_shared/ai.ts";
-import { ASK_SCHEMA, ASK_SYSTEM, buildAskPrompt, buildListingPrompt, buildReturnsPrompt, buildTranslatePrompt, checkListing, LANGS, LISTING_SCHEMA, LISTING_SYSTEM, RETURNS_SCHEMA, RETURNS_SYSTEM, TRANSLATE_SCHEMA, TRANSLATE_SYSTEM, type AskVariant } from "../_shared/tools.ts";
+import { BIZ_MODES, BIZ_SCHEMA, BIZ_SYSTEM, buildBizPrompt, type BizMode, ASK_SCHEMA, ASK_SYSTEM, buildAskPrompt, buildListingPrompt, buildReturnsPrompt, buildTranslatePrompt, checkListing, LANGS, LISTING_SCHEMA, LISTING_SYSTEM, RETURNS_SCHEMA, RETURNS_SYSTEM, TRANSLATE_SCHEMA, TRANSLATE_SYSTEM, type AskVariant } from "../_shared/tools.ts";
 
 const DAILY = Number(Deno.env.get("AI_DAILY_LIMIT") ?? "60");
 
@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   const user = asUser(req);
   const { data: u } = await user.auth.getUser();
   if (!u?.user) return json({ error: "unauthorized" }, 401);
-  let b: { store_id?: string; action?: string; product?: string; note?: string; question?: string; lang?: string };
+  let b: { store_id?: string; action?: string; product?: string; note?: string; question?: string; lang?: string; mode?: string; text?: string; context?: string };
   try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   const { data: s } = await user.from("stores").select("id").eq("id", b.store_id ?? "").maybeSingle();
   if (!s) return json({ error: "not found" }, 404);
@@ -59,6 +59,17 @@ Deno.serve(async (req) => {
       await db.from("events").insert({ store_id: s.id, actor: u.user.id, kind: "ai_tool", detail: { action: "translate", lang: b.lang, model: r.model, refused: r.refused } });
       if (!r.data || typeof r.data.title !== "string") return json({ error: "Çeviri üretilemedi." }, 422);
       return json({ ok: true, title: String(r.data.title).slice(0, 100), description: String(r.data.description ?? ""), notes: Array.isArray(r.data.notes) ? r.data.notes.map(String) : [] });
+    }
+    if (b.action === "biz") {
+      const mode = b.mode as BizMode;
+      if (!BIZ_MODES.includes(mode)) return json({ error: "Bilinmeyen mod." }, 400);
+      const text = (b.text ?? "").trim();
+      if (text.length < 3 || text.length > 12000) return json({ error: "Metin 3 ile 12.000 karakter arasında olmalı." }, 400);
+      const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+      const r = await generateJson(BIZ_SYSTEM[mode], buildBizPrompt(mode, text, b.context ?? "", today), BIZ_SCHEMA[mode]);
+      await db.from("events").insert({ store_id: s.id, actor: u.user.id, kind: "ai_tool", detail: { action: "biz", mode, model: r.model, refused: r.refused } });
+      if (!r.data) return json({ error: "Bu metin okunamadı." }, 422);
+      return json({ ok: true, result: r.data, model: r.model });
     }
     return json({ error: "unknown action" }, 400);
   } catch (e) {

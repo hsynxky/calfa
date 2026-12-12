@@ -311,11 +311,17 @@
 
   const pf = $('#pilot-form');
   if (pf) {
+    // İlk soru işi belirler; hacim sorusu ona göre değişir (teklifçiden aylık teklif, toptancıdan dış sipariş, otelden günlük talep).
+    const VOL = { pazaryeri: ['Ayda kaç sipariş?', ['100\'den az', '100-500', '500-2.000', '2.000\'den fazla']], siparis: ['Ayda dışarıdan kaç sipariş belgesi geliyor?', ['10\'dan az', '10-50', '50-200', '200\'den fazla']], teklif: ['Ayda kaç teklif hazırlıyorsun?', ['10\'dan az', '10-30', '30-100', '100\'den fazla']], restoran: ['Menüde kaç ürün var?', ['20\'den az', '20-50', '50-100', '100\'den fazla']], otel: ['Günde kaç misafir mesajı ya da talebi geliyor?', ['5\'ten az', '5-20', '20-50', '50\'den fazla']], diger: ['Bu iş ayda kaç kez tekrarlanıyor?', ['10\'dan az', '10-50', '50-200', '200\'den fazla']] };
+    const isSel = $('#p-is'), hc = $('#p-hacim'), hl = $('#p-hl');
+    const setJob = () => { const v = isSel.value, q = VOL[v]; hl.textContent = q ? q[0] : 'İşi seçince sorulur'; hc.innerHTML = '<option value="">Seç</option>' + (q ? q[1].map((o) => `<option>${o}</option>`).join('') : '');
+      const pz = v === 'pazaryeri'; $('#p-pz').hidden = !pz; $('#p-kat').hidden = !pz; pf.soru.required = pz; };
+    if (isSel) { isSel.addEventListener('change', setJob); setJob(); }
     pf.addEventListener('submit', async e => {
       e.preventDefault(); if (!valid(pf)) return;
-      const low = pf.soru.value === '0', ad = pf.ad.value.trim().split(' ')[0];
+      const low = pf.is.value === 'pazaryeri' && pf.soru.value === '0', ad = pf.ad.value.trim().split(' ')[0];
       const btn = pf.querySelector('button[type=submit]'), note = $('#pilot-note'), cfg = window.CALFA_CFG;
-      const body = { action: 'pilot', ad: pf.ad.value.trim(), eposta: pf.eposta.value.trim(), tel: pf.tel.value.trim(), magaza: pf.magaza.value.trim(), pazaryeri: pf.pazaryeri.value, soru: pf.soru.value, kategori: pf.kategori.value, not: pf.not.value.trim(), kvkk: pf.kvkk.checked, hp: pf.website ? pf.website.value : '' };
+      const body = { action: 'pilot', ad: pf.ad.value.trim(), eposta: pf.eposta.value.trim(), tel: pf.tel.value.trim(), magaza: pf.magaza.value.trim(), pazaryeri: pf.is.value === 'pazaryeri' ? pf.pazaryeri.value : '', soru: pf.is.value === 'pazaryeri' ? pf.soru.value : '', kategori: pf.is.value === 'pazaryeri' ? pf.kategori.value : '', is: pf.is.value, hacim: pf.hacim.value, not: pf.not.value.trim(), kvkk: pf.kvkk.checked, hp: pf.website ? pf.website.value : '' };
       btn.disabled = true; btn.textContent = 'Gönderiliyor…';
       let ok = false;
       try {

@@ -1348,3 +1348,9 @@ html[data-ct=dark] .mp-wa{background:#1f2a24}
 @media (min-width:1101px){.mg-cols{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr)}.mg-biz-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}}
 .mg-biz-in{display:grid;gap:2px}
 @media (min-width:1101px) and (max-width:1400px){.mg-row small{display:none}}
+
+/* v32: pilot formunda işe göre gizlenen alanlar */
+.form [hidden]{display:none!important}
+/* v33 mega: ikinci işletme grubu */
+.mg-biz .grp-2{margin-top:12px}
+@media (min-width:1101px){.mg-cols{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,3fr)}.mg-biz-in{grid-template-columns:repeat(3,minmax(0,1fr))}}

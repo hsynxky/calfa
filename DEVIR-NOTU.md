@@ -86,7 +86,7 @@ Satıcıların Trendyol anahtarları kodda tutulmaz. Satıcı kendisi girer, Vau
 - Ürün sayfalarındaki vaatler panelle karşılaştırıldı. Yapılamayanların metni gerçeğe uyduruldu (bölüm 5).
 - Soru cevaplama süresi her yerde **12 saat** olarak düzeltildi (önceden 9 saat yazıyordu).
 
-### Panel (31 ekran)
+### Panel (31 ekran; işletme araçlarıyla birlikte 69)
 **Temel araçlar**
 - **Özet:** 7 günlük ciro, kâr, sipariş, bekleyen soru, mağaza sağlığı, haftanın tek işi.
 - **Sorular:** Taslak, kaynak gösterme, yasaklı kelime kontrolü, 10–2.000 karakter sınırı, onaylı ve otomatik mod.
@@ -139,6 +139,37 @@ Kural şu: **"Ücretsiz bir seçenek yoksa yapmıyoruz."**
 - Kamera ve fotoğraflar: özgün kareler kullanıcının cihazına indirilir, sunucuya yüklenmez; küçük resimler tarayıcıda (IndexedDB) durur. Site ve referans fotoğrafları küçültülüp kayda gömülür.
 - Sesli not, yardım botundaki aynı sunucu tarafı tanımayı kullanır (`/api/stt`).
 - **Canlı denenmedi:** `biz-public` fonksiyonu ve pilot formu geliştirme ortamından Supabase'e erişilemediği için yalnızca taklit sunucuyla denendi. İlk gerçek kullanımda bir teklif bağlantısı açıp seçim yapmak, bir de pilot formu doldurmak yeterli kontrol olur.
+
+### Sipariş, sektör ve ekip araçları (Faz 11, küresel yapay zekâ PDF'i)
+
+- **16 yeni araç** (panelde "Sipariş, alım ve söz", "Sektör araçları", "Kontrol ve ekip" grupları): Sipariş Okuyucu `#siparis`, Mesajdan İşe `#mesaj`, Söz Takibi `#soz`, Tedarikçi Kıyas `#kiyas`, Üçlü Kontrol `#uclu`, Katalog Denetimi `#katalog`, Şartname Asistanı `#sartname`, Menü Kârı `#menu`, Misafir Masası `#misafir`, Servis Masası `#servis`, Reklamdan Kâra `#reklamkar`, Yenileme Takibi `#yenileme`, Ekip Rehberi `#rehber`, Şube Kontrolü `#sube`, Parti Takibi `#parti`, Tur Paketleyici `#tur`.
+- **Kod:** hesaplar `web/assets/biz-core2.js` (testleri `tests/biz2.test.ts`, PDF'teki örneklerle), ekranlar `panel-biz5.js` ve `panel-biz6.js`, şube bağlantı sayfası `public-biz2.js`, demo `dash-biz2.js`, site sayfaları (16 ayrı `*.html`), `urunler.html#grp-4`, mega menüde ikinci grup, arama kataloğu.
+- **Veri:** `20261212120000_biz2.sql` (uygulandı): `biz_records.kind` artık serbest küçük harf kod; `stores.business` için restoran, otel, uretim, tur, zincir, uyelik; pilot formuna `try_job` ve `monthly_volume`.
+- **Pilot formu:** ilk soru "Hangi işi denemek istiyorsun?"; hacim sorusu seçilen işe göre değişir. Pazaryeri soruları yalnızca pazaryeri seçilince görünür.
+- **Yapay zekâ isteğe bağlı:** `ai-tool` fonksiyonuna `action: "biz"` eklendi (order, message, rfp, guest, guide). Anahtar yoksa ya da hata olursa ekranlar kural tabanlı okumayla çalışır. Tutar, adet, tarih ve eşleşmeyi her zaman kural kontrol eder; yapay zekâ yalnızca metni alanlara ayırır.
+- **PDF dosyası:** tarayıcıda PDF okuyucu kütüphanesi yüklenemediği için PDF metni kopyalanıp yapıştırılır; Excel hücreleri de yapıştırılır, `.csv` ve `.txt` dosyası doğrudan okunur.
+- **Yayın:** `ai-tool` (sürüm 3) ve `biz-public` (sürüm 3, şube kontrolü gönderimi) Supabase'e yüklendi; geliştirme ortamından Supabase'e erişim kapalı olduğu için yalnızca taklit sunucuyla denendi.
+
+### Bekleyen zor projeler (PDF'teki 14 iş)
+
+Bunlar ücretli servis, resmî entegrasyon, lisans ya da insan kararı gerektirdiği için şimdi yapılmadı. Yanlarında bugün atılan ilk adım var.
+
+| İş | Neden bekliyor | Bugün olan ilk adım |
+|---|---|---|
+| WhatsApp, Instagram, e-posta ile tam otomatik satış | Resmî WhatsApp API ücretli, Meta onayı gerekiyor | Mesajdan İşe: mesaj yapıştırılır, kayıt açılır, cevap elle gönderilir |
+| 7/24 sesli resepsiyon | Telefon hattı ve sesli arama servisi ücretli | Misafir Masası yazılı mesajlarla çalışır |
+| Gerçek zamanlı otel ve kiralama sistemi | Kanal yöneticisi ve OTA bağlantıları gerekiyor | Takvim ve opsiyon, Tur Paketleyici |
+| Çift yönlü ERP ve stok | Her ERP için ayrı entegrasyon ve test | Sipariş Okuyucu ve Üçlü Kontrol CSV ile çalışır |
+| e-Fatura ve tam muhasebe | Özel entegratör ve mali mühür gerekiyor | Muhasebe ekranı CSV ve KDV özeti verir |
+| Canlı rota planlama | Harita ve trafik servisleri ücretli | Söz Takibi tarih çakışmasını gösterir |
+| Otomatik ilan yayınlama | Portal API'leri kapalı ya da sözleşmeli | Calfa Emlak ve Calfa Oto bilgileri derler, ilanı kullanıcı yayınlar |
+| Kesin ölçülü 3B yerleşim | Cihaz sensörü ve ölçüm doğruluğu garanti edilemez | Teslimat Provası ve Evimde Gör yaklaşık kontrol yapar |
+| Endüstriyel kusur ve arıza tespiti | Etiketli veri ve sahada doğrulama gerekiyor | Şube Kontrolü fotoğraf kanıtı toplar, kararı insan verir |
+| Fiyat ve reklam bütçesini kendiliğinden yöneten sistem | Yanlış kararın maliyeti yüksek | Reklamdan Kâra ve fiyat önerileri onayla uygulanır |
+| Klinik karar ve tanı | Tıbbi cihaz mevzuatı | Yapılmayacak; yalnızca randevu ve hatırlatma |
+| Kredi, sigorta ve otomatik hasar kararı | Lisans ve düzenleme | Yapılmayacak |
+| Aday eleme ve öğrenci kabulü | Ayrımcılık riski, insan kararı şart | Ekip Rehberi yalnızca iç belgeleri yanıtlar |
+| Hukuki karar ve otomatik sözleşme onayı | Avukatlık mevzuatı | Şartname Asistanı maddeleri ayırır, uygunluk kararı kullanıcıda |
 
 ---
 

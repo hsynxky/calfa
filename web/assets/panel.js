@@ -121,7 +121,7 @@ $('#sb-shade').addEventListener('click', () => sbSet(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sbSet(false); });
 
 // ---------- mağaza ----------
-const BIZ_TYPES = { pazaryeri: 'Pazaryerinde satış (Trendyol)', hizmet: 'Ölçüye özel iş, hizmet, tadilat', emlak: 'Emlak ofisi', oto: 'Galeri ve oto alım-satım', bayi: 'Toptan ve bayi satışı', etkinlik: 'Davet, düğün ve etkinlik', kiralama: 'Kiralama (set, ekipman)', randevu: 'Randevuyla çalışan işletme', hepsi: 'Hepsini göster' };
+const BIZ_TYPES = { pazaryeri: 'Pazaryerinde satış (Trendyol)', hizmet: 'Ölçüye özel iş, hizmet, tadilat', emlak: 'Emlak ofisi', oto: 'Galeri ve oto alım-satım', bayi: 'Toptan ve bayi satışı', etkinlik: 'Davet, düğün ve etkinlik', kiralama: 'Kiralama (set, ekipman)', randevu: 'Randevuyla çalışan işletme', restoran: 'Restoran, kafe ve pastane', otel: 'Otel ve pansiyon', uretim: 'Üretim, toptan ve dağıtım', tur: 'Tur ve seyahat acentesi', zincir: 'Çok şubeli işletme ve franchise', uyelik: 'Spor salonu, stüdyo ve üyelik', hepsi: 'Hepsini göster' };
 function vMagaza() {
   const s = S.store, meta = S.user.user_metadata || {};
   if (s?.role) { view.innerHTML = `<h1 class="pn-h">Mağaza ve bağlantı</h1><section class="pn-card"><h2>${esc(s.name)} ${s.connected_at ? '<span class="pn-tag ok">Bağlı</span>' : '<span class="pn-tag">Bağlı değil</span>'}</h2><p class="pn-p">Bu mağazada ${s.role === 'yonetici' ? 'yönetici' : 'izleyici'}sin. Bağlantı ve API bilgilerini yalnızca mağaza sahibi yönetir.</p><p class="pn-p"><a href="#ekip">Yetkilerin</a></p></section><section class="pn-card"><h2>Kendi mağazanı ekle</h2><p class="pn-p">Mağaza seçiminden "+ Yeni mağaza" de.</p></section>`; return; }

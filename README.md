@@ -130,3 +130,11 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - **Menü:** Mağaza ve bağlantı ekranında işletme türü seçilir; menü `data-g` / `data-m` ile türe göre süzülür. Arama bütün araçları her zaman bulur.
 - **Site:** ana sayfada "giriş kapısı" (5 işletme türü), yeni `isletmeler.html` (biz-core ile canlı küçük örnekler), mega menüde bağlantı, yardım botunda 4 yeni kayıt.
 - **Bilinçli olarak yapılmayanlar:** sanal mobilya yerleştirme ve 360° tur, kendiliğinden giden WhatsApp mesajı (ücretli API), ilan yayınlama ve ekspertiz. Fiyatlar değiştirilmedi (PDF de önce pilot sonucunu bekliyor).
+
+### Faz 11: küresel yapay zekâ PDF'i (sipariş, sektör ve ekip)
+
+- 16 yeni araç: Sipariş Okuyucu, Mesajdan İşe, Söz Takibi, Tedarikçi Kıyas, Üçlü Kontrol, Katalog Denetimi, Şartname Asistanı, Menü Kârı, Misafir Masası, Servis Masası, Reklamdan Kâra, Yenileme Takibi, Ekip Rehberi, Şube Kontrolü, Parti Takibi, Tur Paketleyici.
+- Hesaplar `web/assets/biz-core2.js` (testler `tests/biz2.test.ts`), panel `panel-biz5.js` ve `panel-biz6.js`, şube bağlantısı `public-biz2.js`, demo `dash-biz2.js`, migration `20261212120000_biz2.sql`.
+- `ai-tool` fonksiyonunda `action: "biz"`; yapay zekâ yoksa kural tabanlı okuma çalışır.
+- Pilot formunun ilk sorusu "Hangi işi denemek istiyorsun?".
+- PDF'teki 14 zor iş bekliyor; liste DEVIR-NOTU.md içinde.
