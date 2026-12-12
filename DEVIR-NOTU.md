@@ -185,12 +185,13 @@ Hâlâ yapılabilecekler:
 
 ## 7. Teknik notlar (geliştirici için)
 
-- **Test:** `npm test` (38 test). Kâr formülü `supabase/functions/_shared/tools.ts` dosyasında, panel aynı formülü kullanır. Otomasyonun yan etkisiz parçaları `automation/reprice.ts` ve `automation/extra.ts` dosyalarında, testleriyle birlikte.
+- **Test:** `npm test` (39 test). Kâr formülü `supabase/functions/_shared/tools.ts` dosyasında, panel aynı formülü kullanır. Otomasyonun yan etkisiz parçaları `automation/reprice.ts` ve `automation/extra.ts` dosyalarında, testleriyle birlikte.
 - **Yayın:** `main` dalına push → Cloudflare otomatik derler. Derleme durumu GitHub'da commit'in check-runs bölümünde görünür.
 - **Veritabanı değişikliği:** Yeni migration dosyası eklenir ve Supabase'e uygulanır.
 - **İki adımlı giriş:** `20261212090000_mfa.sql` tüm tablolara kısıtlayıcı "mfa required" politikası ekler. Yeni tablo eklenince bu politika o tabloya da eklenmeli (migration'daki döngü yeniden çalıştırılabilir).
 - **ai-photo fonksiyonu:** Supabase'e yüklenen sürümde `_shared/draft.ts` sadece `PROVIDER` satırını içerir (fonksiyon taslak üretmez). Depodaki tam `draft.ts` ile yeniden yüklemek de sorun çıkarmaz.
 - **Panel kodu:** `web/assets/panel.js` tek dosya. Ekranlar `VIEWS` haritasında, adres `panel.html#ekran` biçiminde.
+- **Arama listesi:** `web/assets/catalog.js` hem sitedeki hem paneldeki aramayı besler. Yeni ekran ya da ürün eklenince bu dosyaya bir satır ekle.
 - **Ücretsiz katmanlar:** Supabase free, Cloudflare Workers free, Workers AI (Whisper ve FLUX sahne, günlük kotası var), Resend free.
 - **Açık kontrol:** Workers AI ücretsiz kotası aşılırsa sahne üretimi ve ses→yazı o gün durur. Sınır panelde kullanıcıya bildirilir.
 

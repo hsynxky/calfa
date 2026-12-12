@@ -30,13 +30,21 @@
 
   // search palette
   const pal = $('#pal'), palIn = $('#pal-in'), palList = $('#pal-list');
-  const ITEMS = [['Pazar araştırması','pazar-arastirmasi.html','Pazaryerleri ve Akakçe'],['Stüdyo','studyo.html','Ürün görselleri'],['Soru-cevap AI\'ı','soru-cevap.html','Trendyol ve Hepsiburada soruları'],['Fiyat ve buybox alarmı','fiyat-alarmi.html','Rakip fiyat takibi'],['İlan yazarı','ilan-yazari.html','Başlık ve açıklama'],['Kâr hesabı','kar-hesabi.html','Komisyon, kargo, KDV'],['Mağaza puanı koçu','magaza-puani.html','Satıcı puanı ölçütleri'],['Yorum ve iade analizi','yorum-iade.html','Şikâyet temaları'],['Kampanya hesaplayıcı','kampanya-hesaplayici.html','Kampanya davetine katılmadan önce kârını gösterir.'],['Stok ve sipariş tahmini','stok-tahmini.html','Hangi ürünün ne zaman biteceğini önceden söyler.'],['Rakip takibi','rakip-takibi.html','Seçtiğin rakipleri izler, haftada bir özetler.'],['Kargo ve iade asistanı','kargo-iade.html','Geciken siparişleri ve iadeleri tek listede toplar.'],['Anahtar kelime bulucu','anahtar-kelime.html','Müşterinin aradığı kelimeleri ilanına taşır.'],['Toplu ilan düzenleme','toplu-duzenleme.html','Yüzlerce ilanı tek seferde düzenler.'],['Haftalık rapor e-postası','haftalik-rapor.html','Her pazartesi mağazanın özetini gönderir.'],['WhatsApp bildirimleri','whatsapp-bildirim.html','Önemli olayları anında telefonuna iletir.'],['Calfa\'ya sor','calfaya-sor.html','Mağazan hakkında soru sor, bütün araçların verisinden cevap alsın.'],['Otomatik kurallar','otomatik-kurallar.html','Koyduğun kurallarla fiyat, stok ve bildirim işlerini kendi yapar.'],['Reklam yöneticisi','reklam-yoneticisi.html','Zarar ettiren reklamı durdurur, kâr getirene bütçe kaydırır.'],['E-ihracat','e-ihracat.html','İlanını çevirir, yurt dışı fiyatını kur ve masraflarla hesaplar.'],['Sezon takvimi','sezon-takvimi.html','Önemli satış dönemlerine haftalar önceden hazırlar.'],['Muhasebe ve e-fatura','muhasebe-e-fatura.html','Satışları faturalar, muhasebe kaydını hazır eder.'],['Ekip ve yetkiler','ekip-yetkiler.html','Çalışanlarını ekle, kimin neyi onaylayacağını sen belirle.'],['Stüdyo video','studyo-video.html','Ürün fotoğrafından kısa ürün videosu ve story üretir.'],['Mobil uygulama','mobil-uygulama.html','Onayları ve bildirimleri telefonundan tek dokunuşla ver.'],['Fiyatlar','fiyatlar.html','Paketler ve sınırlar'],['Sık sorulanlar','fiyatlar.html#sss','API, iptal, sınırlar'],['Demoyu incele','dashboard.html#demo','Örnek mağaza Ayşe Tekstil'],['Kaydol','kaydol.html','Hesap oluştur'],['Giriş yap','giris.html','Panele gir'],['Dashboard','dashboard.html','Satıcı paneli']];
+  const PAGES = [['Fiyatlar','fiyatlar.html','Paketler ve sınırlar','paket ücret abonelik deneme'],['Sık sorulanlar','fiyatlar.html#sss','API, iptal, sınırlar','sss soru iptal api'],['Demoyu incele','dashboard.html#demo','Örnek mağaza ile panele göz at','demo örnek dene'],['Kaydol','kaydol.html','Hesap oluştur','üye ol kayıt hesap'],['Giriş yap','giris.html','Panele gir','giriş oturum şifre'],['Panel','panel.html','Satıcı paneli','dashboard pano']];
+  const ITEMS = (window.CALFA_CATALOG || []).map(x => [x.n, x.p || 'panel.html#' + x.v, x.d, x.g + ' ' + (x.k || ''), x.g]).concat(PAGES.map(x => [x[0], x[1], x[2], x[3], 'Sayfalar']));
+  const norm = s => String(s).toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  const HAY = ITEMS.map(x => norm(x[0] + ' ' + x[2] + ' ' + x[3]));
+  const NAME = ITEMS.map(x => norm(x[0]));
   let sel = 0;
   const renderPal = () => {
-    const q = palIn.value.toLocaleLowerCase('tr-TR');
-    const r = ITEMS.filter(x => (x[0] + x[2]).toLocaleLowerCase('tr-TR').includes(q));
+    const ws = norm(palIn.value).split(/\s+/).filter(Boolean);
+    let r = ITEMS.map((x, i) => [x, i]).filter(([, i]) => ws.every(w => HAY[i].includes(w)));
+    if (ws.length) r.sort((A, B) => (NAME[B[1]].includes(ws[0]) ? 1 : 0) - (NAME[A[1]].includes(ws[0]) ? 1 : 0));
+    r = r.map(([x]) => x);
     sel = Math.min(sel, Math.max(r.length - 1, 0));
-    palList.innerHTML = r.length ? r.map((x, i) => `<li><a href="${x[1]}"${i === sel ? ' class="sel"' : ''}>${esc(x[0])}<span>${esc(x[2])}</span></a></li>`).join('') : '<li class="note" style="padding:10px 12px">Sonuç yok.</li>';
+    let g = '';
+    palList.innerHTML = r.length ? r.map((x, i) => { const h = !ws.length && x[4] !== g ? `<li class="pal-g">${esc(g = x[4])}</li>` : ''; return `${h}<li><a href="${x[1]}"${i === sel ? ' class="sel"' : ''}>${esc(x[0])}<span>${esc(x[2])}</span></a></li>`; }).join('') : '<li class="note" style="padding:10px 12px">Sonuç yok. Başka bir kelime dene.</li>';
+    const s = palList.querySelector('.sel'); if (s) s.scrollIntoView({block: 'nearest'});
   };
   const openPal = () => { pal.hidden = false; palIn.value = ''; sel = 0; renderPal(); palIn.focus(); };
   const closePal = () => { pal.hidden = true; };
