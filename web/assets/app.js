@@ -18,6 +18,19 @@
     });
     document.addEventListener('click', e => { if (!e.target.closest('.nav-bar')) setMega(false); });
   }
+  // mega: iki bölmeli menü (masaüstünde üzerine gelince, telefonda dokununca açılır)
+  if (mega) {
+    const tabs = [...mega.querySelectorAll('.mg-tab')], panes = [...mega.querySelectorAll('.mg-pane')];
+    const wide = matchMedia('(min-width: 901px)');
+    const act = (k, toggle) => { tabs.forEach((t, i) => { const on = toggle && !wide.matches ? (i === k && !t.classList.contains('on')) : i === k; t.classList.toggle('on', on); t.setAttribute('aria-expanded', on); panes[i].classList.toggle('on', on); }); };
+    tabs.forEach((t, k) => {
+      t.addEventListener('click', () => act(k, true));
+      t.addEventListener('mouseenter', () => { if (wide.matches) act(k); });
+      t.addEventListener('focus', () => { if (wide.matches) act(k); });
+    });
+    const sync = () => { if (!wide.matches) act(-1); else if (!tabs.some((t) => t.classList.contains('on'))) act(0); };
+    sync(); wide.addEventListener('change', sync);
+  }
   const menu = $('.menu-btn');
   const setMenu = o => { nav.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); const l = menu.querySelector('.mb-t'); if (l) l.textContent = o ? 'Kapat' : 'Menü'; menu.setAttribute('aria-label', o ? 'Menüyü kapat' : 'Menüyü aç'); document.documentElement.classList.toggle('m-lock', o); if (o) { const p = document.getElementById('m-panel'); if (p) p.scrollTop = 0; } };
   if (menu) {
