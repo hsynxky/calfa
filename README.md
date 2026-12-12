@@ -82,6 +82,11 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - Panel: elle satış, toplu düzenlemede kategori/marka filtresi ve CSV içe aktarma, teslimi geciken paketler ve mesaj taslakları, puan için haftalık karşılaştırma, raporda cevap süresi ve en az satanlar, Kelime → İlan → E-ihracat aktarımı, Stüdyo hazır modları ve story/post ölçüleri, videoda toplam süre seçeneği, Ekip'te "kim ne yaptı".
 - Yapılamayanlar ürün sayfalarında düzeltildi: siteleri tarayan pazar araştırması ve rakip mağaza takibi, kampanya davet listesi (API yok), e-fatura kesme ve muhasebe API aktarımı, toplu başlık/açıklama, açı seti, hayalet manken, Hepsiburada (yakında).
 
+### Faz 6: küçük ama kullanışlı eklemeler
+
+- `20261212070000_goals_templates.sql`: `stores.goal` (aylık net kâr ya da ciro hedefi), `reply_templates` (ekipçe paylaşılan hazır cevaplar; yazma yetkisi `can_answer`).
+- Panel: Özet'te hedef kartı ve ay sonu tahmini, SSS'te şablon yönetimi ve Sorular'da şablon seçimi (`{urun}` yer tutucusu), Stok tahmininde tedarikçi mesajı (kopyala / WhatsApp), Fiyat alarmında indirim kaydı CSV'si (son 30 günün en düşük fiyatı), İade analizinden İlan yazarına aktarım.
+
 ### Pazaryeri bilgisi
 - `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).
 - `src: 1` olan cevapların sonuna "kurallar değişebilir, güncel bilgi satıcı panelinde" notu eklenir. Rakamlar Aralık 2026 rehberlerinden alındı; yılda en az iki kez kontrol edilmeli.

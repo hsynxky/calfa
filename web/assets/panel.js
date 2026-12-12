@@ -180,7 +180,7 @@ function vSorular() {
   <div id="qs"><p class="pn-p">Yükleniyor…</p></div>`;
   $('#b-ref').addEventListener('click', () => loadQs());
   for (const b of view.querySelectorAll('[data-t]')) b.addEventListener('click', () => { S.tab = b.dataset.t; vSorular(); });
-  loadQs();
+  q('reply_templates', 'id, title, body', (x) => x.order('title'), 200).then((t) => { S.tpls = t; loadQs(); });
 }
 const CONF = { high: 'Kaynakta açıkça yazıyor', medium: 'Çıkarım içeriyor, kontrol et', low: 'Emin değil' };
 function drawQs() {
@@ -201,6 +201,7 @@ function drawQs() {
       ${d ? `<p class="pn-conf c-${esc(d.confidence)}">${esc(CONF[d.confidence] || '')}${d.sources?.length ? ' · kaynak: ' + esc(d.sources.join(', ')) : ''}</p>` : '<p class="pn-conf c-low">Taslak hazırlanamadı, cevabı sen yaz.</p>'}
       ${flags ? `<ul class="pn-flags">${flags}</ul>` : ''}
       ${d?.error ? `<p class="pn-err">Son gönderim hatası: ${esc(d.error)}</p>` : ''}
+      ${S.tpls?.length && canAnswer() ? `<label class="pn-inl">Hazır cevap<select data-tpl><option value="">Seç</option>${S.tpls.map((t, i) => `<option value="${i}">${esc(t.title)}</option>`).join('')}</select></label>` : ''}
       <label class="pn-ans"><span class="sr">Cevap</span><textarea rows="4" maxlength="2000" placeholder="Cevabını yaz (en az 10 karakter)">${esc(text)}</textarea></label>
       ${canAnswer() ? '<div class="pn-row"><button class="btn pri" type="button" data-send>Onayla ve gönder</button><span class="pn-len"></span></div>' : '<p class="pn-sm">İzleyici yetkinle cevap gönderemezsin.</p>'}`}
     </article>`;
@@ -210,6 +211,7 @@ function drawQs() {
     const len = a.querySelector('.pn-len'); if (!len) continue;
     const upd = () => { const n = ta.value.trim().length; len.textContent = n + ' / 2000'; len.classList.toggle('bad', n < 10); };
     ta.addEventListener('input', upd); upd();
+    a.querySelector('[data-tpl]')?.addEventListener('change', (e) => { const t = S.tpls[+e.target.value]; if (!t) return; const pn = a.querySelector('.pn-prod').textContent; ta.value = t.body.replaceAll('{urun}', pn === 'Ürün bilgisi yok' ? 'ürün' : pn); upd(); ta.focus(); e.target.value = ''; });
     a.querySelector('[data-send]').addEventListener('click', async (e) => {
       const b = e.target, text = ta.value.trim();
       if (text.length < 10) return toast('Cevap en az 10 karakter olmalı.', true);
@@ -223,6 +225,20 @@ function drawQs() {
   }
 }
 
+// ---------- Hazır cevap şablonları (Sorular'da tek seçimle cevaba eklenir)
+async function tplBox(el) {
+  const ts = await q('reply_templates', 'id, title, body', (x) => x.order('title'), 200); if (!el.isConnected) return;
+  el.innerHTML = `<section class="pn-card"><h2>Hazır cevap şablonları</h2><p class="pn-p">Sık yazdığın cevapları kaydet; Sorular ekranında tek seçimle cevap kutusuna gelir. <code>{urun}</code> yazarsan ürün adıyla değişir.</p>
+  ${canAnswer() ? `<form class="pn-form" id="f-tpl"><label>Başlık<input name="title" required minlength="2" maxlength="60" placeholder="Örnek: Kargo süresi"></label><label>Cevap<textarea name="body" required minlength="10" maxlength="2000" rows="3" placeholder="Örnek: Merhaba, {urun} siparişiniz 1-2 iş günü içinde kargoya verilir. İyi günlerde kullanın."></textarea></label><button class="btn pri" type="submit">Şablonu kaydet</button></form>` : ''}
+  ${ts.length ? `<ul class="pn-list">${ts.map((t) => `<li><b>${esc(t.title)}</b>: ${esc(t.body)} ${canAnswer() ? `<button class="btn sm" type="button" data-tdel="${t.id}">Sil</button>` : ''}</li>`).join('')}</ul>` : '<p class="pn-sm">Henüz şablon yok.</p>'}</section>`;
+  $('#f-tpl')?.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target;
+    const { error } = await sb.from('reply_templates').insert({ store_id: S.store.id, title: f.title.value.trim(), body: f.body.value.trim() });
+    if (error) return toast('Kaydedilemedi: ' + error.message, true); toast('Şablon kaydedildi.'); tplBox(el);
+  });
+  el.addEventListener('click', async (e) => { const b = e.target.closest('[data-tdel]'); if (!b) return; const { error } = await sb.from('reply_templates').delete().eq('id', b.dataset.tdel); if (error) return toast(error.message, true); tplBox(el); }, { once: true });
+}
+
 // ---------- SSS ----------
 async function vSss() {
   if (!S.store) return vMagaza();
@@ -234,7 +250,8 @@ async function vSss() {
       <label>Bilgi<textarea name="body" required minlength="3" maxlength="1000" rows="3" placeholder="Örnek: Siparişler 1-2 iş günü içinde kargoya verilir."></textarea></label>
       <button class="btn pri" type="submit">Ekle</button>
     </form></section>
-  <div id="faqs"><p class="pn-p">Yükleniyor…</p></div>`;
+  <div id="faqs"><p class="pn-p">Yükleniyor…</p></div><div id="tpl"></div>`;
+  tplBox($('#tpl'));
   $('#f-faq').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.target;
     const { error } = await sb.from('faqs').insert({ store_id: S.store.id, topic: f.topic.value.trim(), body: f.body.value.trim(), approved: true, approved_at: new Date().toISOString(), source: 'satici' });
@@ -468,7 +485,8 @@ async function vIlan() {
   <button class="btn pri" type="submit">Önerini hazırla</button></form></section><div id="il-out" aria-live="polite"></div>`;
   const f = $('#f-il');
   const cur = () => { const p = ps.find((x) => x.ext_id === f.p.value); $('#il-cur').innerHTML = `<b>Şu anki başlık</b><p>${esc(p.title)} <span class="pn-sm">(${p.title.length} karakter)</span></p><b>Şu anki açıklama</b><p class="pn-desc">${esc((p.description || 'Açıklama yok.').slice(0, 600))}${(p.description || '').length > 600 ? '…' : ''}</p>`; };
-  if (S.carry && ps.some((x) => x.ext_id === S.carry.product)) { f.p.value = S.carry.product; f.note.value = S.carry.note; toast('Anahtar kelimeler ek bilgiye aktarıldı.'); } S.carry = null;
+  if (S.carry?.title) { const t = S.carry.title.toLocaleLowerCase('tr'), hit = ps.find((x) => (x.title || '').toLocaleLowerCase('tr') === t) || ps.find((x) => (x.title || '').toLocaleLowerCase('tr').includes(t) || t.includes((x.title || '').toLocaleLowerCase('tr'))); if (hit) S.carry.product = hit.ext_id; else { f.note.value = S.carry.note; toast('Ürünü listeden seç; iade notu ek bilgiye yazıldı.'); S.carry = null; } }
+  if (S.carry && ps.some((x) => x.ext_id === S.carry.product)) { f.p.value = S.carry.product; f.note.value = S.carry.note; toast('Not ek bilgiye aktarıldı.'); } S.carry = null;
   f.p.addEventListener('change', () => { cur(); $('#il-out').innerHTML = ''; }); cur();
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Hazırlanıyor… (15-20 sn)';
@@ -600,14 +618,39 @@ async function vOzet() {
   const m = aggregate(lines, vm);
   const h = health({ waitH: qs.map((x) => (now - new Date(x.asked_at)) / 3600000), claims: cl.length, units: m.units, vs, bb });
   box.innerHTML = `<div class="pn-kpis">${kpi('Ciro (7 gün)', tl0(w1.rev), delta(w1.rev, w0.rev))}${kpi('Tahmini net kâr', w1.netCover ? tl0(w1.net) : '-', w1.netCover && w1.netCover < 0.99 ? `cironun %${Math.round(w1.netCover * 100)}'i için` : '')}${kpi('Sipariş', w1.orders, delta(w1.orders, w0.orders))}${kpi('Bekleyen soru', qs.length, '', qs.length ? 'warn' : '')}</div>
+  <div id="oz-goal"></div>
   <section class="pn-card"><h2>Mağaza sağlığı <span class="pn-score ${h.total >= 80 ? 'ok' : h.total >= 60 ? 'wait' : 'bad'}">${h.total}/100</span></h2>
   <div class="pn-bars">${h.parts.map(([n, s, d]) => `<div class="pn-bar"><span>${n}</span><i><b style="width:${s}%" class="${s >= 80 ? 'ok' : s >= 60 ? 'wait' : 'bad'}"></b></i><small>${esc(d)}</small></div>`).join('')}</div>
   <p class="pn-sm">Calfa'nın kendi hesabıdır; Trendyol'un mağaza puanı API'de paylaşılmıyor.</p></section>
   <section class="pn-card"><h2>Uyarılar ${al.length ? `<span class="pn-tag">${al.length}</span>` : ''}</h2>${al.length ? `<ul class="pn-alerts">${al.map((a) => `<li data-al="${a.id}"><div><b>${esc(a.title)}</b><small>${esc(a.body || '')} · ${esc(ago(a.created_at))}</small></div><button class="btn sm" type="button">Okundu</button></li>`).join('')}</ul>` : `<p class="pn-p">Yeni uyarı yok. <a href="#kurallar">Kurallar</a> sayfasından hangi durumda uyarı alacağını seç.</p>`}</section>
   <section class="pn-card"><h2>Bu hafta en çok satanlar</h2>${w1.rows.length ? `<ol class="pn-top5">${w1.rows.slice(0, 5).map((r) => `<li><span>${esc(r.name)}</span><b>${r.units} adet · ${tl0(r.rev)}</b></li>`).join('')}</ol>` : '<p class="pn-p">Bu hafta satış yok ya da siparişler henüz çekilmedi.</p>'}</section>`;
+  goalCard($('#oz-goal'), lines, vm);
   for (const li of box.querySelectorAll('[data-al]')) li.querySelector('button').addEventListener('click', async () => {
     const { error } = await sb.from('alerts').update({ read_at: new Date().toISOString() }).eq('id', li.dataset.al);
     if (error) return toast(error.message, true); li.remove(); badge();
+  });
+}
+// Aylık hedef: ay başından bugüne net kâr (ya da ciro) ve bu hızla ay sonu tahmini.
+function goalCard(el, lines, vm) {
+  if (!el) return;
+  const g = S.store.goal || {}, kind = g.kind === 'rev' ? 'rev' : 'net', amt = +g.amount || 0;
+  const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const el1 = Math.max(1, (now - m0) / DAYMS), a = aggregate(lines.filter((l) => new Date(l.order_date) >= m0), vm);
+  const cur = kind === 'rev' ? a.rev : a.net, pace = cur / el1 * days, left = Math.max(0, days - Math.floor(el1)), need = amt ? Math.max(0, (amt - cur) / Math.max(1, left)) : 0;
+  const pctv = amt ? Math.min(100, Math.round(cur / amt * 100)) : 0, ok = pace >= amt;
+  const name = kind === 'rev' ? 'ciro' : 'net kâr';
+  el.innerHTML = `<section class="pn-card"><h2>Bu ayın hedefi${amt ? ` <span class="pn-tag ${ok ? 'ok' : 'wait'}">${ok ? 'Yolunda' : 'Geride'}</span>` : ''}</h2>
+  ${amt ? `<div class="pn-bars"><div class="pn-bar"><span>${tl0(cur)} / ${tl0(amt)} ${name}</span><i><b style="width:${pctv}%" class="${ok ? 'ok' : 'wait'}"></b></i><small>%${pctv}</small></div></div>
+  <p class="pn-p">Bu hızla ay sonunda yaklaşık <b>${tl0(pace)}</b> ${name}. ${ok ? 'Hedefin üstündesin.' : `Hedefe ulaşmak için kalan ${left} günde günde ortalama <b>${tl0(need)}</b> ${name} gerekiyor.`}${kind === 'net' && a.netCover < 0.95 ? ` Maliyeti girilmemiş ürünler kâra katılmadı (cironun %${Math.round(a.netCover * 100)}'i hesaplandı).` : ''}</p>`
+  : '<p class="pn-p">Aylık bir hedef koy; Calfa ay sonuna nasıl gittiğini ve günde ne kadar gerektiğini göstersin.</p>'}
+  ${isOwner() ? `<form class="pn-row" id="f-goal"><select name="kind" aria-label="Hedef türü"><option value="net" ${kind === 'net' ? 'selected' : ''}>Net kâr</option><option value="rev" ${kind === 'rev' ? 'selected' : ''}>Ciro</option></select><input class="pn-num" name="amount" inputmode="numeric" value="${amt || ''}" placeholder="Örnek: 50000" aria-label="Aylık hedef (TL)"><button class="btn sm" type="submit">Hedefi kaydet</button></form>` : ''}
+  <p class="pn-sm">Trendyol siparişlerinden hesaplanır; iptal ve iadeler düşülür.</p></section>`;
+  $('#f-goal')?.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target, v = Math.round(numIn(f.amount.value) || 0);
+    const goal = v > 0 ? { kind: f.kind.value, amount: v } : {};
+    const { error } = await sb.from('stores').update({ goal }).eq('id', S.store.id);
+    if (error) return toast('Kaydedilemedi: ' + error.message, true);
+    S.store.goal = goal; toast(v ? 'Hedef kaydedildi.' : 'Hedef kaldırıldı.'); goalCard(el, lines, vm);
   });
 }
 async function badge() {
@@ -755,7 +798,7 @@ async function manualSales(el, per) {
 async function vStok() {
   if (needStore()) return;
   S.lead = S.lead || 7;
-  view.innerHTML = head('Stok tahmini', 'Son satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div>`;
+  view.innerHTML = head('Stok tahmini', 'Son satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button><button class="btn" type="button" id="b-ordmsg">Tedarikçiye mesaj</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div>`;
   bindSync(['products', 'orders']);
   if (!S.store.connected_at) { $('#sk').innerHTML = noConn(); return; }
   const [vs, lines] = await Promise.all([loadVariants(), loadLines(30)]);
@@ -776,6 +819,12 @@ async function vStok() {
     box.innerHTML = rows.length ? `<div class="pn-kpis">${kpi('Sipariş vermen gereken', S.ordList.length + ' ürün')}${kpi('Tedarik süresinde biten', soon + ' ürün', '', soon ? 'warn' : '')}${kpi('Kaçabilecek ciro', tl0(risk), 'şimdi sipariş versen bile', risk ? 'warn' : '')}</div><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Günlük satış</th><th class="r">Yeter</th><th class="r">Önerilen sipariş</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(vName(r.v))}</td><td class="r">${r.v.stock ?? '-'}</td><td class="r">${r.d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}${r.trend ? ` <span class="${r.trend}" title="${r.trend === 'up' ? 'Son 7 günde hızlandı' : 'Son 7 günde yavaşladı'}">${r.trend === 'up' ? '▲' : '▼'}</span>` : ''}</td><td class="r"><span class="pn-tag ${r.st}">${r.v.stock === 0 ? 'Bitti' : r.left === Infinity ? 'Satış yok' : Math.floor(r.left) + ' gün'}</span></td><td class="r">${r.need ? `<b>${r.need} adet</b>` : '<span class="pn-sm">Gerek yok</span>'}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">Günlük satış: son 7 gün ile son 30 günün ortalaması (▲ hızlandı, ▼ yavaşladı). Önerilen sipariş: tedarik süresi + 14 günlük satışı karşılayacak miktar. Kaçabilecek ciro: stok, yeni sipariş gelmeden biterse satılamayacak tahmini tutar.</p>` : '<div class="pn-empty"><b>Ürün yok.</b></div>';
   };
   $('#lead').addEventListener('input', draw); draw();
+  $('#b-ordmsg').addEventListener('click', () => {
+    if (!S.ordList?.length) return toast('Şu an sipariş vermen gereken ürün yok.');
+    const txt = `Merhaba, ${S.store.name} için sipariş vermek istiyorum:\n${S.ordList.slice(0, 40).map((r) => `• ${vName(r.v)} (${r.v.barcode}): ${r.need} adet`).join('\n')}\nTeslim tarihini ve fiyatı iletebilir misiniz? Teşekkürler.`;
+    const box = $('#ord-msg') || Object.assign(document.createElement('section'), { id: 'ord-msg', className: 'pn-card' }); $('#sk').before(box);
+    box.innerHTML = `<h2>Tedarikçi mesajı</h2><p class="pn-res pn-desc" id="om-t">${esc(txt)}</p><div class="pn-row"><button class="btn sm" type="button" data-copy="om-t">Kopyala</button><a class="btn sm pri" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">WhatsApp'ta aç</a></div><p class="pn-sm">Adetler tedarik süresi + 14 günlük satışa göre önerilir; göndermeden önce düzenle.</p>`;
+  });
   $('#b-ord').addEventListener('click', () => { if (!S.ordList?.length) return toast('Şu an sipariş vermen gereken ürün yok.'); csvDl('calfa-tedarik-siparisi.csv', [['Barkod', 'Ürün', 'Stok', 'Önerilen adet'], ...S.ordList.map((r) => [r.v.barcode, vName(r.v), r.v.stock, r.need])]); });
 }
 
@@ -815,11 +864,13 @@ function bindUndo() {
 }
 async function vFiyat() {
   if (needStore()) return;
-  view.innerHTML = head('Fiyat alarmı', 'Buybox kimde, fiyatın kaç TL farklı ve taban fiyatına göre ne kadar inebilirsin. Taban fiyatın altında hiçbir fiyat gönderilmez.') + '<div id="fy"><p class="pn-p">Yükleniyor…</p></div>';
+  view.innerHTML = head('Fiyat alarmı', 'Buybox kimde, fiyatın kaç TL farklı ve taban fiyatına göre ne kadar inebilirsin. Taban fiyatın altında hiçbir fiyat gönderilmez.', '<button class="btn" type="button" id="b-low">İndirim kaydı (CSV)</button>') + '<div id="fy"><p class="pn-p">Yükleniyor…</p></div>';
   bindSync(['products', 'buybox']);
   if (!S.store.connected_at) { $('#fy').innerHTML = noConn(); return; }
   const [vs, bb, lo] = await Promise.all([loadVariants(), q('buybox', '*'), low30()]);
   const box = $('#fy'); if (!box) return;
+  $('#b-low')?.addEventListener('click', () => csvDl('calfa-indirim-kaydi.csv', [['Barkod', 'Ürün', 'Şu anki fiyat', 'Son 30 günün en düşük fiyatı', 'İndirim ilanında yazılabilecek önceki fiyat', 'Not'],
+    ...vs.map((v) => { const cur = +(v.sale_price || 0), lo30 = lo.has(v.barcode) ? Math.min(lo.get(v.barcode), cur || Infinity) : cur; return [v.barcode, vName(v), fmtIn(cur), fmtIn(lo30), fmtIn(lo30), lo.has(v.barcode) ? '' : 'Calfa bu ürünün fiyat geçmişini 30 günden kısa süredir tutuyor']; })]));
   if (!bb.length) { box.innerHTML = `<div class="pn-empty"><b>Buybox verisi yok.</b><span>"Trendyol'dan güncelle" ile çek. Saatte bir kendiliğinden de yenilenir.</span></div>`; return; }
   const bm = new Map(bb.map((b) => [b.barcode, b]));
   const rows = vs.filter((v) => bm.has(v.barcode)).map((v) => {
@@ -972,7 +1023,8 @@ async function vIade() {
     const { data, error } = await sb.functions.invoke('ai-tool', { body: { store_id: S.store.id, action: 'returns' } });
     b.disabled = false; b.textContent = 'Yeniden yorumla';
     if (error || !data?.ok) return toast(await fnErr(error, data), true);
-    $('#ai-out').innerHTML = `<div class="pn-res"><p>${esc(data.summary)}</p>${data.items.length ? `<ul class="pn-list">${data.items.map((i) => `<li><b>${esc(i.product)}</b> (${i.count} iade, en çok: ${esc(i.top_reason)}): ${esc(i.fix)}</li>`).join('')}</ul>` : ''}<p class="pn-sm">AI yorumudur; kararı sen ver.</p></div>`;
+    $('#ai-out').innerHTML = `<div class="pn-res"><p>${esc(data.summary)}</p>${data.items.length ? `<ul class="pn-list">${data.items.map((i, k) => `<li><b>${esc(i.product)}</b> (${i.count} iade, en çok: ${esc(i.top_reason)}): ${esc(i.fix)} <a class="btn sm" href="#ilan" data-fix="${k}">İlanı düzelt</a></li>`).join('')}</ul>` : ''}<p class="pn-sm">AI yorumudur; kararı sen ver.</p></div>`;
+    $('#ai-out').addEventListener('click', (e) => { const b = e.target.closest('[data-fix]'); if (!b) return; const it = data.items[+b.dataset.fix]; S.carry = { title: it.product, note: (`İadelerin en sık nedeni: ${it.top_reason}. Öneri: ${it.fix} Bu bilgiyi ilana doğal biçimde ekle.`).slice(0, 500) }; });
   });
 }
 
