@@ -53,3 +53,7 @@ canvas.pb-room{width:100%;border-radius:12px;touch-action:none;background:#eee}
 .pb-sw button{width:44px;height:44px;border-radius:10px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
 .pb-sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--g)}
 @media (max-width:520px){.pb-three{grid-template-columns:1fr}}
+.pb-opt td.r,.pb-opt th.r{text-align:right}
+.pb-label{max-width:360px;margin:0 auto;text-align:center;justify-items:center}
+.pb-label svg{width:180px;height:180px}
+@media print{.pb-print .pb-foot,.pb-print .pb-btn{display:none}.pb-print .pb-label{border:1px solid #000}}

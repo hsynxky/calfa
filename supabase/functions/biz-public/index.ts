@@ -37,7 +37,7 @@ function project(r: Rec, store: { name: string }) {
     };
   }
   if (r.kind === "site") return { ...base, site: { sector: S(d.sector, 30), headline: S(d.headline, 140), intro: S(d.intro, 800), region: S(d.region, 200), color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : "#14532d", price_mode: S(d.price_mode, 30), cta: S(d.cta, 60), questions: (d.questions || []).slice(0, 20), photos: (d.photos || []).slice(0, 3) } };
-  if (r.kind === "selection") return { ...base, valid_until: d.valid_until || null, items: (d.items || []).map((i: any) => ({ name: S(i.name, 120), code: S(i.code, 60), price: N(i.price), note: S(i.note, 300), img: typeof i.img === "string" && i.img.startsWith("data:image/") ? i.img : null })), removed: d.removed || [] };
+  if (r.kind === "selection") return { ...base, valid_until: d.valid_until || null, items: (d.items || []).map((i: any) => ({ name: S(i.name, 120), code: S(i.code, 60), price: N(i.price), note: S(i.note, 300), hex: /^#[0-9a-f]{6}$/i.test(i.hex || "") ? i.hex : null, img: typeof i.img === "string" && i.img.startsWith("data:image/") ? i.img : null })), removed: d.removed || [], room: !!d.room };
   if (r.kind === "service_card") return { ...base, card: { model: S(d.model, 120), installed_at: d.installed_at || null, interval_months: N(d.interval_months), next_due: d.next_due || null, items: (d.items || []).map((x: any) => S(x, 120)).slice(0, 20) } };
   if (r.kind === "dealer") return { ...base, dealer: S(d.name, 120), updated_at: d.prices_updated_at || null, prices: (d.prices || []).map((p: any) => ({ code: S(p.code, 60), name: S(p.name, 160), price: N(p.price), case_qty: N(p.case_qty) || 1, stock: N(p.stock) })), last_order: d.last_order || [] };
   if (r.kind === "delivery_check") return { ...base, pkg: d.pkg || null, answers: d.answers || null };
@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
     if (!lines.length) return json({ error: "Sipariş boş." }, 400);
     if (bad.length) return json({ error: "Koli adedine uymayan satır var: " + bad.map((x: any) => x.code).join(", ") }, 400);
     const total = lines.reduce((a: number, l: any) => a + l.qty * (Number((prices.get(l.code) as any).price) || 0), 0);
-    await db.from("biz_records").insert({ store_id: r.store_id, kind: "order", parent_id: r.id, title: (d.name || r.title) + " siparişi", status: "taslak", amount: total, data: { lines, note: S(b.note, 600), at: now }, created_by: null });
+    await db.from("biz_records").insert({ store_id: r.store_id, kind: "order", parent_id: r.id, title: (d.name || r.title) + " siparişi", status: "taslak", amount: total, data: { lines, note: S(b.note, 600), at: now, reorder: !!b.reorder }, created_by: null });
     await log("order", { n: lines.length, total }); return json({ ok: true, total });
   }
   if (r.kind === "delivery_check" && b.action === "answer") {
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
   }
   if (r.kind === "booking" && b.action === "claim") {
     const name = S(b.name, 80); if (name.length < 2) return json({ error: "Adını yaz." }, 400);
-    const { data: up } = await db.from("biz_records").update({ status: "alindi", data: { ...d, claimed: { name, at: now } } }).eq("id", r.id).eq("status", "teklif").select("id");
+    const { data: up } = await db.from("biz_records").update({ status: "alindi", data: { ...d, claimed: { name, contact: S(b.contact, 120), at: now } } }).eq("id", r.id).eq("status", "teklif").select("id");
     await log("claim", { name, ok: !!up?.length });
     if (!up?.length) return json({ error: "Bu saat az önce başka biri tarafından alındı." }, 409);
     return json({ ok: true });

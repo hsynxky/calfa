@@ -33,7 +33,7 @@ R.site = (rec) => {
 
 // ---------- Mağaza Seçkisi + Evimde Gör ----------
 R.selection = (rec) => {
-  const removed = new Set(rec.removed || []); const room = rec.items.some((i) => i.hex) && Q.get('oda') !== '0';
+  const removed = new Set(rec.removed || []); const room = rec.room !== false && rec.items.some((i) => i.hex) && Q.get('oda') !== '0';
   const draw = () => {
     root.innerHTML = head(rec, `${rec.items.length} ürün${rec.valid_until ? ` · fiyat ve stok ${dd(rec.valid_until)} tarihine kadar geçerli` : ''}`) +
     `<div class="pb-grid">${rec.items.map((i) => `<article class="pb-item${removed.has(i.code) ? ' off' : ''}">${i.img ? `<img src="${i.img}" alt="">` : ''}<b>${esc(i.name)}</b><span class="pb-small">${esc(i.code)}${i.note ? ' · ' + esc(i.note) : ''}</span>${i.price != null ? `<b>${tl(i.price)}</b>` : ''}<button class="pb-btn ghost" type="button" data-rm="${esc(i.code)}">${removed.has(i.code) ? 'Geri al' : 'Listeden çıkar'}</button></article>`).join('')}</div>
