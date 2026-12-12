@@ -168,7 +168,11 @@ Bunlar sitede önceden vaat ediliyordu. Ücretsiz ya da yasal bir yolu olmadığ
 
 12 Aralık'ta eklenenler: aylık kâr/ciro hedefi (Özet ve Haftalık rapor), hazır cevap şablonları (SSS ve Sorular), tedarikçi rehberi ve tedarikçiye göre ayrılan sipariş mesajı (Stok tahmini), indirim kaydı CSV'si (Fiyat alarmı), iade analizinden İlan yazarına aktarım, tüm mağazalar özeti (Özet).
 
+Rakip araştırmasından sonra eklenenler (ayrıntı `RAKIP-ARASTIRMASI.md`): Trendyol hizmet bedeli ve stopaj (Kâr hesabı), tarife analizi (Kampanya hesaplayıcı), satışı duran ürünler (Özet), yavaş dönen stok (Stok tahmini), kategori ve marka kârlılığı (Satışlar), iki adımlı giriş (Ekip ve yetkiler).
+
 Hâlâ yapılabilecekler:
+- **Telegram uyarısı** (bot ücretsiz) ve **saatlik planlı kampanya fiyatı** (otomasyona plan tablosu eklenir).
+- **Geciken ödeme uyarısı, teslim sözü önerisi, salt okuma ChatGPT/Claude bağlantısı:** pilot verisinden sonra.
 - **Kâr hedefinin haftalık rapor e-postasına eklenmesi** (panelde var; e-posta anahtarı gelince `automation` fonksiyonuna eklenir).
 - **Tedarikçi siparişi geçmişi:** Verilen siparişleri kaydedip teslimi takip etmek.
 - **n11, Amazon TR, Shopify:** Sitede "Sırada" olarak duruyor.
@@ -178,6 +182,7 @@ Hâlâ yapılabilecekler:
 - **Test:** `npm test` (38 test). Kâr formülü `supabase/functions/_shared/tools.ts` dosyasında, panel aynı formülü kullanır. Otomasyonun yan etkisiz parçaları `automation/reprice.ts` ve `automation/extra.ts` dosyalarında, testleriyle birlikte.
 - **Yayın:** `main` dalına push → Cloudflare otomatik derler. Derleme durumu GitHub'da commit'in check-runs bölümünde görünür.
 - **Veritabanı değişikliği:** Yeni migration dosyası eklenir ve Supabase'e uygulanır.
+- **İki adımlı giriş:** `20261212090000_mfa.sql` tüm tablolara kısıtlayıcı "mfa required" politikası ekler. Yeni tablo eklenince bu politika o tabloya da eklenmeli (migration'daki döngü yeniden çalıştırılabilir).
 - **Panel kodu:** `web/assets/panel.js` tek dosya. Ekranlar `VIEWS` haritasında, adres `panel.html#ekran` biçiminde.
 - **Ücretsiz katmanlar:** Supabase free, Cloudflare Workers free, Workers AI (Whisper ve FLUX sahne, günlük kotası var), Resend free.
 - **Açık kontrol:** Workers AI ücretsiz kotası aşılırsa sahne üretimi ve ses→yazı o gün durur. Sınır panelde kullanıcıya bildirilir.

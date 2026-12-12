@@ -179,3 +179,5 @@
 .pn-range b{background:#f6b81a;color:#3d2c00}.pn-range em{bottom:34px;background:#fde4d6;color:#7c2d12}
 body[data-role=izleyici] #b-sync,body[data-role=destek] #b-sync{display:none}
 @media print{.sb,.topbar,.pn-tabs,.pn-tools,.pn-head .pn-row,#mu .pn-row{display:none!important}}
+.lnk{background:none;border:0;padding:0;color:var(--green,#14532d);text-decoration:underline;font:inherit;cursor:pointer}
+.pn-wait .pn-mfa{max-width:360px;margin:0 auto;text-align:left}

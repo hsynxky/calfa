@@ -26,12 +26,47 @@ async function boot() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { location.replace('giris.html'); return; }
   S.user = data.session.user;
+  try { const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (al?.nextLevel === 'aal2' && al.currentLevel !== 'aal2') await mfaGate(); } catch (_) {}
   $('#pn-me').textContent = S.user.email;
   try { await sb.rpc('accept_invites'); } catch (_) {}
   await loadStores();
   $('#pn-wait').remove(); $('#shell').hidden = false;
   route(); badge(); if (S.store) loadQs(true);
   setInterval(() => { loadQs(true); badge(); }, 60000);
+}
+// İki adımlı giriş: doğrulama uygulamasındaki 6 haneli kod sorulur (kod girilmeden veriler açılmaz, veritabanı da reddeder).
+async function mfaGate() {
+  const { data } = await sb.auth.mfa.listFactors(); const f = (data?.totp || []).find((x) => x.status === 'verified'); if (!f) return;
+  const w = $('#pn-wait');
+  w.innerHTML = `<form class="pn-form pn-mfa" id="f-mfa"><h2>İki adımlı giriş</h2><p class="pn-p">Doğrulama uygulamandaki (Google Authenticator, Microsoft Authenticator vb.) 6 haneli kodu gir.</p><label>Kod<input name="c" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn pri" type="submit">Doğrula</button><button class="btn" type="button" id="mfa-out">Çıkış yap</button><p class="pn-err" id="mfa-e" hidden></p></form>`;
+  $('#mfa-out').addEventListener('click', () => sb.auth.signOut());
+  await new Promise((ok) => $('#f-mfa').addEventListener('submit', async (e) => {
+    e.preventDefault(); const c = e.target.c.value.trim(), b = e.target.querySelector('[type=submit]'); b.disabled = true;
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: c });
+    b.disabled = false; if (error) { const m = $('#mfa-e'); m.hidden = false; m.textContent = 'Kod hatalı ya da süresi geçti, yeniden dene.'; return; }
+    w.textContent = 'Panel açılıyor…'; ok();
+  }));
+}
+async function mfaCard() {
+  if (!S.user) return; const el = Object.assign(document.createElement('section'), { className: 'pn-card', id: 'mfa' }); $('#mfa')?.remove(); view.append(el);
+  const { data, error } = await sb.auth.mfa.listFactors(); if (error || !el.isConnected) { el.remove(); return; }
+  const on = (data.totp || []).find((x) => x.status === 'verified');
+  el.innerHTML = `<h2>İki adımlı giriş ${on ? '<span class="pn-tag ok">Açık</span>' : ''}</h2><p class="pn-p">Şifren ele geçse bile hesabına girilemesin: girişte telefonundaki doğrulama uygulamasının ürettiği kod da sorulur. Bu ayar sadece senin hesabın için; ekibindeki herkes kendi hesabında açar.</p>
+  <div class="pn-row">${on ? '<button class="btn" type="button" id="mfa-off">Kapat</button>' : '<button class="btn pri" type="button" id="mfa-on">Aç</button>'}</div><div id="mfa-x"></div>`;
+  $('#mfa-off')?.addEventListener('click', async (e) => {
+    const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Kapatılsın mı? Tekrar bas'; return; }
+    const { error: x } = await sb.auth.mfa.unenroll({ factorId: on.id }); if (x) return toast('Kapatılamadı: ' + x.message, true); toast('İki adımlı giriş kapatıldı.'); mfaCard();
+  });
+  $('#mfa-on')?.addEventListener('click', async () => {
+    for (const u of (data.all || []).filter((x) => x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: u.id });
+    const { data: en, error: x } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Calfa ' + new Date().toISOString().slice(0, 10) });
+    if (x) return toast('Açılamadı: ' + x.message, true);
+    $('#mfa-x').innerHTML = `<ol class="pn-list"><li>Telefonuna bir doğrulama uygulaması kur (Google Authenticator, Microsoft Authenticator ya da benzeri, ücretsiz).</li><li>Uygulamada "QR kod tara"yı seç ve bu kodu tara:<br><img alt="İki adımlı giriş QR kodu" width="180" height="180" src="${esc(en.totp.qr_code)}"><br><small class="pn-sm">Tarayamıyorsan bu anahtarı elle gir: <code>${esc(en.totp.secret)}</code></small></li><li>Uygulamanın gösterdiği 6 haneli kodu yaz:</li></ol><form class="pn-row" id="f-mfa2"><input class="pn-num" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6 haneli kod"><button class="btn pri" type="submit">Doğrula ve aç</button></form>`;
+    $('#f-mfa2').addEventListener('submit', async (e) => {
+      e.preventDefault(); const { error: y } = await sb.auth.mfa.challengeAndVerify({ factorId: en.id, code: e.target.c.value.trim() });
+      if (y) return toast('Kod hatalı, uygulamadaki güncel kodu yaz.', true); toast('İki adımlı giriş açıldı. Bir sonraki girişte kod sorulacak.'); mfaCard();
+    });
+  });
 }
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.replace('giris.html'); });
 
@@ -65,7 +100,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: vEkip, bildirim: vBildirim, mobil: vMobil };
+const VIEWS = { ozet: vOzet, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -365,7 +400,7 @@ function calcForm(id, extra) {
       <label>Komisyon oranı (%)<input name="commission" inputmode="decimal" required></label>
       <label>KDV oranı<select name="vat"><option value="20">%20</option><option value="10">%10</option><option value="1">%1</option><option value="0">%0</option></select></label>
       <label>Kargo (KDV dahil)<input name="cargo" inputmode="decimal" value="0"></label>
-      <label>Diğer gider (KDV dahil)<input name="other" inputmode="decimal" value="0"><small>Hizmet bedeli, paketleme vb.</small></label>
+      <label>Diğer gider (KDV dahil)<input name="other" inputmode="decimal" value="0"><small>Hizmet bedeli, paketleme vb. <button class="lnk" type="button" data-fee>+ Trendyol hizmet bedeli</button></small></label>
       ${extra}
     </div></form>`;
 }
@@ -380,6 +415,9 @@ async function fillVariantSelect(form) {
     form.dispatchEvent(new Event('input'));
   });
 }
+// Trendyol platform hizmet bedeli (gönderi başına, 2026: 10,99 TL + KDV). Satıcı panelinde güncel tutarı kontrol et.
+const TY_FEE = 13.19;
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-fee]'); if (!b) return; const f = b.closest('form'); f.other.value = fmtIn(Math.round(((numIn(f.other.value) || 0) + TY_FEE) * 100) / 100); f.dispatchEvent(new Event('input')); });
 const readCalc = (f) => {
   const g = (n) => numIn(f[n].value);
   const i = { price: g('price'), cost: g('cost'), commission: g('commission'), vat: +f.vat.value, cargo: g('cargo') ?? 0, other: g('other') ?? 0 };
@@ -399,6 +437,7 @@ function vKar() {
     o.innerHTML = `<div class="pn-big ${r.net < 0 ? 'neg' : ''}"><small>Birim net kâr</small><b>${tl(r.net)}</b><span>Marj ${pct(r.margin)}</span></div>
     <dl class="pn-kv"><dt>Satış fiyatı</dt><dd>${tl(i.price)}</dd><dt>Alış maliyeti</dt><dd>-${tl(i.cost)}</dd><dt>Komisyon (%${fmtIn(i.commission)})</dt><dd>-${tl(r.kom)}</dd>
     <dt>Kargo</dt><dd>${i.cargo ? '-' : ''}${tl(i.cargo)}</dd><dt>Diğer gider</dt><dd>${i.other ? '-' : ''}${tl(i.other)}</dd><dt>Ödenecek KDV farkı</dt><dd>${r.vatDue >= 0 ? '-' : '+'}${tl(Math.abs(r.vatDue))}</dd></dl>
+    <p class="pn-sm">E-ticaret stopajı: Trendyol hakedişinden KDV hariç satışın %1'i (${tl(i.price / (1 + i.vat / 100) * 0.01)}) kesilir. Gelir vergisinden mahsup edildiği için net kâra katılmadı; nakit akışında düşer.</p>
     <div class="pn-row"><span class="pn-tag">Başabaş fiyat: ${r.breakeven ? tl(r.breakeven) : 'yok'}</span>${t != null ? `<span class="pn-tag ok">%${fmtIn(t)} marj için fiyat: ${tp ? tl(tp) : 'ulaşılamaz'}</span>` : ''}</div>`;
   };
   f.addEventListener('input', out); fillVariantSelect(f); out();
@@ -445,7 +484,24 @@ function vKampanya() {
     <p class="pn-p">Kampanyada başabaş fiyat: <b>${tl(priceFor(0, { ...i, commission: cc ?? i.commission }))}</b>.</p>`;
   };
   f.addEventListener('input', out); fillVariantSelect(f); out();
+  tariffBox();
   if (S.store.connected_at) campAll();
+}
+// Komisyon tarifesi / avantajlı ürün etiketi / flash ürün: fiyat aralığına göre komisyon değişir; her aralığın tavan fiyatında kâr.
+function tariffBox() {
+  view.insertAdjacentHTML('beforeend', `<section class="pn-card" id="tf"><h2>Tarife analizi</h2><p class="pn-p">Trendyol'un komisyon tarifesi, avantajlı ürün etiketi ve flash ürün tekliflerinde fiyatı düşürürsen komisyon da düşer. Satıcı panelindeki aralıkları yaz; Calfa her aralığın en yüksek fiyatında birim kârını hesaplar ve en kârlısını işaretler. Yukarıdaki formdaki maliyet, KDV, kargo ve diğer gider kullanılır.</p>
+  <form class="pn-form" id="f-tf"><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Aralık</th><th>En yüksek fiyat (KDV dahil)</th><th>Komisyon (%)</th></tr></thead><tbody>${[1, 2, 3, 4].map((n) => `<tr><td>${n}</td><td><input class="pn-num" name="p${n}" inputmode="decimal" placeholder="${['Örnek: 549', 'Örnek: 519', 'Örnek: 489', ''][n - 1]}"></td><td><input class="pn-num" name="c${n}" inputmode="decimal" placeholder="${['Örnek: 21', 'Örnek: 17', 'Örnek: 13', ''][n - 1]}"></td></tr>`).join('')}</tbody></table></div></form><div id="tf-o" aria-live="polite"></div></section>`);
+  const tf = $('#f-tf'), base = $('#f-km');
+  const draw = () => {
+    const i = readCalc(base), o = $('#tf-o');
+    if (!i) { o.innerHTML = '<p class="pn-sm">Önce yukarıda maliyeti ve KDV\'yi gir (komisyon ve fiyat yerine aralıklar kullanılır).</p>'; return; }
+    const rows = [1, 2, 3, 4].map((n) => ({ n, p: numIn(tf['p' + n].value), c: numIn(tf['c' + n].value) })).filter((r) => r.p > 0 && r.c != null && r.c >= 0 && r.c < 100).map((r) => ({ ...r, x: profit({ ...i, price: r.p, commission: r.c }) }));
+    if (!rows.length) { o.innerHTML = '<p class="pn-sm">En az bir aralığın fiyatını ve komisyonunu yaz.</p>'; return; }
+    const best = rows.reduce((a, b) => (b.x.net > a.x.net ? b : a));
+    o.innerHTML = `<div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Aralık</th><th class="r">Fiyat</th><th class="r">Komisyon</th><th class="r">Birim kâr</th><th class="r">Marj</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.n}${r === best ? ' <span class="pn-tag ok">En kârlı</span>' : ''}</td><td class="r">${tl(r.p)}</td><td class="r">%${fmtIn(r.c)}</td><td class="r"><b class="${r.x.net < 0 ? 'neg' : ''}">${tl(r.x.net)}</b></td><td class="r">${pct(r.x.margin)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="pn-p">Birim kâr en yüksek <b>${best.n}. aralıkta</b>. Daha düşük aralık daha fazla satış getirebilir; ${rows.filter((r) => r.n !== best.n && r.x.net > 0).map((r) => `${r.n}. aralıkta aynı toplam kâr için ${(best.x.net / r.x.net).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kat satış gerekir`).join(', ') || 'diğer aralıklar kârlı değil'}.</p>`;
+  };
+  tf.addEventListener('input', draw); base.addEventListener('input', draw); draw();
 }
 // Aynı indirim oranı bütün ürünlere uygulanırsa hangileri kârlı kalır.
 async function campAll() {
@@ -618,17 +674,26 @@ async function vOzet() {
   const m = aggregate(lines, vm);
   const h = health({ waitH: qs.map((x) => (now - new Date(x.asked_at)) / 3600000), claims: cl.length, units: m.units, vs, bb });
   box.innerHTML = `<div class="pn-kpis">${kpi('Ciro (7 gün)', tl0(w1.rev), delta(w1.rev, w0.rev))}${kpi('Tahmini net kâr', w1.netCover ? tl0(w1.net) : '-', w1.netCover && w1.netCover < 0.99 ? `cironun %${Math.round(w1.netCover * 100)}'i için` : '')}${kpi('Sipariş', w1.orders, delta(w1.orders, w0.orders))}${kpi('Bekleyen soru', qs.length, '', qs.length ? 'warn' : '')}</div>
-  <div id="oz-all"></div><div id="oz-goal"></div>
+  <div id="oz-all"></div><div id="oz-goal"></div><div id="oz-stop"></div>
   <section class="pn-card"><h2>Mağaza sağlığı <span class="pn-score ${h.total >= 80 ? 'ok' : h.total >= 60 ? 'wait' : 'bad'}">${h.total}/100</span></h2>
   <div class="pn-bars">${h.parts.map(([n, s, d]) => `<div class="pn-bar"><span>${n}</span><i><b style="width:${s}%" class="${s >= 80 ? 'ok' : s >= 60 ? 'wait' : 'bad'}"></b></i><small>${esc(d)}</small></div>`).join('')}</div>
   <p class="pn-sm">Calfa'nın kendi hesabıdır; Trendyol'un mağaza puanı API'de paylaşılmıyor.</p></section>
   <section class="pn-card"><h2>Uyarılar ${al.length ? `<span class="pn-tag">${al.length}</span>` : ''}</h2>${al.length ? `<ul class="pn-alerts">${al.map((a) => `<li data-al="${a.id}"><div><b>${esc(a.title)}</b><small>${esc(a.body || '')} · ${esc(ago(a.created_at))}</small></div><button class="btn sm" type="button">Okundu</button></li>`).join('')}</ul>` : `<p class="pn-p">Yeni uyarı yok. <a href="#kurallar">Kurallar</a> sayfasından hangi durumda uyarı alacağını seç.</p>`}</section>
   <section class="pn-card"><h2>Bu hafta en çok satanlar</h2>${w1.rows.length ? `<ol class="pn-top5">${w1.rows.slice(0, 5).map((r) => `<li><span>${esc(r.name)}</span><b>${r.units} adet · ${tl0(r.rev)}</b></li>`).join('')}</ol>` : '<p class="pn-p">Bu hafta satış yok ya da siparişler henüz çekilmedi.</p>'}</section>`;
-  goalCard($('#oz-goal'), lines, vm); allStores($('#oz-all'));
+  goalCard($('#oz-goal'), lines, vm); allStores($('#oz-all')); stopped($('#oz-stop'), vs, lines);
   for (const li of box.querySelectorAll('[data-al]')) li.querySelector('button').addEventListener('click', async () => {
     const { error } = await sb.from('alerts').update({ read_at: new Date().toISOString() }).eq('id', li.dataset.al);
     if (error) return toast(error.message, true); li.remove(); badge();
   });
+}
+// Son 30 günde satmış ama şu an satışta olmayan ya da stoğu biten ürünler (satıştan düşme, onay kaybı, stok unutma).
+function stopped(el, vs, lines) {
+  if (!el) return;
+  const sold = new Map(); for (const l of lines) if (!CANCEL.includes(l.status)) sold.set(l.barcode, (sold.get(l.barcode) || 0) + l.qty);
+  const list = vs.filter((v) => sold.has(v.barcode) && (v.on_sale === false || v.stock === 0)).map((v) => ({ v, n: sold.get(v.barcode), why: v.on_sale === false ? 'Satışta değil' : 'Stok 0' })).sort((a, b) => b.n - a.n);
+  if (!list.length) return;
+  el.innerHTML = `<section class="pn-card"><h2>Satışı duran ürünler <span class="pn-tag bad">${list.length}</span></h2><p class="pn-p">Son 30 günde satmış ama şu an satılamayan ürünler. Satıştan kaldırılmış, onayı düşmüş ya da stoğu bitmiş olabilir; Trendyol satıcı panelinde kontrol et.</p>
+  <div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">30 günde satış</th><th>Durum</th></tr></thead><tbody>${list.slice(0, 20).map((r) => `<tr><td>${esc(vName(r.v))}</td><td class="r">${r.n} adet</td><td><span class="pn-tag ${r.why === 'Stok 0' ? 'wait' : 'bad'}">${r.why}</span></td></tr>`).join('')}</tbody></table></div></section>`;
 }
 // Birden fazla mağazası olana tek tabloda son 7 gün (ciro, sipariş, bekleyen soru, okunmamış uyarı).
 async function allStores(el) {
@@ -756,6 +821,16 @@ async function vHakedis() {
 }
 
 // ---------- Satışlar ve kâr
+// Kategori ve marka bazında ciro ve net kâr
+async function catReport(box, vs, lines) {
+  const ps = await q('products', 'ext_id, category, brand', undefined, 5000), pm = new Map(ps.map((p) => [p.ext_id, p])), vm = vmapOf(vs);
+  const key = (k) => (l) => pm.get(vm.get(l.barcode)?.content_id)?.[k] || 'Bilinmiyor';
+  const grp = (f) => { const g = new Map(); for (const l of lines) { const k = f(l); if (!g.has(k)) g.set(k, []); g.get(k).push(l); } return [...g].map(([k, ls]) => ({ k, ...aggregate(ls, vm) })).filter((r) => r.rev > 0).sort((x, y) => y.rev - x.rev); };
+  const tbl = (t, rows) => rows.length ? `<h3>${t}</h3><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>${t}</th><th class="r">Ciro</th><th class="r">Adet</th><th class="r">Net kâr</th><th class="r">Marj</th></tr></thead><tbody>${rows.slice(0, 15).map((r) => `<tr><td>${esc(r.k)}</td><td class="r">${tl0(r.rev)}</td><td class="r">${r.units}</td><td class="r">${r.netCover ? `<b class="${r.net < 0 ? 'neg' : ''}">${tl0(r.net)}</b>${r.netCover < 0.95 ? ' <small class="pn-sm">kısmi</small>' : ''}` : '-'}</td><td class="r">${r.netCover ? pct(r.net / (r.rev * r.netCover)) : '-'}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const c = grp(key('category')), b = grp(key('brand'));
+  if (!box.isConnected || (c.length < 2 && b.length < 2)) return;
+  box.insertAdjacentHTML('beforeend', `<section class="pn-card"><h2>Kategori ve marka kârlılığı</h2>${c.length > 1 ? tbl('Kategori', c) : ''}${b.length > 1 ? tbl('Marka', b) : ''}<p class="pn-sm">"kısmi": o grupta maliyeti girilmemiş ürün var; marj sadece maliyeti bilinen satışlardan hesaplandı.</p></section>`);
+}
 async function vSatis() {
   if (needStore()) return;
   S.per = S.per || 30;
@@ -771,6 +846,7 @@ async function vSatis() {
     ...lines.map((l) => [new Date(l.order_date).toLocaleString('tr-TR'), l.order_number, l.package_id, l.status, l.barcode, l.product_name, l.qty, l.gross, l.seller_discount, l.revenue, l.commission, l.vat_rate, l.cargo_provider])]));
   if (!lines.length) { box.innerHTML = `<div class="pn-empty"><b>Bu dönemde sipariş yok.</b><span>${S.store.orders_synced_at ? 'Siparişler ' + esc(ago(S.store.orders_synced_at)) + ' güncellendi.' : '"Trendyol\'dan güncelle" ile siparişleri çek.'}</span></div>`; return; }
   const a = aggregate(lines, vmapOf(vs));
+  catReport(box, vs, lines).catch(() => {});
   box.innerHTML = `<div class="pn-kpis">${kpi('Ciro', tl0(a.rev))}${kpi('Tahmini net kâr', a.netCover ? tl0(a.net) : '-', a.netCover && a.netCover < 0.99 ? `cironun %${Math.round(a.netCover * 100)}'i için (maliyeti eksik ürünler var)` : a.netCover ? 'marj %' + (a.net / a.rev * 100).toFixed(1) : 'maliyet gir')}${kpi('Sipariş / adet', a.orders + ' / ' + a.units)}${kpi('İptal / iade satırı', a.cancelled)}</div>
   <div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Adet</th><th class="r">Ciro</th><th class="r">Net kâr</th><th class="r">Marj</th></tr></thead><tbody>${a.rows.map((r) => `<tr><td>${esc(r.name)}<small class="pn-sm" style="display:block">${esc(r.barcode)}</small></td><td class="r">${r.units}</td><td class="r">${tl(r.rev)}</td><td class="r">${r.known ? `<b class="${r.net < 0 ? 'neg' : ''}">${tl(r.net)}</b>` : '<a href="#urunler" class="pn-sm">Maliyet gir</a>'}</td><td class="r">${r.known && r.rev ? pct(r.net / r.rev) : '-'}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -816,7 +892,7 @@ async function manualSales(el, per) {
 async function vStok() {
   if (needStore()) return;
   S.lead = S.lead || 7;
-  view.innerHTML = head('Stok tahmini', 'Son satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button><button class="btn" type="button" id="b-ordmsg">Tedarikçiye mesaj</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div>`;
+  view.innerHTML = head('Stok tahmini', 'Son satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button><button class="btn" type="button" id="b-ordmsg">Tedarikçiye mesaj</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div><div id="sk-slow"></div>`;
   bindSync(['products', 'orders']);
   if (!S.store.connected_at) { $('#sk').innerHTML = noConn(); return; }
   const [vs, lines, sups, sit] = await Promise.all([loadVariants(), loadLines(30), q('suppliers', 'id, name, phone, email, lead_days, note', (x) => x.order('name'), 200), q('supplier_items', 'barcode, supplier_id', undefined, 5000)]);
@@ -835,6 +911,10 @@ async function vStok() {
       return { v, sp, lead, d, trend: d30 && d7 > d30 * 1.3 ? 'up' : d30 && d7 < d30 * 0.7 ? 'down' : '', left, need, risk, st: v.stock === 0 ? 'bad' : left <= lead ? 'bad' : left <= lead + 7 ? 'wait' : 'ok' };
     }).sort((a, b) => a.left - b.left);
     S.ordList = rows.filter((r) => r.need > 0);
+    const slow = rows.filter((r) => (r.v.stock ?? 0) > 0 && r.left > 90).map((r) => ({ ...r, cap: (r.v.stock || 0) * (+r.v.cost || 0) })).sort((a, b) => b.cap - a.cap);
+    const capSum = slow.reduce((t, r) => t + r.cap, 0);
+    setTimeout(() => { const el = $('#sk-slow'); if (!el) return; el.innerHTML = slow.length ? `<section class="pn-card"><h2>Yavaş dönen stok <span class="pn-tag wait">${slow.length} ürün</span></h2><p class="pn-p">Bu hızla 90 günden uzun yetecek ya da hiç satmayan ürünler.${capSum ? ` Maliyeti girilmiş olanlarda bağlı sermaye: <b>${tl0(capSum)}</b>.` : ''} Bunları kampanyaya sokmak, paket yapmak ya da tedarik siparişini durdurmak nakit açar.</p>
+      <div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Yeter</th><th class="r">Bağlı sermaye</th></tr></thead><tbody>${slow.slice(0, 20).map((r) => `<tr><td>${esc(vName(r.v))}</td><td class="r">${r.v.stock}</td><td class="r">${r.left === Infinity ? 'Satış yok' : Math.floor(r.left) + ' gün'}</td><td class="r">${r.cap ? tl0(r.cap) : '-'}</td></tr>`).join('')}</tbody></table></div><div class="pn-row"><a class="btn sm" href="#kampanya">Kampanya hesaplayıcıda dene</a></div></section>` : ''; });
     const risk = rows.reduce((a, r) => a + r.risk, 0), soon = rows.filter((r) => r.st === 'bad').length;
     box.innerHTML = rows.length ? `<div class="pn-kpis">${kpi('Sipariş vermen gereken', S.ordList.length + ' ürün')}${kpi('Tedarik süresinde biten', soon + ' ürün', '', soon ? 'warn' : '')}${kpi('Kaçabilecek ciro', tl0(risk), 'şimdi sipariş versen bile', risk ? 'warn' : '')}</div><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Günlük satış</th><th class="r">Yeter</th><th class="r">Önerilen sipariş</th>${sups.length ? '<th>Tedarikçi</th>' : ''}</tr></thead><tbody>${rows.map((r) => `<tr><td>${esc(vName(r.v))}</td><td class="r">${r.v.stock ?? '-'}</td><td class="r">${r.d.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}${r.trend ? ` <span class="${r.trend}" title="${r.trend === 'up' ? 'Son 7 günde hızlandı' : 'Son 7 günde yavaşladı'}">${r.trend === 'up' ? '▲' : '▼'}</span>` : ''}</td><td class="r"><span class="pn-tag ${r.st}">${r.v.stock === 0 ? 'Bitti' : r.left === Infinity ? 'Satış yok' : Math.floor(r.left) + ' gün'}</span></td><td class="r">${r.need ? `<b>${r.need} adet</b>` : '<span class="pn-sm">Gerek yok</span>'}</td>${sups.length ? `<td>${canWrite() ? `<select data-sup="${esc(r.v.barcode)}" aria-label="Tedarikçi"><option value="">-</option>${sups.map((x) => `<option value="${x.id}" ${r.sp?.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : esc(r.sp?.name || '-')}</td>` : ''}</tr>`).join('')}</tbody></table></div><p class="pn-sm">Günlük satış: son 7 gün ile son 30 günün ortalaması (▲ hızlandı, ▼ yavaşladı). Önerilen sipariş: tedarik süresi + 14 günlük satışı karşılayacak miktar. Kaçabilecek ciro: stok, yeni sipariş gelmeden biterse satılamayacak tahmini tutar.</p>` : '<div class="pn-empty"><b>Ürün yok.</b></div>';
   };
