@@ -25,7 +25,9 @@
     const act = (k, toggle) => { tabs.forEach((t, i) => { const on = toggle && !wide.matches ? (i === k && !t.classList.contains('on')) : i === k; t.classList.toggle('on', on); t.setAttribute('aria-expanded', on); panes[i].classList.toggle('on', on); }); };
     tabs.forEach((t, k) => {
       t.addEventListener('click', () => act(k, true));
-      t.addEventListener('mouseenter', () => { if (wide.matches) act(k); });
+      let ht; // fare grubun üzerinde kısa süre durunca değişir; çapraz geçişte öbür gruplar açılmaz
+      t.addEventListener('mouseenter', () => { if (!wide.matches) return; clearTimeout(ht); ht = setTimeout(() => act(k), 130); });
+      t.addEventListener('mouseleave', () => clearTimeout(ht));
       t.addEventListener('focus', () => { if (wide.matches) act(k); });
     });
     const sync = () => { if (!wide.matches) act(-1); else if (!tabs.some((t) => t.classList.contains('on'))) act(0); };
