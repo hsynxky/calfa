@@ -151,6 +151,14 @@ Kural şu: **"Ücretsiz bir seçenek yoksa yapmıyoruz."**
 - **Site düzeni:** Ürünler menüsü iki bölmeli (7 grup; üzerine gelince küçük önizleme). `urunler.html#g-N` yalnızca o grubu gösterir (N: 0 Temel, 1 Satış, 2 Büyüme, 3 Teklif ve saha, 4 Site/ilan/takvim, 5 Sipariş ve alım, 6 Sektör ve ekip). Ana sayfada `#isletme-araclari` bölümü 34 işletme aracını önizlemeyle gösterir. Yardım botunda her yeni araç için kayıt (`b2_*`).
 - **Yayın:** `ai-tool` (sürüm 3) ve `biz-public` (sürüm 3, şube kontrolü gönderimi) Supabase'e yüklendi; geliştirme ortamından Supabase'e erişim kapalı olduğu için yalnızca taklit sunucuyla denendi.
 
+### Para, kargo ve stok araçları (Faz 12)
+
+Üç yeni temel araç; Temel araçlar grubu 12 araca, toplam 63 araca çıktı. Hesaplar `web/assets/biz-core3.js` (CALFA_BIZ3) içinde, testleri `tests/biz3.test.ts`. Demo `dash-biz3.js`, panel `panel-biz7.js`. Yeni tablo gerekmedi: kayıtlar `biz_records` (cash_plan, box_plan) içinde.
+
+- **Nakit Takvimi** (`nakit-takvimi.html`, panel `#nakit`): Trendyol hakedişlerinin ödeme günleri (settlements.payment_date) ve satıcının girdiği ödemeler (aylık/haftalık tekrar) gün gün işlenir. İlk eksi gün, gereken tutar, en büyük çıkış. Satış tahmini eklenmez.
+- **Desi Düşürücü** (`desi-dusurucu.html`, panel `#desi`): desi = en x boy x yükseklik / 3000 (bölen değiştirilebilir), ağırlık büyükse ağırlık. Ürün her yönde döndürülür, dolgu payı eklenir. Kargo tablosunu satıcı girer. Barkod yazılırsa son 30 günün satışı aylık adet olur.
+- **Ölü Stok Eritici** (`olu-stok.html`, panel `#olustok`): son N gün satışsız ya da stoku 180 günden uzun yeten ürünler; bağlı para, aylık tutma maliyeti (varsayılan %2). Taban fiyat = maliyet / (1 - komisyon). İndirim payı varsa yeni fiyat, yoksa çok satanla set, yoksa eritme. Fiyat yalnızca iki kez onaylanınca mevcut `price-update` fonksiyonuyla gider.
+
 ### Bekleyen zor projeler (PDF'teki 14 iş)
 
 Bunlar ücretli servis, resmî entegrasyon, lisans ya da insan kararı gerektirdiği için şimdi yapılmadı. Yanlarında bugün atılan ilk adım var.

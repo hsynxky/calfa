@@ -131,6 +131,10 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 - **Site:** ana sayfada "giriş kapısı" (5 işletme türü), yeni `isletmeler.html` (biz-core ile canlı küçük örnekler), mega menüde bağlantı, yardım botunda 4 yeni kayıt.
 - **Bilinçli olarak yapılmayanlar:** sanal mobilya yerleştirme ve 360° tur, kendiliğinden giden WhatsApp mesajı (ücretli API), ilan yayınlama ve ekspertiz. Fiyatlar değiştirilmedi (PDF de önce pilot sonucunu bekliyor).
 
+### Faz 12: Nakit Takvimi, Desi Düşürücü, Ölü Stok Eritici
+
+Temel araçlara üç ürün eklendi (toplam 63). Ayrıntı: DEVIR-NOTU.md.
+
 ### Faz 11: küresel yapay zekâ PDF'i (sipariş, sektör ve ekip)
 
 - 16 yeni araç: Sipariş Okuyucu, Mesajdan İşe, Söz Takibi, Tedarikçi Kıyas, Üçlü Kontrol, Katalog Denetimi, Şartname Asistanı, Menü Kârı, Misafir Masası, Servis Masası, Reklamdan Kâra, Yenileme Takibi, Ekip Rehberi, Şube Kontrolü, Parti Takibi, Tur Paketleyici.

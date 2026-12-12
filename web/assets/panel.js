@@ -2379,7 +2379,7 @@ async function low30() {
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => pushSub()).then((x) => { S.push = !!x; }).catch(() => {}));
 
 // Ek modüller (panel-biz.js) bu kancayla ekran ekler.
-window.CALFA_PANEL = { sb, S, $, esc, view, toast, ago, fnErr, tl, tl0, pct, numIn, fmtIn, head, headNo, kpi, csvDl, canWrite, canAnswer, isOwner, needStore, VIEWS, route, DAYMS };
+window.CALFA_PANEL = { sb, S, $, esc, view, toast, ago, fnErr, tl, tl0, pct, numIn, fmtIn, head, headNo, kpi, csvDl, canWrite, canAnswer, isOwner, needStore, VIEWS, route, DAYMS, q, loadLines, loadVariants, noConn, bindSync, sendPrices, CANCEL };
 
 boot().catch((e) => { const w = $('#pn-wait'); if (w) w.textContent = 'Panel açılamadı: ' + e.message; });
 }
