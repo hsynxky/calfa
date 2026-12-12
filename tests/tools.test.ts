@@ -47,3 +47,11 @@ test("istemler: soru ve not kısıtlı, kâr bağlama giriyor", () => {
   assert.equal(checkListing({ title: "a".repeat(150), description: "d", issues: ["x"], missing: [], keywords: [] }).title.length, 100);
   assert.throws(() => checkListing({ title: 1 }));
 });
+
+import { checkNewListing, buildNewListingPrompt } from "../supabase/functions/_shared/newlisting.ts";
+test("checkNewListing: kırpar ve özellikleri temizler", () => {
+  const o = checkNewListing({ title: " Keten gömlek ".padEnd(150, "x"), description: "Açıklama", category: "Giyim > Gömlek", attributes: [{ name: "Renk", value: "Bej" }, { value: "adsız" }, null], keywords: ["a", "b"], verify: ["Kontrol et: kumaş oranı"], photo_tips: ["1", "2", "3", "4"] });
+  assert.equal(o.title.length, 100); assert.deepEqual(o.attributes, [{ name: "Renk", value: "Bej" }]); assert.equal(o.photo_tips.length, 3);
+  assert.throws(() => checkNewListing({ title: 1 }));
+  assert.match(buildNewListingPrompt("  %100 pamuk  "), /<satici_notu>\n%100 pamuk\n<\/satici_notu>/);
+});

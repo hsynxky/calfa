@@ -100,7 +100,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, onay: vOnay, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, kalkan: vKalkan, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
+const VIEWS = { ozet: vOzet, onay: vOnay, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, kalkan: vKalkan, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, yeni: vYeni, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -1101,6 +1101,47 @@ async function vKalkan() {
   $('#kk-stop').addEventListener('click', () => { if (rec) rec.stop(); else stopAll(); });
 }
 
+// ---------- Fotoğraftan yayına
+// Fotoğraf + maliyet → yapay zekâ ilan taslağı (başlık, açıklama, kategori, özellikler) ve hedef marja göre fiyat.
+const shrinkImg = (file, max = 1024) => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]); }; im.onerror = () => no(new Error('Fotoğraf açılamadı.')); im.src = u; });
+async function vYeni() {
+  if (needStore()) return;
+  const vs = await loadVariants(); const avg = (k, d) => { const a = vs.map((v) => +v[k]).filter((x) => x > 0); return a.length ? Math.round(a.reduce((t, x) => t + x, 0) / a.length * 10) / 10 : d; };
+  view.innerHTML = head('Fotoğraftan yayına', 'Ürünün fotoğrafını çek, maliyetini yaz. Calfa başlığı, açıklamayı, kategori özelliklerini ve hedef kârına göre fiyatı hazırlar; beyaz fon görseli Stüdyo\'da çıkar.') +
+  `<section class="pn-card"><form class="pn-form" id="f-yn"><label class="pn-drop">Fotoğraf çek ya da seç<input type="file" name="f" accept="image/jpeg,image/png,image/webp" capture="environment" required></label><img id="yn-pv" alt="" hidden style="max-width:220px;border-radius:12px">
+  <label>Bildiklerin (isteğe bağlı)<textarea name="note" rows="2" maxlength="500" placeholder="Örnek: Marka Örnek, %100 pamuk, 50x90 cm, 4'lü set"></textarea></label>
+  <div class="pn-grid"><label>Maliyet (TL, KDV dahil)<input class="pn-num" name="cost" inputmode="decimal" required></label><label>Komisyon (%)<input class="pn-num" name="com" inputmode="decimal" value="${fmtIn(avg('commission', 20))}"></label><label>Kargo (TL)<input class="pn-num" name="cargo" inputmode="decimal" value="${fmtIn(avg('cargo_cost', 45))}"></label><label>KDV (%)<input class="pn-num" name="vat" inputmode="decimal" value="20"></label><label>Hedef net marj (%)<input class="pn-num" name="m" inputmode="decimal" value="15"></label></div>
+  <button class="btn pri" type="submit">İlanı hazırla</button><p class="pn-sm">Fotoğraf küçültülüp yapay zekâya gönderilir, Calfa'da saklanmaz. Günlük yapay zekâ sınırından düşer.</p></form></section><div id="yn"></div>`;
+  const f = $('#f-yn'); let file = null;
+  f.f.addEventListener('change', () => { file = f.f.files[0] || null; const pv = $('#yn-pv'); if (file) { pv.src = URL.createObjectURL(file); pv.hidden = false; } });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!file) return toast('Önce fotoğraf seç.', true);
+    const cost = numIn(f.cost.value); if (!(cost > 0)) return toast('Maliyeti yaz.', true);
+    const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Hazırlanıyor… (20-40 sn)';
+    try {
+      const image = await shrinkImg(file);
+      const { data, error } = await sb.functions.invoke('ai-photo', { body: { store_id: S.store.id, image, mime: 'image/jpeg', note: f.note.value } });
+      if (error || !data?.ok) throw new Error(await fnErr(error, data));
+      const r = data.result, i = { cost, commission: numIn(f.com.value) ?? 20, vat: numIn(f.vat.value) ?? 20, cargo: numIn(f.cargo.value) ?? 0, other: 0 };
+      const p0 = priceFor((numIn(f.m.value) ?? 15) / 100, i), price = p0 ? priceUp(p0) : null, pr = price ? profit({ ...i, price }) : null;
+      $('#yn').innerHTML = `<section class="pn-card"><h2>İlan taslağı</h2>
+      ${r.verify.length ? `<div class="pn-note"><b>Göndermeden önce kontrol et:</b><ul class="pn-list">${r.verify.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      <form class="pn-form" id="f-yd"><label>Başlık <small class="pn-sm" id="yd-n"></small><input name="t" maxlength="100" value="${esc(r.title)}"></label><label>Kategori<input name="c" value="${esc(r.category)}"></label><label>Açıklama<textarea name="d" rows="9">${esc(r.description)}</textarea></label>
+      <h3>Özellikler</h3><div class="pn-grid">${r.attributes.map((a, k) => `<label>${esc(a.name)}<input name="a${k}" value="${esc(a.value)}" ${a.value === '?' ? 'class="bad"' : ''}></label>`).join('')}</div>
+      <h3>Fiyat</h3><p class="pn-p">${price ? `Önerilen satış fiyatı <b>${tl(price)}</b>: komisyon ${tl(pr.kom)}, kargo ${tl(i.cargo)}, KDV farkı ${tl(pr.vatDue)} düşülünce net kâr <b>${tl(pr.net)}</b> (marj ${pct(pr.margin)}). Başabaş fiyatı ${tl(pr.breakeven)}.` : 'Bu maliyet ve komisyonla hedef marja ulaşılamıyor; hedefi düşür.'}</p>
+      ${r.keywords.length ? `<p class="pn-sm">Arama ifadeleri: ${r.keywords.map(esc).join(', ')}</p>` : ''}${r.photo_tips.length ? `<p class="pn-sm">Görsel önerileri: ${r.photo_tips.map(esc).join(' · ')}</p>` : ''}
+      <div class="pn-row" style="flex-wrap:wrap"><button class="btn pri" type="button" id="yd-cp">Başlık ve açıklamayı kopyala</button><button class="btn" type="button" id="yd-st">Beyaz fon görseli (Stüdyo)</button><button class="btn" type="button" id="yd-csv">Taslağı indir (CSV)</button><a class="btn" href="https://partner.trendyol.com" target="_blank" rel="noopener">Trendyol satıcı paneli</a></div>
+      <p class="pn-sm">Ürünü Trendyol satıcı panelinden "Ürün ekle" ile oluştur ve bu alanları yapıştır. Trendyol'a doğrudan gönderme, kategori özelliklerinin Trendyol listesiyle eşleştirilmesi gerektiği için sonraki adımda gelecek.</p></form></section>`;
+      const g = $('#f-yd'), n = () => { $('#yd-n').textContent = `(${g.t.value.length}/100)`; }; g.t.addEventListener('input', n); n();
+      const attrs = () => r.attributes.map((a, k) => [a.name, g['a' + k].value]);
+      $('#yd-cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(`${g.t.value}\n\n${g.d.value}\n\n${attrs().map(([k, v]) => `${k}: ${v}`).join('\n')}`); toast('Kopyalandı.'); } catch (_) { toast('Kopyalanamadı.', true); } });
+      $('#yd-csv').addEventListener('click', () => csvDl(`calfa-yeni-ilan-${new Date().toISOString().slice(0, 10)}.csv`, [['Alan', 'Değer'], ['Başlık', g.t.value], ['Kategori', g.c.value], ['Açıklama', g.d.value], ['Satış fiyatı', price ? price.toFixed(2) : ''], ['Maliyet', cost.toFixed(2)], ...attrs()]));
+      $('#yd-st').addEventListener('click', () => { S.stFiles = [file]; location.hash = '#studyo'; });
+    } catch (err) { toast(err.message || 'Hazırlanamadı.', true); }
+    b.disabled = false; b.textContent = 'İlanı hazırla';
+  });
+}
+
 // ---------- Satışlar ve kâr
 // Kategori ve marka bazında ciro ve net kâr
 async function catReport(box, vs, lines) {
@@ -1922,6 +1963,7 @@ function vStudyo() {
     S.stImgs = []; for (const file of files) { try { S.stImgs.push({ img: await loadImg(file), name: file.name }); } catch (_) { toast(file.name + ' açılamadı.', true); } }
     prep(); draw();
   });
+  if (S.stFiles?.length) { try { const dt = new DataTransfer(); S.stFiles.forEach((x) => dt.items.add(x)); f.f.files = dt.files; f.f.dispatchEvent(new Event('change')); } catch (_) {} S.stFiles = null; }
   f.mode.addEventListener('change', () => {
     const m = ST_MODES[f.mode.value]; if (!m) return; const o = m[1];
     for (const k of ['size', 'bg', 'color', 'light', 'contrast', 'scene', 'text']) if (o[k] !== undefined) f[k].value = o[k];

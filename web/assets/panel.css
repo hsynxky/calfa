@@ -187,3 +187,4 @@ body[data-role=izleyici] #b-sync,body[data-role=destek] #b-sync{display:none}
 .pn-note{background:#fff8e6;border:1px solid #f6d77a;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:.92rem}
 .pn-swipe{touch-action:pan-y;user-select:none;transition:transform .15s,box-shadow .15s;max-width:640px;cursor:grab}
 .pn-swipe.yes{box-shadow:0 0 0 3px #16a34a}.pn-swipe.nope{box-shadow:0 0 0 3px #b45309}
+.pn-form input.bad{border-color:#d97706;background:#fff8e6}
