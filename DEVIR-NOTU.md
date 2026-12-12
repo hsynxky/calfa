@@ -39,7 +39,7 @@ web/                 Site ve panel (statik dosyalar)
   assets/app.js      Site etkileşimleri (stüdyo demo, soru demo vb.)
   sw.js, manifest    Telefona uygulama olarak kurulum (PWA) ve anlık bildirim
 worker/index.js      Cloudflare Worker: /api/stt (ses→yazı), /api/fx (TCMB kuru), /api/scene (AI sahne)
-supabase/migrations  Veritabanı şeması (12 dosya)
+supabase/migrations  Veritabanı şeması (13 dosya)
 supabase/functions   Sunucu fonksiyonları (11 adet + _shared)
 tests/               Otomatik testler (npm test, 38 test)
 ```
@@ -166,12 +166,11 @@ Bunlar sitede önceden vaat ediliyordu. Ücretsiz ya da yasal bir yolu olmadığ
 
 ## 6. Eklenebilecek yeni fikirler
 
-12 Aralık'ta eklenenler: aylık kâr/ciro hedefi (Özet), hazır cevap şablonları (SSS ve Sorular), tedarikçiye sipariş mesajı (Stok tahmini), indirim kaydı CSV'si (Fiyat alarmı), iade analizinden İlan yazarına aktarım.
+12 Aralık'ta eklenenler: aylık kâr/ciro hedefi (Özet ve Haftalık rapor), hazır cevap şablonları (SSS ve Sorular), tedarikçi rehberi ve tedarikçiye göre ayrılan sipariş mesajı (Stok tahmini), indirim kaydı CSV'si (Fiyat alarmı), iade analizinden İlan yazarına aktarım, tüm mağazalar özeti (Özet).
 
 Hâlâ yapılabilecekler:
-- **Çoklu mağaza özeti:** Birden fazla mağazası olan satıcıya tek ekranda toplam.
-- **Tedarikçi rehberi:** Ürün başına tedarikçi adı ve telefonu; mesaj doğrudan doğru kişiye gitsin.
-- **Kâr hedefinin haftalık rapora eklenmesi.**
+- **Kâr hedefinin haftalık rapor e-postasına eklenmesi** (panelde var; e-posta anahtarı gelince `automation` fonksiyonuna eklenir).
+- **Tedarikçi siparişi geçmişi:** Verilen siparişleri kaydedip teslimi takip etmek.
 - **n11, Amazon TR, Shopify:** Sitede "Sırada" olarak duruyor.
 
 ## 7. Teknik notlar (geliştirici için)

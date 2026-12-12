@@ -86,6 +86,7 @@ Panel menüsü üç grupta: **Temel araçlar**, **Satış araçları**, **Büyü
 
 - `20261212070000_goals_templates.sql`: `stores.goal` (aylık net kâr ya da ciro hedefi), `reply_templates` (ekipçe paylaşılan hazır cevaplar; yazma yetkisi `can_answer`).
 - Panel: Özet'te hedef kartı ve ay sonu tahmini, SSS'te şablon yönetimi ve Sorular'da şablon seçimi (`{urun}` yer tutucusu), Stok tahmininde tedarikçi mesajı (kopyala / WhatsApp), Fiyat alarmında indirim kaydı CSV'si (son 30 günün en düşük fiyatı), İade analizinden İlan yazarına aktarım.
+- `20261212080000_suppliers.sql`: `suppliers` ve `supplier_items` (barkod → tedarikçi). Stok tahmini tedarikçinin teslim süresini kullanır, mesajı tedarikçiye göre ayırır (wa.me numarasıyla ya da e-postayla). Özet'te birden fazla mağaza varsa "Tüm mağazalar" tablosu; aylık hedef Haftalık rapor sayfasında da görünür.
 
 ### Pazaryeri bilgisi
 - `helpbot.js` içindeki `pk_` ile başlayan KB kayıtları Trendyol, Hepsiburada ve e-ticaret mevzuatı hakkındadır (komisyon, hakediş, kargo, soru kuralları, satıcı puanı, ceza puanı, cayma ve iade, 30 gün indirim kuralı, görsel ve başlık, barkod, buybox, kampanya, reklam, belgeler, e-fatura, KDV, Hepsiburada puanı ve yaptırımları, iade süreci ve ihtilaf, iade faturası, sipariş akışı, paketleme ve kargo hasarı, garanti ve ayıplı mal, mesafeli satış istisnaları, yasaklı ürünler, marka tescili, varyant ve kategori, fiyat hatası, kampanya takvimi, müşteri verisi, diğer pazaryerleri).
