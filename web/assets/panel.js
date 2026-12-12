@@ -100,7 +100,7 @@ $('#pn-store').addEventListener('change', (e) => {
 $('#pn-out').addEventListener('click', () => sb.auth.signOut());
 
 // ---------- yönlendirme ----------
-const VIEWS = { ozet: vOzet, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
+const VIEWS = { ozet: vOzet, onay: vOnay, kacak: vKacak, doktor: vDoktor, simule: vSimule, sorular: vSorular, sss: vSss, satislar: vSatis, hakedis: vHakedis, urunler: vUrunler, stok: vStok, rapor: vRapor, fiyat: vFiyat, toplu: vToplu, kar: vKar, kampanya: vKampanya, iade: vIade, ilan: vIlan, ihracat: vIhracat, takvim: vTakvim, sor: vSor, kurallar: vKurallar, magaza: vMagaza, puan: vPuan, yorum: vYorum, rakip: vRakip, kelime: vKelime, muhasebe: vMuhasebe, studyo: vStudyo, video: vVideo, arastirma: vArastirma, reklam: vReklam, ekip: () => { const r = vEkip(); mfaCard(); return r; }, bildirim: vBildirim, mobil: vMobil };
 function route() {
   let v = location.hash.slice(1);
   if (!VIEWS[v]) v = S.store ? (S.store.connected_at ? 'ozet' : 'magaza') : 'magaza';
@@ -998,6 +998,61 @@ async function vSimule() {
   f.addEventListener('submit', (e) => { e.preventDefault(); const o = simParse(f.t.value); if (f.t.value.trim() && !Object.keys(o).length) toast('Sorudan bir değişiklik çıkaramadım; alanları doldur.', true); else if (f.t.value.trim()) fill(o); run(); });
   view.querySelectorAll('[data-sp]').forEach((b) => b.addEventListener('click', () => { const [t, o] = P[+b.dataset.sp]; f.t.value = t; fill(o); run(); }));
 }
+
+// ---------- Onay kutusu
+// Calfa'nın önerdiği işler tek listede: soru cevabı, zarar eden ürüne fiyat, itiraz, uyarı, hatırlatma, tedarik.
+// "Sonra" denen kart 24 saat gizlenir; sık ertelenen türler listenin sonuna iner.
+const ONAY_KEY = () => 'calfa-onay-' + S.store.id;
+const onayMem = () => { try { return JSON.parse(localStorage.getItem(ONAY_KEY()) || '{}'); } catch (_) { return {}; } };
+const onaySave = (m) => { try { localStorage.setItem(ONAY_KEY(), JSON.stringify(m)); } catch (_) {} };
+const priceUp = (x) => Math.ceil(x) - 0.1 < x ? Math.ceil(x) + 0.9 : Math.ceil(x) - 0.1;
+async function onayItems() {
+  const [qs, al, rm, hd] = await Promise.all([
+    q('questions', 'id, text, product_name, asked_at, status, drafts(id, body, confidence, created_at)', (x) => x.in('status', ['drafted', 'needs_review']).order('asked_at'), 100),
+    q('alerts', '*', (x) => x.is('read_at', null).order('created_at', { ascending: false }), 30),
+    q('reminders', '*', (x) => x.is('done_at', null).lte('due_at', new Date(Date.now() + DAYMS).toISOString()), 30),
+    huntData()]);
+  const out = [], now = Date.now();
+  for (const x of qs) { const d = (x.drafts || []).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]; if (!d?.body) continue; const h = (now - new Date(x.asked_at)) / 3600000;
+    out.push({ key: 'q' + x.id, kind: 'soru', tag: 'Soru cevabı', urgent: h > 8, title: x.product_name || 'Müşteri sorusu', body: `"${x.text}"`, prop: d.body, sub: `${Math.floor(h)} saat önce soruldu · 12 saat sınırına ${Math.max(0, Math.ceil(12 - h))} saat`, ok: 'Cevabı gönder', can: canAnswer(), run: async () => { const { data, error } = await sb.functions.invoke('answer-question', { body: { draft_id: d.id, text: d.body } }); if (error || !data?.ok) throw new Error(await fnErr(error, data)); return 'Cevap Trendyol\'a gönderildi.'; } }); }
+  const r = huntCompute(hd), vm = vmapOf(hd.vs);
+  const zar = r.items.find((x) => x.id === 'zar');
+  if (zar) for (const [b, v] of vm) { const p = vProfit(v); if (!p || p.net >= 0 || !(+v.sale_price > 0)) continue; const i = { price: +v.sale_price, cost: +v.cost, commission: +v.commission, vat: +(v.vat_rate ?? 20), cargo: +(v.cargo_cost ?? 0), other: +(v.other_cost ?? 0) };
+    const t0 = priceFor(0.05, i); if (!t0) continue; const to = priceUp(Math.max(t0, +v.min_price || 0));
+    out.push({ key: 'p' + b + to, kind: 'fiyat', tag: 'Fiyat', urgent: true, title: vName(v), body: `Şu an ${tl(+v.sale_price)}, her satışta ${tl(-p.net)} zarar.`, prop: `Yeni fiyat ${tl(to)} (yaklaşık %5 net marj). Komisyon, kargo ve KDV dahil.`, ok: 'Fiyatı gönder', can: canWrite(), run: async (btn) => { await sendPrices([{ barcode: b, price: to }], btn); return null; } }); }
+  const claim = huntClaimText(r.items);
+  if (claim) { const amt = r.items.filter((x) => x.claim).reduce((t, x) => t + x.amount, 0); out.push({ key: 'c' + Math.round(amt), kind: 'itiraz', tag: 'İtiraz', urgent: amt > 100, title: 'Hakediş itirazı', body: `Ekstrede ${tl(amt)} tutarında fark var (Kaçak Avcısı).`, prop: claim.split('\n').slice(4, 7).join('\n') + (claim.split('\n').length > 8 ? '\n…' : ''), ok: 'Metni kopyala', can: true, run: async () => { await navigator.clipboard.writeText(claim).catch(() => {}); open('https://partner.trendyol.com', '_blank', 'noopener'); return 'İtiraz metni kopyalandı; Trendyol satıcı panelinde destek talebine yapıştır.'; } }); }
+  const sk = r.items.find((x) => x.id === 'dur');
+  if (sk) for (const w of sk.rows.slice(0, 5)) out.push({ key: 'd' + w.n, kind: 'stok', tag: 'Stok', urgent: false, title: w.n, body: `${w.d}. Son 30 günde ${w.k} sattı.`, prop: `Haftada yaklaşık ${tl0(w.v)} kaçıyor. Stok ekle ya da satışa aç.`, ok: 'Stok tahminine git', can: true, run: async () => { location.hash = '#stok'; return null; } });
+  for (const x of rm) out.push({ key: 'r' + x.id, kind: 'hatirlatma', tag: 'Hatırlatma', urgent: new Date(x.due_at) < now, title: x.title, body: x.note || 'Zamanı geldi.', prop: new Date(x.due_at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), ok: 'Yapıldı', can: canWrite(), run: async () => { const { error } = await sb.from('reminders').update({ done_at: new Date().toISOString() }).eq('id', x.id); if (error) throw error; return 'Hatırlatma kapatıldı.'; } });
+  for (const x of al) out.push({ key: 'a' + x.id, kind: 'uyari', tag: 'Uyarı', urgent: false, title: x.title, body: x.body || '', prop: '', ok: 'Gördüm', can: true, run: async () => { const { error } = await sb.from('alerts').update({ read_at: new Date().toISOString() }).eq('id', x.id); if (error) throw error; badge(); return null; } });
+  const m = onayMem(), skips = m.skips || {}, until = m.until || {};
+  return out.filter((x) => !(until[x.key] > now)).sort((a, b) => (b.urgent - a.urgent) || ((skips[a.kind] || 0) - (skips[b.kind] || 0)));
+}
+async function vOnay() {
+  if (needStore()) return;
+  view.innerHTML = head('Onay kutusu', 'Calfa\'nın önerdiği işler tek listede. Sağa kaydır ya da "Onayla"ya bas: Calfa yapar. Sola kaydır ya da "Sonra": kart yarına kadar gizlenir.') + '<div id="on"><p class="pn-p">Hazırlanıyor…</p></div>';
+  if (!S.store.connected_at) { $('#on').innerHTML = noConn(); return; }
+  let items = await onayItems(); const box = $('#on'); if (!box) return; let done = 0;
+  const draw = () => {
+    const x = items[0]; S.onayN = items.length; onayBadge();
+    if (!x) { box.innerHTML = `<div class="pn-empty"><b>Hepsi tamam.</b><span>${done ? `Bu oturumda ${done} işi bitirdin. ` : ''}Yeni öneri gelince burada görünür.</span></div>`; return; }
+    box.innerHTML = `<p class="pn-sm">${items.length} öneri bekliyor${done ? ` · ${done} tamamlandı` : ''}</p>
+    <article class="pn-card pn-swipe" id="on-c" tabindex="0" aria-label="Öneri kartı"><p><span class="pn-tag ${x.urgent ? 'bad' : ''}">${esc(x.tag)}</span>${x.urgent ? ' <span class="pn-tag wait">Acil</span>' : ''}</p><h2>${esc(x.title)}</h2><p class="pn-p">${esc(x.body)}</p>${x.prop ? `<div class="pn-pre">${esc(x.prop)}</div>` : ''}${x.sub ? `<p class="pn-sm">${esc(x.sub)}</p>` : ''}
+    <div class="pn-row"><button class="btn" type="button" id="on-no">Sonra</button>${x.can ? `<button class="btn pri" type="button" id="on-ok">${esc(x.ok)}</button>` : '<span class="pn-sm">Bu işlem için yetkin yok.</span>'}</div></article>
+    ${items.length > 1 ? `<p class="pn-sm">Sıradaki: ${esc(items[1].tag)} · ${esc(items[1].title)}</p>` : ''}`;
+    const c = $('#on-c'), ok = $('#on-ok'), no = $('#on-no');
+    const skip = () => { const m = onayMem(); m.until = m.until || {}; m.skips = m.skips || {}; m.until[x.key] = Date.now() + DAYMS; m.skips[x.kind] = (m.skips[x.kind] || 0) + 1; onaySave(m); items.shift(); draw(); };
+    const go = async () => { if (!ok || ok.disabled) return; ok.disabled = true; try { const msg = await x.run(ok); if (msg) toast(msg); const m = onayMem(); if (m.skips?.[x.kind]) { m.skips[x.kind] = Math.max(0, m.skips[x.kind] - 1); onaySave(m); } done++; items.shift(); draw(); } catch (e) { ok.disabled = false; toast(e.message || 'Yapılamadı.', true); } };
+    no.addEventListener('click', skip); ok?.addEventListener('click', go);
+    let x0 = null; c.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; x0 = e.clientX; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0; c.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`; c.classList.toggle('yes', dx > 60); c.classList.toggle('nope', dx < -60); });
+    c.addEventListener('pointerup', (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; c.style.transform = ''; c.classList.remove('yes', 'nope'); if (dx > 100 && ok) go(); else if (dx < -100) skip(); });
+    c.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(); if (e.key === 'ArrowLeft') skip(); });
+  };
+  draw();
+}
+function onayBadge() { const b = $('#pn-on'); if (b) { b.hidden = !S.onayN; b.textContent = S.onayN || ''; } }
 
 // ---------- Satışlar ve kâr
 // Kategori ve marka bazında ciro ve net kâr
