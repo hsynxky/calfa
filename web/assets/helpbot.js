@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+  {id:'satinal',k:['satın alma asistanı','toplu alım','sipariş miktarı'],a:'Stok, satış hızı ve bütçeyi gir. İki teklifi karşılaştırıp sipariş taslağını kopyalayabilirsin.',l:[['Satın Alma Asistanı','satin-alma.html']]},
   {id:'mudur',k:['genel müdür','günlük plan'],a:'AI Genel Müdür tahsilat, teslimat, CRM ve gider kayıtlarından günlük plan çıkarır.',l:[['Planı incele','mudur.html']]},
     {id:'gider',k:['gider defteri','masraf','kira gideri'],a:'Gider Defterinde tarih ve kategoriyi seç, tutarı gir. Haftanın taslak raporunda gider sonrası tahmini sonucu görebilirsin.',l:[['Demo','dashboard.html#gider']]},
     { id:'crm', k:['crm','musteri iliskileri','satis hunisi','musteri profili'], a:'Müşteriler bölümünden kayıt ekle. Profilde fırsat veya görev oluştur. Satış sürecinde kartları taşıyabilir, teklif aşamasında oluşan takip görevini takvimde görebilirsin.', l:[['CRM demosu','dashboard.html#crm']] },

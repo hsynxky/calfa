@@ -1,6 +1,7 @@
 // Calfa'nın bütün ürünleri ve özellikleri: sitedeki ve paneldeki arama çubuğu bu listeyi kullanır.
 // n: ad, v: panel ekranı (panel.html#v), p: tanıtım sayfası, g: grup, d: kısa açıklama, k: arama için ek kelimeler.
 window.CALFA_CATALOG = [
+  {n:'Satın Alma Asistanı',v:'satinal',p:'satin-alma.html',g:'Temel araçlar',d:'Stok ihtiyacı, tedarikçi teklifi ve nakit bütçesiyle sipariş hazırla.',k:'tedarik satın alma toplu indirim stok'},
   {n:'AI Genel Müdür',v:'mudur',p:'mudur.html',g:'Genel',d:'Günün işlerini önceliklendir.',k:'günlük plan alacak tedarik crm gider'},
   { n:'Gider Defteri', v:'gider', p:'gider.html', g:'Genel', d:'Giderleri kaydet, haftalık sonuçları karşılaştır.', k:'gider kira personel reklam masraf' },
   { n: 'Calfa CRM', v: 'crm', p: 'crm.html', g: 'Genel', d: 'Müşterileri, fırsatları ve takip görevlerini yönet.', k: 'crm satış hunisi müşteri ilişkileri randevu takip' },
