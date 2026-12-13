@@ -1,6 +1,6 @@
 // Calfa paneli: kabuk dosyalarını önbellekte tutar, veriler her zaman ağdan gelir.
-const V = 'calfa-v3';
-const SHELL = ['/panel.html', '/assets/dash.css', '/assets/panel.css', '/assets/panel.js', '/assets/config.js', '/assets/favicon.svg'];
+const V = 'calfa-v4';
+const SHELL = ['/panel.html', '/assets/dash.css', '/assets/panel.css', '/assets/panel.js', '/assets/order-excel.js', '/assets/weekly-business-report.js', '/assets/panel-weekly-business.js', '/assets/config.js', '/assets/favicon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
