@@ -39,6 +39,11 @@
       link.querySelector('span').textContent='Calfa CRM';ref.after(link);
     }
     const views=demo?app.V:app.VIEWS;
+    const crmLink=document.querySelector('.sb-nav a[data-v="crm"]');
+    if(crmLink&&!document.querySelector('.sb-nav a[data-v="sadakat"]')){
+      const a=crmLink.cloneNode(true);a.href='#sadakat';a.dataset.v='sadakat';
+      a.querySelector('span').textContent='Sadakat Merkezi';crmLink.after(a);
+    }
     const btn=(label,action,value='',cls='')=>'<button type="button" class="'+cls+'" data-crm="'+action+'" data-key="'+escape(value)+'">'+escape(label)+'</button>';
     const opts=(values,selected)=>values.map((v,i)=>'<option value="'+i+'" '+(Number(selected)===i?'selected':'')+'>'+escape(v)+'</option>').join('');
     const input=(name,label,value='',attrs='')=>'<label>'+escape(label)+'<input name="'+name+'" maxlength="160" value="'+escape(value)+'" '+attrs+'></label>';
@@ -49,11 +54,87 @@
     const nonempty = x=>String(x||'').trim();
     const tabs=['Genel bakış','Müşteriler','Satış süreci','Görevler','Takvim','Teklifler','Tahsilatlar','Analiz','İçe aktar'];
     const segments=['Tümü','Potansiyel','Müşteri','Tekrar satış','Takip gecikti','Teklif bekliyor','90 gündür satış yok'];
-    function start(host,store,records,related){
+    function start(host,store,records,related,loyalty=false){
       let tab=0, selected='', filter='', segment=0, pending=[], busy=false;
       const write=demo || app.canWrite();
       const current=()=>host.isConnected && (demo || store===app.S.store);
       const won=r=>r.deals.filter(d=>d.stage===4);
+      let mode=0,query='',cycle=60,vip=10000,active='',margin='',years=1;
+      const addDays=(date,n)=>new Date(Date.parse(date)+n*86400000).toISOString().slice(0,10);
+      function analyze(r){
+        const sales=won(r).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d.day)&&d.day<=day()).sort((a,b)=>a.day.localeCompare(b.day));
+        const dates=[...new Set(sales.map(d=>d.day))],last=dates.at(-1);
+        const revenue=sum(sales,d=>d.amount),age=last?(Date.parse(day())-Date.parse(last))/86400000:null;
+        const gaps=dates.slice(1).map((date,i)=>(Date.parse(date)-Date.parse(dates[i]))/86400000).sort((a,b)=>a-b);
+        const interval=gaps.length>=2?Math.round((gaps[Math.floor(gaps.length/2)]+gaps[Math.floor((gaps.length-1)/2)])/2):null;
+        const target=interval||cycle;
+        const risk=!last?'Satış yok':age>=target*2?'Yüksek risk':age>=target?'Takip zamanı':'Güncel';
+        const value=dates.length>=2&&revenue>=vip*100;
+        const action=!last?'İlk ihtiyacı sor':risk==='Yüksek risk'?'Geri bildirim iste':risk==='Takip zamanı'?'Yenileme ihtiyacını sor':value?'Öncelikli hizmet öner':'Satış sonrası memnuniyeti sor';
+        const topic=sales.at(-1)?.name||'ihtiyacınız';
+        const msg='Merhaba '+r.name+', '+(!last?'size hangi konuda yardımcı olabiliriz?':risk==='Yüksek risk'?topic+' ile ilgili deneyiminizi paylaşmak ister misiniz? Bir sorun yaşadıysanız çözmek isteriz.':risk==='Takip zamanı'?topic+' için yeniden teklif hazırlamamızı ister misiniz?':value?topic+' için bir sonraki teslimatınızı öncelikli planlamamızı ister misiniz?':topic+' beklentilerinizi karşıladı mı?');
+        return {r,sales,dates,last,revenue,age,interval,risk,value,action,msg};
+      }
+      const filters=['Tümü','Yüksek risk','Takip zamanı','VIP','Tekrar alan','Satış yok'];
+      function loyaltyView(note){
+        const all=records.filter(r=>r.enabled!==false).map(analyze).sort((a,b)=>['Yüksek risk','Takip zamanı','Güncel','Satış yok'].indexOf(a.risk)-['Yüksek risk','Takip zamanı','Güncel','Satış yok'].indexOf(b.risk)||b.revenue-a.revenue);
+        const rows=all.filter(x=>[true,x.risk===filters[1],x.risk===filters[2],x.value,x.dates.length>1,!x.last][mode]&&normalize(x.r.name).includes(normalize(query)));
+        const buyers=all.filter(x=>x.last),repeat=buyers.filter(x=>x.dates.length>1),high=buyers.filter(x=>x.risk===filters[1]);
+        const x=rows.find(x=>x.r.id===active)||rows[0];
+        active=x?.r.id||'';
+        const field=(k,t,v,min,max,step=1)=>input(k,t,v,'required type="number" min="'+min+'" max="'+max+'" step="'+step+'"');
+        let detail='';
+        if(x){
+          const {r,last,revenue,interval,sales,dates}=x;
+          const known=sales.length>0&&sales.every(d=>Number.isSafeInteger(d.directCost)&&d.directCost>=0);
+          const profit=known?revenue-sum(sales,d=>d.directCost):null;
+          const future=interval?Math.round(revenue/dates.length*365*years/interval):null;
+          const estimate=future!==null&&margin!==''?Math.round(future*Number(margin)/100):null;
+          const pending=r.history.some(h=>h.type==='Görev'&&!h.done&&h.loyalty);
+          const campaign=!last?'İlk alışveriş için ihtiyaç görüşmesi öner.':x.risk==='Yüksek risk'?'Önce ayrılma nedenini öğren. Sorun çözüldüğünde son alışverişine uygun bir dönüş teklifi hazırla.':x.risk==='Takip zamanı'?'Son alımındaki ürün için yenileme paketi hazırla.':x.value?'VIP müşteriye öncelikli teslimat veya erken erişim öner.':'Memnuniyetini öğrendikten sonra tamamlayıcı ürün öner.';
+          detail=section(r.name+' · '+x.risk+(x.value?' · VIP':''),
+            metrics([['Geçmiş satış tutarı',money(revenue)],['Brüt kâr',known?money(profit):'—'],['Sonraki alım tahmini',interval?tr(addDays(last,interval)):'Yetersiz veri'],['Satış yapılan gün',dates.length]])+
+            '<p>'+(last?'Son satış '+tr(last)+' · '+x.age+' gün önce. ':'')+(interval?'Tipik alım aralığı '+interval+' gün.':'Tahmin için en az üç ayrı satış günü gerekir.')+'</p>'+
+            '<div class="call"><b>'+x.action+'</b><p>'+campaign+'</p><p>'+escape(x.msg)+'</p><small>Mesaj taslağı · İletişim iznini kontrol et. Otomatik gönderim yapılmaz.</small></div>'+
+            '<div class="row"><button data-copy>Mesajı kopyala</button>'+(pending?'<span>CRM’de açık takip görevi var</span>':write?'<button class="primary" data-task>Bugün için CRM görevi ekle</button>':'')+'</div>'+
+            (last?'<h3>Satış maliyetleri</h3><p>Her satışın doğrudan maliyetini TL olarak gir. Boş alanlar varsa brüt kâr hesaplanmaz.</p><form data-cost>'+
+            table(['Satış','Tarih','Tutar','Maliyet (TL)'],sales.map((d,i)=>[escape(d.name),tr(d.day),money(d.amount),input('c'+i,'',d.directCost==null?'':d.directCost/100,'aria-label="Maliyet '+(i+1)+'" type="number" min="0" max="1000000000" step="0.01" '+(write?'':'disabled'))]))+
+            (write?'<button>Maliyetleri CRM’e kaydet</button>':'')+'</form>':'')+
+            '<h3>Müşteri yaşam boyu değeri (LTV) senaryosu</h3><p>Ortalama satış günü tutarı × yıllık tahmini alım sayısı × varsayılan kalan süre × brüt marj. Mevcut alışkanlıkların sürdüğü varsayılır. Tahsilat, kayıp olasılığı ve sabit giderler dahil değildir.</p>'+
+            (interval?'<form class="grid" data-ltv>'+field('years','Kalan süre (yıl)',years,1,10)+field('margin','Varsayılan brüt marj (%)',margin,0,100,0.1)+'<button>Senaryoyu hesapla</button></form>'+(estimate===null?'':'<p><b>Gelecek '+years+' yıl için tahmini brüt katkı '+money(estimate)+'</b></p>'):'<small>Satış geçmişi tahmin için yetersiz.</small>'));
+        }
+        host.innerHTML='<div class="row"><h1>Müşteri Sadakat Merkezi</h1><a href="#crm">Calfa CRM →</a></div>'+
+          '<p>'+(demo?'Demo · ':'')+'Kazanılan CRM fırsatları satış sayılır. Tahsilat ve iadeler ayrıca doğrulanmalıdır.</p>'+
+          metrics([['Alışveriş yapan',buyers.length],['Tekrar alan',repeat.length],['VIP',buyers.filter(x=>x.value).length],['Yüksek risk',high.length]])+
+          '<section><form class="grid" data-filters>'+input('search','Müşteri ara',query)+field('cycle','Varsayılan aralık (gün)',cycle,1,3650)+field('vip','VIP satış eşiği (TL)',vip,1,1000000000)+'<button>Uygula</button></form>'+
+          '<p>Üç ayrı satış gününden itibaren alımlar arasındaki günlerin medyanı kullanılır. Daha kısa geçmişte varsayılan aralık geçerlidir. Bir aralık dolunca takip, iki aralık dolunca yüksek risk işaretlenir. VIP için iki ayrı satış günü ve tutar eşiği gerekir.</p>'+
+          '<div class="tabs">'+filters.map((l,i)=>'<button data-filter="'+i+'" aria-current="'+(i===mode)+'">'+l+'</button>').join('')+'</div>'+
+          table(['Müşteri','Durum','Son satış','Satış tutarı','Önerilen takip'],rows.map(y=>['<button class="link" data-person="'+escape(y.r.id)+'">'+escape(y.r.name)+'</button>',y.risk+(y.value?' · VIP':''),tr(y.last),money(y.revenue),y.action]))+
+          (demo&&!records.some(r=>r.loyaltyExample)?'<button data-examples>Üç örnek müşteriyi demo CRM’e ekle</button>':'')+'</section><div role="status">'+escape(note)+'</div><div data-detail>'+detail+'</div>';
+        host.onclick=async e=>{
+          const b=e.target.closest('button');if(!b||busy||!current())return;
+          if(b.hasAttribute('data-filter')){mode=+b.dataset.filter;active='';return draw()}
+          if(b.dataset.person){active=b.dataset.person;draw();host.querySelector('[data-detail]').scrollIntoView({block:'start'});return}
+          if(demo&&b.hasAttribute('data-examples')){
+            mode=0;query='';
+            return save(sample().slice(0,3).map((r,i)=>({...r,loyaltyExample:true,name:['Kuzey Tasarım','Ada Ofis','Çınar Ev'][i],created:day(-220),links:[],history:[],deals:[0,1,2].map(j=>({id:id(),day:day(-[83,32,5][i]-30*(2-j)),amount:[560000,250000,840000][i],directCost:[330000,170000,590000][i],stage:4,name:['Kutu seti','Kırtasiye paketi','Nevresim seti'][i]}))})));
+          }
+          if(!x)return;
+          if(b.hasAttribute('data-task'))return save([{...x.r,history:[...x.r.history,{type:'Görev',loyalty:true,day:day(),done:false,note:x.action}]}]);
+          if(b.hasAttribute('data-copy'))try{await navigator.clipboard.writeText(x.msg);notify('Mesaj kopyalandı.')}catch{notify('Taslağı seçip kopyalayabilirsin.')}
+        };
+        host.onsubmit=e=>{
+          e.preventDefault();if(busy||!current())return;
+          const f=e.target,v=Object.fromEntries(new FormData(f));
+          if(f.hasAttribute('data-filters')){query=v.search;cycle=+v.cycle;vip=+v.vip;return draw()}
+          if(f.hasAttribute('data-ltv')){margin=v.margin;years=+v.years;return draw()}
+          if(x&&f.hasAttribute('data-cost')&&write){
+            const costs=new Map(x.sales.map((d,i)=>[d,v['c'+i]===''?null:Math.round(Number(v['c'+i])*100)]));
+            return save([{...x.r,deals:x.r.deals.map(d=>costs.has(d)?{...d,directCost:costs.get(d)}:d)}]);
+          }
+        };
+      }
+      if(loyalty){draw();return}
       const open=r=>r.deals.filter(d=>d.stage<4);
       const tasks=r=>r.history.filter(h=>['Görev','Randevu'].includes(h.type)&&!h.done);
       const late=r=>tasks(r).some(t=>t.day<day());
@@ -140,6 +221,7 @@
       }
       function draw(note=''){
         if(!current())return;
+        if(loyalty)return loyaltyView(note);
         host.innerHTML='<div class="row"><h1>Calfa CRM</h1>'+btn('Müşteri listesi','tab',1,'primary')+'</div>'+(demo?'<small>Örnek işletme · Bu tarayıcıda saklanır</small>':'')+
           '<div class="tabs">'+tabs.map((t,i)=>i===8&&!write?'':btn(t,'tab',i,i===tab?'primary':'')).join('')+'</div><div role="status">'+escape(note)+'</div>'+content();
       }
@@ -271,31 +353,31 @@
       draw();
     }
     if(demo){
-      views.crm=()=>{
+      for(const page of ['crm','sadakat'])views[page]=()=>{
         const token=id();
         queueMicrotask(()=>{
           const host=view.querySelector('[data-crm-root="'+token+'"]');if(!host)return;
           const related=[{id:'sample-quote',kind:'quote',title:'Numune teklifi',amount:18000,status:'acik',created_at:day(-4)},...(app.DS.receivable||[]).map(x=>({...x,kind:'receivable',created_at:x.data.due,status:'Kayıt'}))];
-          start(host,null,app.DS.crmContacts ||= sample(),related);
+          start(host,null,app.DS.crmContacts ||= sample(),related,page==='sadakat');
         });
         return '<div class="crm" data-crm-root="'+token+'"></div>';
       };
     }else{
-      views.crm=async()=>{
+      for(const page of ['crm','sadakat'])views[page]=async()=>{
         if(app.needStore())return;
         const store=app.S.store;
         const host=document.createElement('div');host.className='crm';host.textContent='Müşteriler yükleniyor…';view.replaceChildren(host);
         try{
           const all=[];
           while(host.isConnected){
-            const {data,error}=await app.sb.from('biz_records').select('id,title,kind,status,amount,created_at,updated_at,data').eq('store_id',store.id).in('kind',['crm_contact',...Object.keys(sources)]).order('id').range(all.length,all.length+499);
+            const {data,error}=await app.sb.from('biz_records').select('id,title,kind,status,amount,created_at,updated_at,data').eq('store_id',store.id).in('kind',page==='sadakat'?['crm_contact']:['crm_contact',...Object.keys(sources)]).order('id').range(all.length,all.length+499);
             if(error)throw error;
             all.push(...data);if(data.length<500)break;
           }
-          if(host.isConnected&&app.S.store===store)start(host,store,all.filter(x=>x.kind==='crm_contact').map(x=>({...x.data,id:x.id,updated:x.updated_at})),all.filter(x=>x.kind!=='crm_contact'));
+          if(host.isConnected&&app.S.store===store)start(host,store,all.filter(x=>x.kind==='crm_contact').map(x=>({...x.data,id:x.id,updated:x.updated_at})),all.filter(x=>x.kind!=='crm_contact'),page==='sadakat');
         }catch(error){host.textContent=error.message}
       };
-      if(location.hash==='#crm'&&!document.querySelector('#shell')?.hidden)app.route();
+      if(['#crm','#sadakat'].includes(location.hash)&&!document.querySelector('#shell')?.hidden)app.route();
     }
   }
   (window.CALFA_DASH_EXT ||= []).push(app=>install(app,true));

@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+  {id:'sadakat',k:['sadakat merkezi','müşteri kaybı','tekrar alım','vip müşteriler'],a:'Sadakat Merkezi CRM’de kazanılan satışları kullanır. Tekrar alım tahmini için en az üç farklı satış günü gerekir.',l:[['Sadakat Merkezi','sadakat.html']]},
   {id:'satinal',k:['satın alma asistanı','toplu alım','sipariş miktarı'],a:'Stok, satış hızı ve bütçeyi gir. İki teklifi karşılaştırıp sipariş taslağını kopyalayabilirsin.',l:[['Satın Alma Asistanı','satin-alma.html']]},
   {id:'mudur',k:['genel müdür','günlük plan'],a:'AI Genel Müdür tahsilat, teslimat, CRM ve gider kayıtlarından günlük plan çıkarır.',l:[['Planı incele','mudur.html']]},
     {id:'gider',k:['gider defteri','masraf','kira gideri'],a:'Gider Defterinde tarih ve kategoriyi seç, tutarı gir. Haftanın taslak raporunda gider sonrası tahmini sonucu görebilirsin.',l:[['Demo','dashboard.html#gider']]},
