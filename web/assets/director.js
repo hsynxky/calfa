@@ -3,7 +3,7 @@
   const money=n=>(n/100).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
   function plan(rows){
     const day=today(), items=[];
-    for(const [kind,key,label] of [['receivable','tahsilat','Vadesi gelen alacakları kontrol et'],['supply_order','tedarik','Teslimatı tedarikçiyle doğrula']]){
+    for(const [kind,key,label] of [['receivable','tahsilat','Vadesi gelen alacakları kontrol et'],['supply_order','teslimtakip','Teslimatı tedarikçiyle doğrula']]){
       const due=rows.filter(r=>r.kind===kind&&r.data.due&&r.data.due<=day)
         .map(({data:d})=>Math.max(0,d.total-d.events.reduce((s,e)=>s+e.amount,0))).filter(Boolean);
       const n=due.reduce((a,b)=>a+b,0);

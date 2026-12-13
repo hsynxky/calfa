@@ -1,17 +1,17 @@
 (() => {
   const config = {
-    tedarik: ['Tedarikçi siparişleri', 'Tedarikçi', 'Ürün ve sipariş no.', 'Sipariş adedi', 'Teslim tarihi', 'Teslim al', 'Teslim alınan'],
+    teslimtakip: ['Tedarikçi siparişleri', 'Tedarikçi', 'Ürün ve sipariş no.', 'Sipariş adedi', 'Teslim tarihi', 'Teslim al', 'Teslim alınan'],
     tahsilat: ['Tahsilat takibi', 'Müşteri', 'İş veya fatura no.', 'Alacak (TL)', 'Vade', 'Tahsilat ekle', 'Tahsil edilen']
   };
   const today = (offset = 0) => new Date(Date.now() + 10800000 + offset * 86400000).toISOString().slice(0, 10);
   const date = (d) => d.split('-').reverse().join('.');
   const sample = {
-    tedarik: [['Örnek Ambalaj','Kraft kutu · S-26',500,320,-2],['Örnek Tekstil','Lacivert havlu · S-27',120,0,3],['Örnek Cam','Cam vazo · S-25',60,60,-4]],
+    teslimtakip: [['Örnek Ambalaj','Kraft kutu · S-26',500,320,-2],['Örnek Tekstil','Lacivert havlu · S-27',120,0,3],['Örnek Cam','Cam vazo · S-25',60,60,-4]],
     tahsilat: [['Örnek Atölye','Vitrin tasarımı · F-41',18500,8000,-3],['Örnek Mobilya','Ürün çekimi · F-42',7200,0,2],['Örnek Ev','Kurulum · F-40',4800,4800,-1]]
   };
   function nav() {
     const anchor = document.querySelector('.sb-nav [data-v="nakit"]');
-    if (!anchor || document.querySelector('.sb-nav [data-v="tedarik"]')) return;
+    if (!anchor || document.querySelector('.sb-nav [data-v="teslimtakip"]')) return;
     for (const [key, labels] of Object.entries(config).reverse()) {
       const link = anchor.cloneNode(true);
       link.removeAttribute('data-m');
