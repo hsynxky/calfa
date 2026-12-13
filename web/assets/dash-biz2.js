@@ -44,13 +44,27 @@
   document.addEventListener('input', (e) => { const t = e.target; const k = t.dataset && t.dataset.b2; if (!k) return; if (k.startsWith('tp.')) S.tp[k.slice(3)] = t.value; else S[k] = t.value; dsave(); });
 
   // 01 Sipariş Okuyucu
+  const excel = window.CALFA_ORDER_EXCEL;
+  if (excel) {
+    const bindExcel = () => excel.bind(D.view, 'demo-order-excel', (text) => {
+      S.ord = text;
+      const area = D.view.querySelector('[data-b2="ord"]');
+      if (area) area.value = text;
+      dsave();
+    }, toast);
+    new MutationObserver(() => {
+      const field = D.view.querySelector('#demo-order-excel');
+      if (field && !field.dataset.boundExcel) { field.dataset.boundExcel = 'true'; bindExcel(); }
+    }).observe(D.view, { childList: true });
+    ACT.b2ExcelSample = () => excel.downloadSample().catch((error) => toast(error.message, true));
+  }
   const ORD = { ok: ['ok', 'Hazır'], fiyat: ['bad', 'Fiyat farkı'], koli: ['wait', 'Koli katı'], stok: ['bad', 'Stok yetmez'], belirsiz: ['wait', 'Belirsiz'], yok: ['bad', 'Katalogda yok'], kontrol: ['info', 'Kontrol et'] };
   V.siparis = () => { const cat = rows(S.cat).map(([code, name, price, case_qty, stock]) => ({ code, name, price: B.num(price), case_qty: B.num(case_qty) || 1, stock: stock === '' || stock == null ? null : B.num(stock) }));
     const r = B.readOrder(B.parseOrderText(S.ord), cat);
-    return vh('Sipariş Okuyucu', 'WhatsApp, e-posta ya da PDF metnini yapıştır; fiyat, koli katı ve stokla satır satır denetlenir.') +
+    return vh('Sipariş Okuyucu', 'Excel dosyanı yükle veya sipariş metnini yapıştır. Satırları fiyat, koli katı ve stokla kontrol et.') +
     cards([['Satır', r.count, 'Belgeden okunan'], ['Hazır', r.ok, 'Sorunsuz'], ['Kontrol', r.check, 'Senin onayını bekler', r.check], ['Tutar', tl(r.total), 'Güncel fiyatla']]) +
     tbl(['Belgedeki satır', 'Eşleşen ürün', '>Adet', '>Tutar', 'Durum', 'Not'], r.lines.map((l) => `<tr><td>${esc(l.src)}</td><td>${l.item ? esc(l.item.code + ' ' + l.item.name) : l.cands ? l.cands.map((c) => esc(c.code)).join(' / ') : '-'}</td><td class="r">${l.qty || '-'}</td><td class="r">${l.total != null ? tl(l.total) : '-'}</td><td>${bd(...ORD[l.status])}</td><td>${esc((l.issues || []).join(' '))}</td></tr>`)) +
-    two(box('Gelen sipariş metni', ta('ord', 5) + run('Siparişi oku')), box('Katalog (kod;ad;fiyat;koli;stok)', ta('cat', 5))) +
+    two(box('Gelen sipariş metni', ta('ord', 5) + (excel ? '<div class="acts" style="flex-wrap:wrap">' + excel.fileControl('demo-order-excel') + '<button class="btn sm" type="button" data-act="b2ExcelSample">Örnek Excel indir</button></div>' : '') + run('Siparişi oku')), box('Katalog (kod;ad;fiyat;koli;stok)', ta('cat', 5))) +
     note('Kural', 'Belirsiz satır kendiliğinden eşleşmez; sen seçince Calfa o yazımı bayiye özel öğrenir. Aynı belge ikinci kez gelirse uyarır.') + demoNote; };
 
   // 02 Mesajdan İşe

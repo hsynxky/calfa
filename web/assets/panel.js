@@ -87,13 +87,14 @@ async function loadStores() {
 }
 function topline() {
   const s = S.store;
+  refreshOnayBadge();
   document.body.dataset.biz = s?.business || 'pazaryeri';
   $('#pn-top').innerHTML = !s ? 'Başlamak için mağazanı ekle.'
     : s.connected_at ? `<span class="pn-ok"></span><span>${esc(s.name)} Trendyol'a bağlı · son kontrol ${esc(ago(s.last_polled_at))} · mod: ${s.answer_mode === 'oto' ? 'otomatik' : 'onaylı'}${s.role ? ' · yetkin: ' + ({ yonetici: 'yönetici', destek: 'müşteri hizmetleri' }[s.role] || 'izleyici') : ''}</span>`
     : `<span class="pn-no"></span><span>${esc(s.name)} henüz Trendyol'a bağlı değil</span>`;
 }
 $('#pn-store').addEventListener('change', (e) => {
-  if (e.target.value === '__new') { S.store = null; location.hash = '#magaza'; render(); return; }
+  if (e.target.value === '__new') { S.store = null; onayBadge(0); location.hash = '#magaza'; render(); return; }
   S.store = S.stores.find((s) => s.id === e.target.value) || null;
   try { localStorage.setItem('calfa-store', S.store?.id || ''); } catch (_) {}
   S.vs = null; document.body.dataset.role = S.store?.role || 'sahip'; topline(); render(); badge();
@@ -338,11 +339,14 @@ const vProfit = (v) => v.cost == null || v.sale_price == null || v.commission ==
   : profit({ price: +v.sale_price, cost: +v.cost, commission: +v.commission, vat: +(v.vat_rate ?? 20), cargo: +(v.cargo_cost ?? 0), other: +(v.other_cost ?? 0) });
 
 async function loadVariants(force) {
-  if (!S.store) return [];
-  if (!force && S.vs && S.vsStore === S.store.id) return S.vs;
-  const { data, error } = await sb.from('variants').select('*').eq('store_id', S.store.id).order('title').limit(2000);
+  const store = S.store;
+  if (!store) return [];
+  if (!force && S.vs && S.vsStore === store.id) return S.vs;
+  const { data, error } = await sb.from('variants').select('*').eq('store_id', store.id).order('title').limit(2000);
   if (error) { toast('Ürünler yüklenemedi: ' + error.message, true); return []; }
-  S.vs = data || []; S.vsStore = S.store.id; return S.vs;
+  const variants = data || [];
+  if (S.store === store) { S.vs = variants; S.vsStore = store.id; }
+  return variants;
 }
 const needStore = () => { if (!S.store) { vMagaza(); return true; } return false; };
 const noConn = () => `<div class="pn-empty"><b>Önce Trendyol bağlantısını kur.</b><span><a href="#magaza">Mağaza ve bağlantı</a> sayfasından API bilgilerini gir.</span></div>`;
@@ -669,6 +673,7 @@ async function vOzet() {
   if (needStore()) return;
   view.innerHTML = head('Özet', S.store.orders_synced_at ? 'Son 7 gün, önceki 7 günle karşılaştırmalı. Veriler ' + esc(ago(S.store.orders_synced_at)) + ' güncellendi.' : 'Siparişler henüz çekilmedi. "Trendyol\'dan güncelle"ye bas.') + '<div id="oz"><p class="pn-p">Yükleniyor…</p></div>';
   bindSync();
+  view.insertAdjacentHTML('beforeend', '<section class="pn-card"><h2>Haftalık İşletme Raporu</h2><p class="pn-p">Satış, kargo, hakediş ve ürün kârını mağaza bazında karşılaştır.</p><a class="btn sm" href="#rapor-arsivi">Rapor arşivini aç</a></section>');
   if (!S.store.connected_at) { $('#oz').innerHTML = noConn(); return; }
   const [vs, lines, cl, bb, al, qs] = await Promise.all([loadVariants(), loadLines(30), loadClaims(30), q('buybox', '*'), q('alerts', '*', (x) => x.is('read_at', null).order('created_at', { ascending: false }), 50),
     q('questions', 'asked_at, status', (x) => x.in('status', ['new', 'drafted', 'needs_review', 'failed']))]);
@@ -1010,12 +1015,20 @@ const ONAY_KEY = () => 'calfa-onay-' + S.store.id;
 const onayMem = () => { try { return JSON.parse(localStorage.getItem(ONAY_KEY()) || '{}'); } catch (_) { return {}; } };
 const onaySave = (m) => { try { localStorage.setItem(ONAY_KEY(), JSON.stringify(m)); } catch (_) {} };
 const priceUp = (x) => Math.ceil(x) - 0.1 < x ? Math.ceil(x) + 0.9 : Math.ceil(x) - 0.1;
-async function onayItems() {
+const onayLoads = new Map();
+function loadOnayItems(store) {
+  if (!onayLoads.has(store)) {
+    onayLoads.set(store, onayItems(store).finally(() => onayLoads.delete(store)));
+  }
+  return onayLoads.get(store);
+}
+async function onayItems(store) {
   const [qs, al, rm, hd] = await Promise.all([
     q('questions', 'id, text, product_name, asked_at, status, drafts(id, body, confidence, created_at)', (x) => x.in('status', ['drafted', 'needs_review']).order('asked_at'), 100),
     q('alerts', '*', (x) => x.is('read_at', null).order('created_at', { ascending: false }), 30),
     q('reminders', '*', (x) => x.is('done_at', null).lte('due_at', new Date(Date.now() + DAYMS).toISOString()), 30),
     huntData()]);
+  if (S.store !== store) return [];
   const out = [], now = Date.now();
   for (const x of qs) { const d = (x.drafts || []).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]; if (!d?.body) continue; const h = (now - new Date(x.asked_at)) / 3600000;
     out.push({ key: 'q' + x.id, kind: 'soru', tag: 'Soru cevabı', urgent: h > 8, title: x.product_name || 'Müşteri sorusu', body: `"${x.text}"`, prop: d.body, sub: `${Math.floor(h)} saat önce soruldu · 12 saat sınırına ${Math.max(0, Math.ceil(12 - h))} saat`, ok: 'Cevabı gönder', can: canAnswer(), run: async () => { const { data, error } = await sb.functions.invoke('answer-question', { body: { draft_id: d.id, text: d.body } }); if (error || !data?.ok) throw new Error(await fnErr(error, data)); return 'Cevap Trendyol\'a gönderildi.'; } }); }
@@ -1037,9 +1050,20 @@ async function vOnay() {
   if (needStore()) return;
   view.innerHTML = head('Onay kutusu', 'Calfa\'nın önerdiği işler tek listede. Sağa kaydır ya da "Onayla"ya bas: Calfa yapar. Sola kaydır ya da "Sonra": kart yarına kadar gizlenir.') + '<div id="on"><p class="pn-p">Hazırlanıyor…</p></div>';
   if (!S.store.connected_at) { $('#on').innerHTML = noConn(); return; }
-  let items = await onayItems(); const box = $('#on'); if (!box) return; let done = 0;
+  const store = S.store;
+  const box = $('#on');
+  let items;
+  try {
+    items = await loadOnayItems(store);
+  } catch {
+    if (box.isConnected) box.textContent = 'Öneriler yüklenemedi. Yeniden denemek için sayfayı yenile.';
+    return;
+  }
+  if (!box.isConnected || S.store !== store) return;
+  let done = 0;
   const draw = () => {
-    const x = items[0]; S.onayN = items.length; onayBadge();
+    if (!box.isConnected || S.store !== store) return;
+    const x = items[0]; onayBadge(items.length);
     if (!x) { box.innerHTML = `<div class="pn-empty"><b>Hepsi tamam.</b><span>${done ? `Bu oturumda ${done} işi bitirdin. ` : ''}Yeni öneri gelince burada görünür.</span></div>`; return; }
     box.innerHTML = `<p class="pn-sm">${items.length} öneri bekliyor${done ? ` · ${done} tamamlandı` : ''}</p>
     <article class="pn-card pn-swipe" id="on-c" tabindex="0" aria-label="Öneri kartı"><p><span class="pn-tag ${x.urgent ? 'bad' : ''}">${esc(x.tag)}</span>${x.urgent ? ' <span class="pn-tag wait">Acil</span>' : ''}</p><h2>${esc(x.title)}</h2><p class="pn-p">${esc(x.body)}</p>${x.prop ? `<div class="pn-pre">${esc(x.prop)}</div>` : ''}${x.sub ? `<p class="pn-sm">${esc(x.sub)}</p>` : ''}
@@ -1056,7 +1080,25 @@ async function vOnay() {
   };
   draw();
 }
-function onayBadge() { const b = $('#pn-on'); if (b) { b.hidden = !S.onayN; b.textContent = S.onayN || ''; } }
+function onayBadge(count) {
+  const badge = $('#pn-on');
+  if (!badge) return;
+  badge.hidden = !count;
+  badge.textContent = count || '';
+  badge.setAttribute('aria-label', count ? `${count} öneri bekliyor` : '');
+}
+
+async function refreshOnayBadge() {
+  const store = S.store;
+  onayBadge(0);
+  if (!store?.connected_at) return;
+  try {
+    const items = await loadOnayItems(store);
+    if (S.store === store) onayBadge(items.length);
+  } catch {
+    // Liste açılamazsa rozet gizli kalır.
+  }
+}
 
 // ---------- İade Kalkanı
 // Paketleme anı telefon kamerasıyla, ekrana sipariş numarası ve saat yazılarak kaydedilir. Video cihazda kalır (indirilir);
@@ -1523,7 +1565,7 @@ async function vIade() {
 // ---------- Haftalık rapor
 async function vRapor() {
   if (needStore()) return;
-  view.innerHTML = head('Haftalık rapor', 'Geçen 7 günün özeti, önceki haftayla karşılaştırmalı. Yazdırabilir ya da PDF olarak kaydedebilirsin. Her pazartesi e-postayla almak için Bildirimler sayfasından aç.', '<button class="btn" type="button" id="b-print">Yazdır / PDF</button>') + '<div id="rp" class="pn-report"><p class="pn-p">Yükleniyor…</p></div>';
+  view.innerHTML = head('Haftalık rapor', 'Geçen 7 günün özeti, önceki haftayla karşılaştırmalı. Yazdırabilir ya da PDF olarak kaydedebilirsin. Her pazartesi e-postayla almak için Bildirimler sayfasından aç.', '<button class="btn" type="button" id="b-print">Yazdır / PDF</button><a class="btn" href="#rapor-arsivi">Detaylı rapor ve arşiv</a>') + '<div id="rp" class="pn-report"><p class="pn-p">Yükleniyor…</p></div>';
   bindSync(['orders', 'claims']);
   $('#b-print').addEventListener('click', () => print());
   if (!S.store.connected_at) { $('#rp').innerHTML = noConn(); return; }
@@ -2379,7 +2421,7 @@ async function low30() {
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => pushSub()).then((x) => { S.push = !!x; }).catch(() => {}));
 
 // Ek modüller (panel-biz.js) bu kancayla ekran ekler.
-window.CALFA_PANEL = { sb, S, $, esc, view, toast, ago, fnErr, tl, tl0, pct, numIn, fmtIn, head, headNo, kpi, csvDl, canWrite, canAnswer, isOwner, needStore, VIEWS, route, DAYMS, q, loadLines, loadVariants, noConn, bindSync, sendPrices, CANCEL };
+window.CALFA_PANEL = { sb, S, $, esc, view, toast, ago, fnErr, tl, tl0, pct, numIn, fmtIn, head, headNo, kpi, csvDl, canWrite, canAnswer, isOwner, needStore, VIEWS, route, DAYMS, q, loadLines, loadVariants, noConn, bindSync, sendPrices, CANCEL, profit, finSigned };
 
 boot().catch((e) => { const w = $('#pn-wait'); if (w) w.textContent = 'Panel açılamadı: ' + e.message; });
 }

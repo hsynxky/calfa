@@ -1,6 +1,9 @@
 // Calfa'nın bütün ürünleri ve özellikleri: sitedeki ve paneldeki arama çubuğu bu listeyi kullanır.
 // n: ad, v: panel ekranı (panel.html#v), p: tanıtım sayfası, g: grup, d: kısa açıklama, k: arama için ek kelimeler.
 window.CALFA_CATALOG = [
+  {n:'AI Genel Müdür',v:'mudur',p:'mudur.html',g:'Genel',d:'Günün işlerini önceliklendir.',k:'günlük plan alacak tedarik crm gider'},
+  { n:'Gider Defteri', v:'gider', p:'gider.html', g:'Genel', d:'Giderleri kaydet, haftalık sonuçları karşılaştır.', k:'gider kira personel reklam masraf' },
+  { n: 'Calfa CRM', v: 'crm', p: 'crm.html', g: 'Genel', d: 'Müşterileri, fırsatları ve takip görevlerini yönet.', k: 'crm satış hunisi müşteri ilişkileri randevu takip' },
   { n: 'Özet', v: 'ozet', p: null, g: 'Genel', d: 'Son 7 gün, mağaza sağlığı, uyarılar, aylık hedef, satışı duran ürünler.', k: 'dashboard pano ana sayfa sağlık puanı hedef tüm mağazalar çoklu mağaza en çok satan' },
   { n: 'Onay kutusu', v: 'onay', p: null, g: 'Genel', d: 'Calfa\'nın önerdiği işler tek listede; sağa kaydır onayla, sola kaydır ertele.', k: 'onayla öneri yapılacaklar görev kaydır swipe bekleyen işler' },
   { n: 'Kaçak Avcısı', v: 'kacak', p: 'hakedis-kontrolu.html', g: 'Genel', d: 'Mağazadan sızan parayı TL olarak bulur, hazır itiraz metni verir.', k: 'kayıp para sızıntı fazla kesinti komisyon itiraz zarar sermaye para bul' },
@@ -14,6 +17,8 @@ window.CALFA_CATALOG = [
   { n: 'Ya şöyle olursa?', v: 'simule', p: 'kampanya-hesaplayici.html', g: 'Temel araçlar', d: 'Kargo, komisyon, fiyat ya da maliyet değişiminin aylık kâra etkisi.', k: 'simülasyon senaryo ne olur zam indirim kargo artışı komisyon artışı' },
   { n: 'Hakediş kontrolü', v: 'hakedis', p: 'hakedis-kontrolu.html', g: 'Temel araçlar', d: 'Trendyol ödemesini siparişlerle karşılaştırır, yaklaşan ödemeleri gösterir.', k: 'hakediş ödeme ekstre cari hesap kesinti fatura eksik ödeme' },
   { n: 'Stok tahmini', v: 'stok', p: 'stok-tahmini.html', g: 'Temel araçlar', d: 'Ne zaman biteceğini söyler, tedarikçiye hazır sipariş mesajı, yavaş dönen stok.', k: 'stok bitiyor sipariş ver tedarikçi whatsapp yavaş dönen sermaye' },
+  { n: 'Tedarikçi siparişleri', v: 'tedarik', p: 'dashboard.html#tedarik', g: 'Temel araçlar', d: 'Sipariş ve kısmi teslimat geçmişini izle.', k: 'tedarik alım geciken teslimat' },
+  { n: 'Tahsilat takibi', v: 'tahsilat', p: 'dashboard.html#tahsilat', g: 'Temel araçlar', d: 'Vadeli alacak ve kısmi tahsilatları izle.', k: 'müşteri ödeme alacak vade' },
   { n: 'Nakit Takvimi', v: 'nakit', p: 'nakit-takvimi.html', g: 'Temel araçlar', d: 'Hakediş, ödeme ve reklamı tek takvimde gösterir; nakit sıkışmasını önceden söyler.', k: 'nakit akışı kasa para sıkışması hakediş ödeme günü tedarikçi ödemesi kira maaş takvim' },
   { n: 'Desi Düşürücü', v: 'desi', p: 'desi-dusurucu.html', g: 'Temel araçlar', d: 'Ürün ölçüsüne en uygun koliyi bulur, kargo tasarrufunu hesaplar.', k: 'desi kargo ücreti koli kutu paket ölçü ağırlık kargo tasarrufu ambalaj' },
   { n: 'Ölü Stok Eritici', v: 'olustok', p: 'olu-stok.html', g: 'Temel araçlar', d: 'Satmayan ürünleri bulur; indirim, set ya da eritme yolunu önerir.', k: 'ölü stok satmayan ürün yavaş dönen stok eritme indirim set depo bağlı para tasfiye' },
@@ -21,6 +26,7 @@ window.CALFA_CATALOG = [
   { n: 'İade Kalkanı', v: 'kalkan', p: 'kargo-iade.html', g: 'Temel araçlar', d: 'Paketleme videosu kanıtı ve şüpheli iade için hazır itiraz metni.', k: 'boş kutu yanlış ürün kullanılmış iade dolandırıcılık paketleme video kanıt itiraz' },
   { n: 'Toplu düzenleme', v: 'toplu', p: 'toplu-duzenleme.html', g: 'Temel araçlar', d: 'Fiyat ve stoğu toplu değiştir, Excel/CSV ile yükle, geri al.', k: 'toplu fiyat stok güncelle excel csv yüzde zam' },
   { n: 'Muhasebe ve e-fatura', v: 'muhasebe', p: 'muhasebe-e-fatura.html', g: 'Temel araçlar', d: 'KDV özeti, komisyon ve kesinti listesi, muhasebeciye satış dosyası.', k: 'muhasebe kdv fatura e-arşiv muhasebeci excel' },
+  { n: 'Haftalık İşletme Raporu', v: 'rapor-arsivi', p: 'dashboard.html#rapor-arsivi', g: 'Temel araçlar', d: 'Mağaza bazında satış, kargo, kâr ve hakediş. Geçmiş hafta arşivi.', k: 'rapor arşivi haftalık mağaza kdv stopaj kargo net kâr' },
   { n: 'Haftalık rapor', v: 'rapor', p: 'haftalik-rapor.html', g: 'Temel araçlar', d: 'Haftanın özeti ve bu haftanın tek işi; e-posta ile pazartesi.', k: 'rapor özet e-posta mail pazartesi' },
   { n: 'Calfa\'ya sor', v: 'sor', p: 'calfaya-sor.html', g: 'Temel araçlar', d: 'Mağazan hakkında soru sor, verinden cevap alsın; sesle de sorabilirsin.', k: 'sohbet asistan soru sor yapay zeka sesli mikrofon' },
   { n: 'Fiyat ve buybox alarmı', v: 'fiyat', p: 'fiyat-alarmi.html', g: 'Satış araçları', d: 'Buybox kaybında uyarı, kârı koruyan fiyat önerisi, indirim kaydı.', k: 'buybox fiyat alarm rakip fiyat uyarı otomatik fiyat indirim kaydı 30 gün en düşük' },

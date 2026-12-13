@@ -260,3 +260,12 @@ body:not([data-biz="hepsi"]):not([data-biz="zincir"]):not([data-biz="restoran"])
 body:not([data-biz="hepsi"]):not([data-biz="uyelik"]):not([data-biz="randevu"]) .sb [data-g="uyelik"]{display:none}
 .sb .sb-hint{display:none;font-size:12px;line-height:1.35;margin:6px 10px;padding:8px 10px;border:1px dashed #f6b81a;border-radius:10px;color:inherit;opacity:.9}
 body[data-biz="pazaryeri"] .sb .sb-hint{display:block}
+
+@media print {
+  #wr-body .pn-card { break-inside: auto; }
+  #wr-body .pn-tbl-w { overflow: visible; }
+  #wr-body .pn-tbl { min-width: 0; }
+  #wr-body .pn-tbl th, #wr-body .pn-tbl td { padding: 3px; font-size: 8pt; white-space: normal; }
+  #wr-body thead { display: table-header-group; }
+  #wr-body tr { break-inside: avoid; }
+}

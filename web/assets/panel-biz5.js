@@ -26,17 +26,27 @@ const aiBox = (id) => `<label class="pn-sm" style="display:flex;gap:8px;align-it
 const PST = { acik: 'Açık', bitti: 'Bitti', iptal: 'İptal' };
 
 // ---------- 01 Sipariş Okuyucu ----------
-st.so = st.so || { dealer: null, res: null, text: '' };
+const orderStates = new Map();
+const excel = window.CALFA_ORDER_EXCEL;
 async function vSiparis() {
   if (needStore()) return;
-  view.innerHTML = headNo('Sipariş Okuyucu', 'Bayi ya da toptan müşterinin PDF, Excel veya mesajla gönderdiği siparişi yapıştır. Calfa her satırı güncel fiyat, koli katı ve stokla karşılaştırır; fiyat farkını, eksik kodu ve koli uyuşmazlığını işaretler. Sen kontrol edip onaylayınca sipariş Calfa Bayi\'ye düşer.') + '<div id="so"><p class="pn-p">Yükleniyor…</p></div>';
-  const [ds, docs] = await Promise.all([recs('dealer'), recs('order_doc')]); const box = $('#so'); if (!box) return;
-  const s = st.so; if (!s.dealer && ds[0]) s.dealer = ds[0].id; const D = ds.find((d) => d.id === s.dealer);
+  const store = S.store;
+  view.innerHTML = headNo('Sipariş Okuyucu', 'Bayi siparişini Excel olarak yükle veya belge metnini yapıştır. Calfa her satırı güncel fiyat, koli katı ve stokla karşılaştırır; fiyat farkını, eksik kodu ve koli uyuşmazlığını işaretler. Sen kontrol edip onaylayınca sipariş Calfa Bayi\'ye düşer.') + '<div id="so"><p class="pn-p">Yükleniyor…</p></div>';
+  const box = $('#so');
+  const [ds, docs] = await Promise.all([recs('dealer'), recs('order_doc')]);
+  if (!box.isConnected || S.store !== store) return;
+  if (!orderStates.has(store.id)) orderStates.set(store.id, { dealer: null, res: null, text: '' });
+  const s = orderStates.get(store.id);
+  if (!ds.some((dealer) => dealer.id === s.dealer)) {
+    s.dealer = ds[0]?.id || null;
+    s.res = null;
+  }
+  const D = ds.find((d) => d.id === s.dealer);
   const catalog = (D?.data?.prices || D?.data?.base || []).map((p) => ({ ...p, prices_updated_at: D?.data?.prices_updated_at }));
   const res = s.res;
   box.innerHTML = (!ds.length ? card('', empty('Önce Calfa Bayi\'de bir bayi ve fiyat listesi oluştur.', 'Sipariş, bayinin kendi fiyat listesiyle karşılaştırılır.') + '<div class="pn-row"><a class="btn pri sm" href="#bayi">Calfa Bayi\'ye git</a></div>') :
-    card('Gelen sipariş', `<div class="pn-form bz-grid"><label>Kimden geldi<select id="so-d">${ds.map((d) => `<option value="${d.id}"${d.id === s.dealer ? ' selected' : ''}>${esc(d.data?.name || d.title)}</option>`).join('')}</select></label><label class="wide">Belge metni ya da tablo<small>PDF'teki metni ya da Excel hücrelerini kopyalayıp yapıştır. Her satır bir ürün.</small>${ta('so-t', s.text, 'K-10;Koli bandı;25;40\nMK-07 beyaz 10 adet', 7)}</label></div>
-    <div class="pn-row" style="flex-wrap:wrap">${fileBtn('so-f')}${aiBox('so-ai')}<button class="btn pri" type="button" id="so-go">Siparişi oku</button></div><p class="pn-sm">Fiyat listesinde ${catalog.length} ürün var${D?.data?.prices_updated_at ? `, son güncelleme ${dd(D.data.prices_updated_at)}` : ''}.</p>`)) +
+    card('Gelen sipariş', `<div class="pn-form bz-grid"><label>Kimden geldi<select id="so-d">${ds.map((d) => `<option value="${d.id}"${d.id === s.dealer ? ' selected' : ''}>${esc(d.data?.name || d.title)}</option>`).join('')}</select></label><label class="wide">Belge metni ya da tablo<small>Excel dosyanı yükle veya hücreleri ya da PDF metnini yapıştır. Excel başlıklarında Adet, Ürün Kodu veya Ürün Adı yer almalı. Birim Fiyat ve Birim isteğe bağlı.</small>${ta('so-t', s.text, 'K-10;Koli bandı;25;40\nMK-07 beyaz 10 adet', 7)}</label></div>
+    <div class="pn-row" style="flex-wrap:wrap">${excel?.fileControl('so-excel') || ''}${fileBtn('so-f')}${aiBox('so-ai')}<button class="btn pri" type="button" id="so-go">Siparişi oku</button></div><p class="pn-sm">Fiyat listesinde ${catalog.length} ürün var${D?.data?.prices_updated_at ? `, son güncelleme ${dd(D.data.prices_updated_at)}` : ''}.</p>`)) +
     (res ? card(`Kontrol: ${res.count} satır, ${res.check} satır sende`, `${res.dup ? `<p class="pn-p"><span class="pn-tag bad">Bu belge ${dt(res.dup)} tarihinde işlendi.</span> İkinci sipariş açılmaz.</p>` : ''}<div class="pn-kpis">${kpi('Sorunsuz', res.ok)}${kpi('Fiyat farkı', res.byStatus.fiyat, '', res.byStatus.fiyat ? 'warn' : '')}${kpi('Koli uyuşmazlığı', res.byStatus.koli, '', res.byStatus.koli ? 'warn' : '')}${kpi('Stok', res.byStatus.stok, '', res.byStatus.stok ? 'warn' : '')}${kpi('Kod eksik/belirsiz', res.byStatus.yok + res.byStatus.belirsiz, '', res.byStatus.yok + res.byStatus.belirsiz ? 'warn' : '')}</div>
     ${tbl(['Belgedeki satır', 'Calfa\'daki ürün', '>Adet', '>Fiyat', 'Ne yapmalı', 'Onay'], res.lines.map((l, i) => `<tr data-i="${i}"><td>${esc(l.code)} ${esc(l.name)}${l.doc_price != null ? `<br><span class="pn-sm">belgede ${tl(l.doc_price)}</span>` : ''}</td><td>${l.cands ? `<select data-pick aria-label="Ürün seç"><option value="">Seç…</option>${l.cands.map((c) => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name)}</option>`).join('')}</select>` : l.item ? `${esc(l.item.code)} · ${esc(l.item.name)}${l.how && l.how !== 'kod' ? ` <span class="pn-sm">(${esc(l.how)})</span>` : ''}` : `<select data-pick aria-label="Ürün seç"><option value="">Katalogdan seç…</option>${catalog.map((c) => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name)}</option>`).join('')}</select>`}</td>
       <td class="r"><input data-q value="${l.qty || ''}" inputmode="numeric" style="width:70px" aria-label="Adet">${(l.options || []).map((o) => `<br><button class="btn sm" type="button" data-opt="${o.qty}">${o.qty}</button>`).join('')}</td><td class="r">${l.unit_price != null ? tl(l.unit_price) : '-'}</td><td>${l.status === 'ok' ? tag('Uygun', 'ok') : tag({ fiyat: 'Fiyat farkı', koli: 'Koli', stok: 'Stok', belirsiz: 'Belirsiz', yok: 'Katalogda yok', kontrol: 'Kontrol et' }[l.status], 'warn')}<br><span class="pn-sm">${l.issues.map(esc).join(' ')}</span></td><td><input type="checkbox" data-ok${l.status === 'ok' ? ' checked' : ''} aria-label="Satırı onayla"></td></tr>`))}
@@ -44,25 +54,32 @@ async function vSiparis() {
     ${canAnswer() ? `<div class="pn-row" style="flex-wrap:wrap"><button class="btn pri" type="button" id="so-mk"${res.dup ? ' disabled' : ''}>Onaylı satırlarla sipariş aç</button><button class="btn" type="button" id="so-msg">Alıcıya sorulacakları kopyala</button></div>` : ''}`) : '') +
     (docs.length ? card('İşlenen belgeler', tbl(['Tarih', 'Kimden', '>Satır', '>Senin kontrol ettiğin', 'Sonuç'], docs.slice(0, 30).map((d) => `<tr><td>${dt(d.created_at)}</td><td>${esc(d.title)}</td><td class="r">${d.data?.count ?? '-'}</td><td class="r">${d.data?.checked ?? '-'}</td><td>${d.status === 'siparis' ? tag('Sipariş açıldı', 'ok') : tag('Okundu')}</td></tr>`)) + '<p class="pn-sm">Ölçü: sipariş başına düzeltilen satır ve yanlış eşleşme. Bu tablo pilot sonuçlarını kaydeder.</p>') : '');
   const V = wrapView(); bindFile(V, 'so-f', 'so-t');
+  excel?.bind(V, 'so-excel', (text) => { V.querySelector('#so-t').value = text; }, toast);
   V.querySelector('#so-d')?.addEventListener('change', (e) => { s.dealer = e.target.value; s.res = null; vSiparis(); });
   V.addEventListener('click', async (e) => { const t = e.target;
-    if (t.id === 'so-go') { s.text = $('#so-t').value; if (s.text.trim().length < 3) return toast('Önce sipariş metnini yapıştır.', true); t.disabled = true; t.textContent = 'Okunuyor…';
-      let lines = null; if ($('#so-ai').checked) { const r = await ai('order', s.text, 'Katalog kodları: ' + catalog.slice(0, 200).map((c) => c.code + ' ' + c.name).join(' | ')); if (r?.lines?.length) lines = r.lines.map((l) => ({ code: l.code || '', name: l.name || '', qty: l.qty, price: l.price, unit_case: /koli|kutu/i.test(l.unit || '') })); }
+    if (t.id === 'so-go') { s.text = $('#so-t').value; if (s.text.trim().length < 3) return toast('Önce sipariş dosyası yükle veya metnini yapıştır.', true); t.disabled = true; t.textContent = 'Okunuyor…';
+      let lines = s.text.startsWith('Ürün Kodu\tÜrün Adı\tAdet\tBirim Fiyat\tBirim') ? B2.parseOrderText(s.text) : null; if (!lines && $('#so-ai').checked) { const r = await ai('order', s.text, 'Katalog kodları: ' + catalog.slice(0, 200).map((c) => c.code + ' ' + c.name).join(' | ')); if (r?.lines?.length) lines = r.lines.map((l) => ({ code: l.code || '', name: l.name || '', qty: l.qty, price: l.price, unit_case: /koli|kutu/i.test(l.unit || '') })); }
+      if (!V.isConnected || S.store !== store) return;
       if (!lines) lines = B2.parseOrderText(s.text);
-      const r = B2.readOrder(lines, catalog, { aliases: D?.data?.aliases || {} }); const h = B2.docHash(s.text); const prev = docs.find((d) => d.data?.hash === h);
+      if (!lines.length) { t.disabled = false; t.textContent = 'Siparişi oku'; return toast('Dosyada okunabilir sipariş satırı bulunamadı.', true); }
+      const r = B2.readOrder(lines, catalog, { aliases: D?.data?.aliases || {} }); const h = B2.docHash(s.text); const prev = docs.find((d) => d.parent_id === D.id && d.status === 'siparis' && d.data?.hash === h);
       s.res = { ...r, hash: h, dup: prev ? prev.created_at : null };
-      await put({ kind: 'order_doc', parent_id: D.id, title: D.data?.name || D.title, status: 'okundu', data: { hash: h, count: r.count, checked: r.check, by: r.byStatus, dup: !!prev } }); vSiparis(); return; }
+      if (!prev && !docs.some((d) => d.parent_id === D.id && d.data?.hash === h)) await put({ kind: 'order_doc', parent_id: D.id, title: D.data?.name || D.title, status: 'okundu', data: { hash: h, count: r.count, checked: r.check, by: r.byStatus } });
+      if (V.isConnected && S.store === store) vSiparis(); return; }
     const tr = t.closest('tr[data-i]');
     if (tr && t.matches('[data-opt]')) { tr.querySelector('[data-q]').value = t.dataset.opt; tr.querySelector('[data-ok]').checked = true; return; }
     if (t.id === 'so-msg') { const L = s.res.lines.filter((l) => l.status !== 'ok'); const txt = `Merhaba, siparişinizde ${L.length} satırı teyit etmemiz gerekiyor:\n` + L.map((l) => `- ${l.code || l.name}: ${l.issues[0]}`).join('\n'); navigator.clipboard?.writeText(txt); toast('Mesaj kopyalandı; WhatsApp ya da e-postaya yapıştır.'); return; }
     if (t.id === 'so-mk') { const out = []; const learn = {}; let bad = 0;
-      V.querySelectorAll('tr[data-i]').forEach((row) => { if (!row.querySelector('[data-ok]').checked) return; const l = s.res.lines[+row.dataset.i]; const pick = row.querySelector('[data-pick]')?.value; const code = pick || l.item?.code; const qty = Math.floor(n(row.querySelector('[data-q]').value)); const it = catalog.find((c) => c.code === code);
-        if (!it || !qty) { bad++; return; } if (qty % (n(it.case_qty) || 1)) { bad++; return; } if (pick && l.code) learn[B2.norm(l.code)] = pick; out.push({ code, qty }); });
+      V.querySelectorAll('tr[data-i]').forEach((row) => { if (!row.querySelector('[data-ok]').checked) return; const l = s.res.lines[+row.dataset.i]; const pick = row.querySelector('[data-pick]')?.value; const code = pick || l.item?.code; const qty = n(row.querySelector('[data-q]').value); const it = catalog.find((c) => c.code === code);
+        if (!it || !Number.isSafeInteger(qty) || qty <= 0) { bad++; return; } if (qty % (n(it.case_qty) || 1)) { bad++; return; } if (pick && l.code) learn[B2.norm(l.code)] = pick; out.push({ code, qty }); });
       if (bad) return toast(`${bad} onaylı satırda ürün, adet ya da koli katı uygun değil.`, true); if (!out.length) return toast('Onaylı satır yok.', true);
       const total = out.reduce((a, l) => a + l.qty * n(catalog.find((c) => c.code === l.code).price), 0);
+      if (t.disabled || s.res.dup || S.store !== store) return;
+      t.disabled = true;
       const o = await put({ kind: 'order', parent_id: D.id, title: (D.data?.name || D.title) + ' siparişi', status: 'taslak', amount: total, data: { lines: out, note: 'Sipariş Okuyucu ile işlendi', at: new Date().toISOString(), from_doc: s.res.hash } });
-      if (!o) return; if (Object.keys(learn).length && confirm('Seçtiğin ürünler bu alıcının kodları için kaydedilsin mi? Sonraki siparişte aynı kod doğrudan eşleşir.')) await put({ ...D, data: { ...D.data, aliases: { ...(D.data.aliases || {}), ...learn } } });
-      const dd0 = docs.find((d) => d.data?.hash === s.res.hash) || (await recs('order_doc'))[0]; if (dd0) await put({ ...dd0, status: 'siparis' });
+      if (!o) { t.disabled = false; return; } if (!V.isConnected || S.store !== store) return; if (Object.keys(learn).length && confirm('Seçtiğin ürünler bu alıcının kodları için kaydedilsin mi? Sonraki siparişte aynı kod doğrudan eşleşir.')) await put({ ...D, data: { ...D.data, aliases: { ...(D.data.aliases || {}), ...learn } } });
+      const dd0 = docs.find((d) => d.parent_id === D.id && d.data?.hash === s.res.hash);
+      if (dd0 && S.store === store) await put({ ...dd0, status: 'siparis' });
       s.res = null; s.text = ''; toast(`Sipariş onaya düştü: ${tl0(total)}`); location.hash = 'bayi'; }
   });
 }

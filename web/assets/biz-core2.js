@@ -18,6 +18,20 @@
   // ---------- 01 Sipariş Okuyucu ----------
   // Yapıştırılan tablo ya da serbest satır: "kod; ad; adet; fiyat" ya da "MK-07 beyaz 10 adet 45,00 TL".
   function parseOrderText(text) {
+    const rawText = String(text || '');
+    const header = 'Ürün Kodu\tÜrün Adı\tAdet\tBirim Fiyat\tBirim';
+    if (rawText.startsWith(header + '\n') || rawText.startsWith(header + '\r\n')) {
+      const out = [];
+      for (const src of rawText.split(/\r?\n/).slice(1)) {
+        const [code, name, amount, cost, unit] = src.split('\t').map((cell) => cell.trim());
+        if (!code && !name) continue;
+        const qty = /^(?:\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]\d{1,2})?$/.test(amount || '') ? num(amount) : 0;
+        const price = /^(?:\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]\d{1,2})?\s*(?:TL|₺)?$/i.test(cost || '') ? num(cost) : null;
+        out.push({ code, name, qty: Number.isSafeInteger(qty) && qty > 0 ? qty : 0,
+          price, unit_case: /koli|kutu/i.test(unit || ''), src });
+      }
+      return out;
+    }
     const out = [];
     for (let raw of String(text || '').split(/\r?\n/)) {
       raw = raw.trim(); if (!raw || /^(kod|code|ürün|stok kodu)\b/i.test(raw)) continue;

@@ -41,6 +41,9 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+  {id:'mudur',k:['genel müdür','günlük plan'],a:'AI Genel Müdür tahsilat, teslimat, CRM ve gider kayıtlarından günlük plan çıkarır.',l:[['Planı incele','mudur.html']]},
+    {id:'gider',k:['gider defteri','masraf','kira gideri'],a:'Gider Defterinde tarih ve kategoriyi seç, tutarı gir. Haftanın taslak raporunda gider sonrası tahmini sonucu görebilirsin.',l:[['Demo','dashboard.html#gider']]},
+    { id:'crm', k:['crm','musteri iliskileri','satis hunisi','musteri profili'], a:'Müşteriler bölümünden kayıt ekle. Profilde fırsat veya görev oluştur. Satış sürecinde kartları taşıyabilir, teklif aşamasında oluşan takip görevini takvimde görebilirsin.', l:[['CRM demosu','dashboard.html#crm']] },
     // İşletme araçları
     { id: 'bizarac', k: ['teklif', 'perde', 'mobilya', 'tadilat', 'ozel uretim', 'pazaryeri disi', 'pazaryerinde degilim', 'web sitesi', 'site kur', 'referans', 'secki', 'showroom'], a: 'Pazaryeri dışında satıyorsan Calfa\'da teklif ve site araçları var: Calfa Teklif (eksik bilgi soruları, üç seçenek, hedef marjla fiyat, müşteriye bağlantı), Üretim Onayı, İş Kârı, Kaçan Satışlar, Tedarikçi Fiyatları, Teslimat Provası, Calfa Site, Referans Sayfası ve Mağaza Seçkisi. Panelde Mağaza ve bağlantı ekranından işletme türünü seçince menüde görünürler.', l: [['İşletme araçları', 'isletmeler.html'], ['Örnek teklif', 'isletmeler.html#teklif']] },
     { id: 'bizsaha', k: ['emlak', 'portfoy', 'galeri', 'oto', 'arac cekim', 'kesif', 'cekim rehberi', 'gosterim'], a: 'Calfa Emlak ve Calfa Oto telefonla rehberli çekim yapar: eksik kareyi evden ya da araçtan çıkmadan söyler, paylaşım kopyasında yüz ve plakayı bulanıklaştırır. Gösterim notları itiraza ve yeni çekim görevine dönüşür. Keşif Defteri saha notunu teklife aktarır. İlan yayınlamaz, ekspertiz yapmaz.', l: [['Çekim turunu dene', 'isletmeler.html#saha']] },
