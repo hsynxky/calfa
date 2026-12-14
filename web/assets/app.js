@@ -289,7 +289,6 @@
     if (!authed) a.href = 'kaydol.html#panel';
     a.addEventListener('click', () => { if (authed) { ss.set('calfa-splash', '1'); store.set('calfa-demo', ''); } });
   });
-  if (authed) { const na = $('#nav-auth'); if (na) { na.textContent = 'Panele git'; na.href = 'dashboard.html'; na.addEventListener('click', () => ss.set('calfa-splash', '1')); } }
   const gm = $('#gate-msg'); if (gm && location.hash === '#panel') gm.hidden = false;
   // ürün sayfaları: Hemen başla / Demoyu incele
   const nextSet = v => { try { sessionStorage.setItem('calfa-next', v); } catch (e) {} };
