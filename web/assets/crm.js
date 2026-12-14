@@ -196,9 +196,30 @@
         return {r,sales,dates,last,revenue,age,interval,risk,value,action,msg};
       }
       const filters=['Tümü','Yüksek risk','Takip zamanı','VIP','Tekrar alan','Satış yok'];
+      let group=-1;
+      const groups=[
+        ['Potansiyel','İlk ihtiyacı öğrenmek için ürün rehberi sun.','İlk alışverişiniz için hangi özellikleri arıyorsunuz? Size uygun seçenekleri paylaşabiliriz.'],
+        ['Yeniden kazanılacak','Önce son deneyimi sor, sorun varsa çözüm öner.','Son alışverişiniz nasıl geçti? Geliştirmemizi istediğiniz bir konu var mı?'],
+        ['Yenileme zamanı','Önceki ürüne göre tekrar sipariş hatırlatması hazırla.','Önceki siparişinizi yenileme zamanı geldi mi? İsterseniz güncel seçenekleri paylaşabiliriz.'],
+        ['Sadık VIP','Yeni koleksiyonu önce bu gruba tanıt.','Yeni ürünlerimizi ilk inceleyenlerden olmak ister misiniz?'],
+        ['Düzenli','Sık alınan ürüne uygun tamamlayıcı paket öner.','Son alışverişinizi tamamlayabilecek ürünleri birlikte incelemek ister misiniz?'],
+        ['Yüksek tutarlı ilk alım','Kişisel kurulum veya kullanım desteği sun.','Yeni ürününüzle ilgili kullanım desteğine ihtiyacınız var mı?'],
+        ['Yeni müşteri','İkinci alışverişten önce memnuniyeti ölç.','İlk siparişiniz beklentilerinizi karşıladı mı? Görüşünüzü duymak isteriz.']
+      ];
+      const classify=y=>!y.last?0:y.risk==='Yüksek risk'?1:y.risk==='Takip zamanı'?2:y.value?3:y.dates.length>1?4:y.revenue>=vip*100?5:6;
+      function report(all){
+        const total=sum(all,y=>y.revenue);
+        return '<section><h2>Müşteri segmentasyonu</h2><p>Son alışveriş, farklı satış günleri ve toplam satış tutarı (RFM). Her aktif CRM kaydı tek grupta sayılır. Grup toplamları arama filtresinden bağımsızdır.</p>'+
+        '<details><summary style="cursor:pointer">Gruplar nasıl belirleniyor?</summary><p>Satışı olmayanlar potansiyeldir. İki alışveriş aralığı geçtiyse yeniden kazanma, bir aralık geçtiyse yenileme önceliklidir. Diğer müşteriler farklı satış günü sayısı ve VIP tutarına göre ayrılır. Eşikleri aşağıdan değiştirebilirsin.</p></details>'+
+        '<div class="grid">'+groups.map(([name,tip],i)=>{
+          const members=all.filter(y=>classify(y)===i),amount=sum(members,y=>y.revenue);
+          if(!members.length&&group!==i)return '';
+          return '<article><button data-group="'+i+'" aria-current="'+(group===i)+'">'+name+' · '+members.length+'</button><p>'+money(amount)+' · '+(total?'%'+(amount*100/total).toLocaleString('tr-TR',{maximumFractionDigits:1})+' satış payı':'Satış yok')+'</p><progress style="width:100%;accent-color:#197348" max="'+(total||1)+'" value="'+amount+'"></progress><p>'+tip+'</p></article>';
+        }).join('')+'</div>'+(group<0?'<p>Kampanya taslağı ve müşteri listesi için bir grup seç.</p>':'<h3>'+groups[group][0]+' · Kampanya taslağı</h3><textarea aria-label="Kampanya taslağı" rows="3" data-campaign>'+groups[group][2]+'</textarea><div class="row"><button data-clip>Metni kopyala</button><button data-group="-1">Tüm gruplar</button></div><small>Otomatik gönderim yapılmaz. İletişim izinlerini kontrol et.</small>')+'</section>';
+      }
       function loyaltyView(note){
         const all=records.filter(r=>r.enabled!==false).map(analyze).sort((a,b)=>['Yüksek risk','Takip zamanı','Güncel','Satış yok'].indexOf(a.risk)-['Yüksek risk','Takip zamanı','Güncel','Satış yok'].indexOf(b.risk)||b.revenue-a.revenue);
-        const rows=all.filter(x=>[true,x.risk===filters[1],x.risk===filters[2],x.value,x.dates.length>1,!x.last][mode]&&normalize(x.r.name).includes(normalize(query)));
+        const rows=all.filter(x=>(group<0||classify(x)===group)&&[true,x.risk===filters[1],x.risk===filters[2],x.value,x.dates.length>1,!x.last][mode]&&normalize(x.r.name).includes(normalize(query)));
         const buyers=all.filter(x=>x.last),repeat=buyers.filter(x=>x.dates.length>1),high=buyers.filter(x=>x.risk===filters[1]);
         const x=rows.find(x=>x.r.id===active)||rows[0];
         active=x?.r.id||'';
@@ -225,15 +246,17 @@
         }
         host.innerHTML='<div class="row"><h1>Müşteri Sadakat Merkezi</h1><a href="#crm">Calfa CRM →</a></div>'+
           '<p>'+(demo?'Demo · ':'')+'Kazanılan CRM fırsatları satış sayılır. Tahsilat ve iadeler ayrıca doğrulanmalıdır.</p>'+
-          metrics([['Alışveriş yapan',buyers.length],['Tekrar alan',repeat.length],['VIP',buyers.filter(x=>x.value).length],['Yüksek risk',high.length]])+
+          report(all)+metrics([['Alışveriş yapan',buyers.length],['Tekrar alan',repeat.length],['VIP',buyers.filter(x=>x.value).length],['Yüksek risk',high.length]])+
           '<section><form class="grid" data-filters>'+input('search','Müşteri ara',query)+field('cycle','Varsayılan aralık (gün)',cycle,1,3650)+field('vip','VIP satış eşiği (TL)',vip,1,1000000000)+'<button>Uygula</button></form>'+
           '<p>Üç ayrı satış gününden itibaren alımlar arasındaki günlerin medyanı kullanılır. Daha kısa geçmişte varsayılan aralık geçerlidir. Bir aralık dolunca takip, iki aralık dolunca yüksek risk işaretlenir. VIP için iki ayrı satış günü ve tutar eşiği gerekir.</p>'+
           '<div class="tabs">'+filters.map((l,i)=>'<button data-filter="'+i+'" aria-current="'+(i===mode)+'">'+l+'</button>').join('')+'</div>'+
-          table(['Müşteri','Durum','Son satış','Satış tutarı','Önerilen takip'],rows.map(y=>['<button class="link" data-person="'+escape(y.r.id)+'">'+escape(y.r.name)+'</button>',y.risk+(y.value?' · VIP':''),tr(y.last),money(y.revenue),y.action]))+
+          table(['Müşteri','Durum','Son satış','Satış günü','Satış tutarı','Önerilen takip'],rows.map(y=>['<button class="link" data-person="'+escape(y.r.id)+'">'+escape(y.r.name)+'</button>',y.risk+(y.value?' · VIP':''),tr(y.last),String(y.dates.length),money(y.revenue),y.action]))+
           (demo&&!records.some(r=>r.loyaltyExample)?'<button data-examples>Üç örnek müşteriyi demo CRM’e ekle</button>':'')+'</section><div role="status">'+escape(note)+'</div><div data-detail>'+detail+'</div>';
         host.onclick=async e=>{
           const b=e.target.closest('button');if(!b||busy||!current())return;
-          if(b.hasAttribute('data-filter')){mode=+b.dataset.filter;active='';return draw()}
+          if(b.hasAttribute('data-group')){group=+b.dataset.group;mode=0;active=query='';draw();host.querySelector('[data-campaign]')?.scrollIntoView({block:'center'});return}
+          if(b.hasAttribute('data-clip')){const field=host.querySelector('[data-campaign]');try{await navigator.clipboard.writeText(field.value);b.textContent='Kopyalandı'}catch{field.select()}return}
+          if(b.hasAttribute('data-filter')){group=-1;mode=+b.dataset.filter;active='';return draw()}
           if(b.dataset.person){active=b.dataset.person;draw();host.querySelector('[data-detail]').scrollIntoView({block:'start'});return}
           if(demo&&b.hasAttribute('data-examples')){
             mode=0;query='';

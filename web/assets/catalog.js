@@ -14,7 +14,7 @@ window.CALFA_CATALOG = [
   {n:'Depo Yönetimi',v:'depo',p:'depo.html',g:'İşletme yönetimi',d:'Rafları, stok hareketlerini ve depolar arası transferleri yönet.',k:'şube barkod qr sayım stok giriş çıkış malzeme'},
   {n:'Üretim Atölyesi',v:'atolye',p:'atolye.html',g:'Genel',d:'Reçete, maliyet, fire ve üretim emirlerini takip et.',k:'imalat hammadde atölye kapasite'},
   {n:'Personel ve Vardiya',v:'vardiya',p:'vardiya.html',g:'Genel',d:'Vardiya planla, izin ve görevleri izle.',k:'personel ekip mesai maliyet çalışma'},
-  {n:'Müşteri Sadakat Merkezi',v:'sadakat',p:'sadakat.html',g:'Genel',d:'Tekrar alım, VIP müşteriler, kayıp riski ve brüt kârı incele.',k:'CRM sadakat LTV müşteri geri kazanım kampanya'},
+  {n:'Müşteri Sadakat Merkezi',v:'sadakat',p:'sadakat.html',g:'Genel',d:'Müşterileri alışveriş sıklığı, son satış ve harcamaya göre grupla. Her gruba özel kampanya hazırla.',k:'müşteri segmentasyonu RFM müşteri grupları CRM sadakat LTV müşteri geri kazanım kampanya'},
   {n:'Satın Alma Asistanı',v:'satinal',p:'satin-alma.html',g:'Temel araçlar',d:'Stok ihtiyacı, tedarikçi teklifi ve nakit bütçesiyle sipariş hazırla.',k:'tedarik satın alma toplu indirim stok'},
   {n:'AI Genel Müdür',v:'mudur',p:'mudur.html',g:'Genel',d:'Günün işlerini önceliklendir.',k:'günlük plan alacak tedarik crm gider'},
   { n:'Gider Defteri', v:'gider', p:'gider.html', g:'Genel', d:'Giderleri kaydet, haftalık sonuçları karşılaştır.', k:'gider kira personel reklam masraf' },
@@ -125,7 +125,7 @@ window.CALFA_CATALOG = [
     lojistik:'lojistik|sevkiyat|yakıt maliyeti|teslimat sırası|araç planı',
     kalite:'kalite kontrolü|kalite|kusurlu ürün|karantina|hata maliyeti|defolu ürün',
     depo:'depo|stok sayımı|raf takibi|stok transferi|depolar arası transfer|barkod okuyucu',
-    atolye:'üretim emri|malzeme reçetesi|ham madde|fire hesabı',vardiya:'vardiya|personel planı|mesai takibi|izin takibi',sadakat:'sadakat|müşteri kaybı|vip müşteriler|ltv',satinal:'satın alma|toplu alım|sipariş miktarı',mudur:'genel müdür|günlük plan|bugün ne yapmalıyım',gider:'giderler|masraf|gider ekle',crm:'crm|müşteri takibi|satış hunisi',teslimtakip:'tedarikçi siparişi|tedarikçi sipariş|kısmi teslimat',tahsilat:'tahsilat|alacak takibi|vadesi geçen', 'rapor-arsivi':'rapor arşivi|detaylı rapor|geçmiş raporlar|haftalık işletme raporu',siparis:'excel|xlsx|sipariş aktarımı',sorular:'soru cevap',onay:'onay kutusu'
+    atolye:'üretim emri|malzeme reçetesi|ham madde|fire hesabı',vardiya:'vardiya|personel planı|mesai takibi|izin takibi',sadakat:'müşteri segmentasyonu|rfm|müşteri grupları|sadakat|müşteri kaybı|vip müşteriler|ltv',satinal:'satın alma|toplu alım|sipariş miktarı',mudur:'genel müdür|günlük plan|bugün ne yapmalıyım',gider:'giderler|masraf|gider ekle',crm:'crm|müşteri takibi|satış hunisi',teslimtakip:'tedarikçi siparişi|tedarikçi sipariş|kısmi teslimat',tahsilat:'tahsilat|alacak takibi|vadesi geçen', 'rapor-arsivi':'rapor arşivi|detaylı rapor|geçmiş raporlar|haftalık işletme raporu',siparis:'excel|xlsx|sipariş aktarımı',sorular:'soru cevap',onay:'onay kutusu'
   };
   const samples={
     icerik:'3 içerik|2.400 görüntülenme|%6 etkileşim|36 tıklama',
@@ -202,7 +202,7 @@ if(typeof document!=='undefined'){
       insan:'İzinleri, adayları ve eğitimleri izle',
       proje:'Görevleri dağıt, bütçeyi izle',
       sozlesme:'Sözleşme ve yenilemeleri takip et',
-      lojistik:'Sevkiyatları ve yol maliyetini izle',kalite:'Kusuru kaydet, ürünleri ayır',depo:'Raf, sayım ve transferleri yönet',atolye:'Reçeteden üretim emri oluştur',vardiya:'İzinlere göre vardiya planla',sadakat:'Tekrar alım zamanını gör',satinal:'Tedarikçi tekliflerini karşılaştır',mudur:'Günün işlerini önceliklendir',gider:'Ödenen ve bekleyen giderleri izle',crm:'Müşterileri ve fırsatları yönet',teslimtakip:'Kısmi teslimatları takip et',tahsilat:'Vadeleri ve kalan alacakları gör','rapor-arsivi':'Haftaları mağaza bazında incele'
+      lojistik:'Sevkiyatları ve yol maliyetini izle',kalite:'Kusuru kaydet, ürünleri ayır',depo:'Raf, sayım ve transferleri yönet',atolye:'Reçeteden üretim emri oluştur',vardiya:'İzinlere göre vardiya planla',sadakat:'Müşterileri grupla, kampanya hazırla',satinal:'Tedarikçi tekliflerini karşılaştır',mudur:'Günün işlerini önceliklendir',gider:'Ödenen ve bekleyen giderleri izle',crm:'Müşterileri ve fırsatları yönet',teslimtakip:'Kısmi teslimatları takip et',tahsilat:'Vadeleri ve kalan alacakları gör','rapor-arsivi':'Haftaları mağaza bazında incele'
     };
     function preview(x){
       const [title,...lines]=x.sample.split('|');
