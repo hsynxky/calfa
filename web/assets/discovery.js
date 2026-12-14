@@ -4,6 +4,7 @@
     if(!top||!nav||top.querySelector('.cf-search'))return;
     const demo=!!document.getElementById('demo-pill');
     const icons={
+      garanti:['M10 2l7 3v5q0 5-7 8-7-3-7-8V5z','M6 10l3 3 5-6','draw'],
       simule:['M2 5h16M2 10h16M2 15h16','M6 3v4M13 8v4M8 13v4','slide'],
       memnuniyet:['M3 3h18v15h-9l-6 4v-4H3zM7 8h2M15 8h2','M7 12q5 6 10 0','draw'],
       abonelik:['M3 10a9 9 0 0 1 17-3M20 2v6h-6M21 14a9 9 0 0 1-17 3M4 22v-6h6','M12 8v5l3 1','draw'],

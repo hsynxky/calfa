@@ -29,6 +29,7 @@ window.CALFA_CATALOG = [
   { n: 'Fotoğraftan yayına', v: 'yeni', p: 'studyo.html', g: 'Temel araçlar', d: 'Tek fotoğraf ve maliyetten başlık, açıklama, özellikler ve fiyat önerisi.', k: 'yeni ürün ekle ilan oluştur fotoğraf çek ürün yükle listeleme' },
   { n: 'Ürünler ve maliyet', v: 'urunler', p: 'kar-hesabi.html', g: 'Temel araçlar', d: 'Trendyol ürünlerin; maliyet, kargo ve alt sınır fiyatını gir.', k: 'ürün listesi maliyet gir barkod varyant alt fiyat min fiyat' },
   { n: 'Kâr hesabı', v: 'kar', p: 'kar-hesabi.html', g: 'Temel araçlar', d: 'Komisyon, kargo, hizmet bedeli ve KDV sonrası net kâr; stopaj notu.', k: 'kar hesaplama komisyon kdv kargo hizmet bedeli stopaj başabaş' },
+  {n:'Garanti ve Satış Sonrası',v:'garanti',p:'garanti.html',g:'İşletme yönetimi',d:'Garanti belgesi oluştur, servis geçmişini ve maliyetleri takip et.',k:'garanti belgesi satış sonrası hizmetler servis maliyeti arıza takibi'},
   {n:'Fiyat Simülatörü',v:'simule',p:'fiyat-simulatoru.html',g:'İşletme yönetimi',d:'İndirim, reklam ve satış adedini değiştir. Üç senaryoda kârı karşılaştır.',k:'ya şöyle olursa fiyat senaryosu kargo komisyon indirim reklam bütçesi başabaş'},
   { n: 'Hakediş kontrolü', v: 'hakedis', p: 'hakedis-kontrolu.html', g: 'Temel araçlar', d: 'Trendyol ödemesini siparişlerle karşılaştırır, yaklaşan ödemeleri gösterir.', k: 'hakediş ödeme ekstre cari hesap kesinti fatura eksik ödeme' },
   { n: 'Stok tahmini', v: 'stok', p: 'stok-tahmini.html', g: 'Temel araçlar', d: 'Ne zaman biteceğini söyler, tedarikçiye hazır sipariş mesajı, yavaş dönen stok.', k: 'stok bitiyor sipariş ver tedarikçi whatsapp yavaş dönen sermaye' },
@@ -109,6 +110,7 @@ window.CALFA_CATALOG = [
   const separate={'uretim-onayi.html':'uretim','is-kari.html':'iskari','evimde-gor.html':'evimde','calfa-davet.html':'davet','calfa-kirala.html':'kirala'};
   const onlyPanel='onay kacak sss doktor satislar yeni hakedis kalkan vitrin talepler'.split(' ');
   const aliases={
+    garanti:'garanti belgesi|garanti ve satış sonrası|satış sonrası hizmetler|servis maliyeti',
     simule:'fiyat simülatörü|ya şöyle olursa|fiyat simülasyonu|senaryo karşılaştırma',
     memnuniyet:'müşteri memnuniyeti|nps|qr anket|geri bildirim',
     abonelik:'abonelik yönetimi|abonelik takibi|düzenli ödeme|tekrarlayan gider',
@@ -124,6 +126,7 @@ window.CALFA_CATALOG = [
     atolye:'üretim emri|malzeme reçetesi|ham madde|fire hesabı',vardiya:'vardiya|personel planı|mesai takibi|izin takibi',sadakat:'sadakat|müşteri kaybı|vip müşteriler|ltv',satinal:'satın alma|toplu alım|sipariş miktarı',mudur:'genel müdür|günlük plan|bugün ne yapmalıyım',gider:'giderler|masraf|gider ekle',crm:'crm|müşteri takibi|satış hunisi',teslimtakip:'tedarikçi siparişi|tedarikçi sipariş|kısmi teslimat',tahsilat:'tahsilat|alacak takibi|vadesi geçen', 'rapor-arsivi':'rapor arşivi|detaylı rapor|geçmiş raporlar|haftalık işletme raporu',siparis:'excel|xlsx|sipariş aktarımı',sorular:'soru cevap',onay:'onay kutusu'
   };
   const samples={
+    garanti:'G-104 · Klima|25 gün kaldı|İncelemede|550 TL servis',
     memnuniyet:'8 yanıt|NPS +25|4 destekçi|2 teslimat şikâyeti',
     abonelik:'3 abonelik|1.500 TL / ay|18.000 TL / yıl|4.800 TL olası tasarruf',
     subeag:'3 şube|740.000 TL satış|12 çalışan|125.000 TL kâr',
@@ -151,7 +154,7 @@ window.CALFA_CATALOG = [
 if(typeof document!=='undefined'){
   const menu=document.querySelector('#mega .mg2');
   if(menu&&!menu.querySelector('#mgp-7')){
-    const group=window.CALFA_CATALOG.filter(x=>'simule memnuniyet abonelik subeag demirbas bayiag insan proje sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
+    const group=window.CALFA_CATALOG.filter(x=>'garanti simule memnuniyet abonelik subeag demirbas bayiag insan proje sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
     const button=menu.querySelector('.mg-tab').cloneNode(true);
     button.classList.remove('on');button.dataset.p='7';button.setAttribute('aria-controls','mgp-7');button.setAttribute('aria-expanded','false');
     button.innerHTML='<span><b>İşletme yönetimi</b><small>Depo, üretim, CRM ve ekip</small></span><i>'+group.length+'</i>';
@@ -159,6 +162,7 @@ if(typeof document!=='undefined'){
     pane.className='mg-pane';pane.id='mgp-7';pane.dataset.p='7';
     pane.innerHTML='<div class="mg-ph"><b>İşletme yönetimi</b><a class="link" href="urunler.html#g-7">Bu grubun sayfası</a></div><div class="mg-grid"></div>';
     const glyphs={
+      garanti:'M10 2l7 3v5q0 5-7 8-7-3-7-8V5zM6 10l3 3 5-6',
       simule:'M2 5h16M2 10h16M2 15h16M6 3v4M13 8v4M8 13v4',
       memnuniyet:'M2 3h16v12H9l-5 3v-3H2zM6 7h1M13 7h1M6 10q4 5 8 0',
       abonelik:'M3 8a7 7 0 0 1 13-2M16 2v5h-5M17 12a7 7 0 0 1-13 2M4 18v-5h5',
@@ -183,6 +187,7 @@ if(typeof document!=='undefined'){
       'rapor-arsivi':'M2 3h16v4H2zM4 7v10h12V7M7 14v-2m3 2v-4m3 4v-3'
     };
     const captions={
+      garanti:'Garanti belgesi ve servis geçmişi',
       simule:'Üç fiyat senaryosunu karşılaştır',
       memnuniyet:'QR anketi ve NPS takibi',
       abonelik:'Ödemeleri ve yenilemeleri izle',
@@ -198,6 +203,7 @@ if(typeof document!=='undefined'){
       const [title,...lines]=x.sample.split('|');
 
       const drawings={
+        garanti:'M20 4h40v45H20zM28 12h24M28 19h17M40 23l11 4v6q0 7-11 11-11-4-11-11v-6zM35 33l4 4 7-8',
         simule:'M6 11h15m10 0h42M6 27h43m10 0h14M6 43h22m10 0h35M21 6h10v10H21zM49 22h10v10H49zM28 38h10v10H28z',
         memnuniyet:'M9 4h62v35H37L22 50V39H9zM25 15h5M50 15h5M26 23q14 17 28 0',
         abonelik:'M15 24A25 21 0 0 1 63 17M63 6v12H50M65 30A25 21 0 0 1 17 37M17 48V36h13M37 17v20h10M33 25l12-5M33 30l12-5',
