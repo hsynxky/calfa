@@ -1,6 +1,7 @@
 // Calfa'nın bütün ürünleri ve özellikleri: sitedeki ve paneldeki arama çubuğu bu listeyi kullanır.
 // n: ad, v: panel ekranı (panel.html#v), p: tanıtım sayfası, g: grup, d: kısa açıklama, k: arama için ek kelimeler.
 window.CALFA_CATALOG = [
+  {n:'Proje Yönetimi',v:'proje',p:'proje.html',g:'İşletme yönetimi',d:'Görevleri ekibine dağıt, teslim tarihlerini ve proje bütçesini takip et.',k:'kanban proje görev ekip bütçe gecikme'},
   {n:'Sözleşme Merkezi',v:'sozlesme',p:'sozlesme.html',g:'İşletme yönetimi',d:'Sözleşmeleri hazırla, ödeme ve yenileme tarihlerini takip et.',k:'sözleşme kontrat yenileme yükümlülük PDF'},
   {n:'Lojistik Merkezi',v:'lojistik',p:'lojistik.html',g:'İşletme yönetimi',d:'Sevkiyatları sırala, yakıt maliyetini hesapla ve teslimatları takip et.',k:'araç sürücü sevkiyat teslimat lojistik durak yakıt rota'},
   {n:'Kalite Kontrol',v:'kalite',p:'kalite.html',g:'İşletme yönetimi',d:'Kusurlu ürünleri ayır, kontrol sonuçlarını ve hata maliyetlerini izle.',k:'kalite karantina kusur defolu hatalı ürün denetim'},
@@ -102,6 +103,7 @@ window.CALFA_CATALOG = [
   const separate={'uretim-onayi.html':'uretim','is-kari.html':'iskari','evimde-gor.html':'evimde','calfa-davet.html':'davet','calfa-kirala.html':'kirala'};
   const onlyPanel='onay kacak sss doktor satislar yeni simule hakedis kalkan vitrin talepler'.split(' ');
   const aliases={
+    proje:'proje yönetimi|kanban|görev panosu|proje bütçesi|gecikme analizi',
     sozlesme:'sözleşme merkezi|sözleşme|kontrat|yenileme tarihi|yükümlülük',
     lojistik:'lojistik|sevkiyat|yakıt maliyeti|teslimat sırası|araç planı',
     kalite:'kalite kontrolü|kalite|kusurlu ürün|karantina|hata maliyeti|defolu ürün',
@@ -109,6 +111,7 @@ window.CALFA_CATALOG = [
     atolye:'üretim emri|malzeme reçetesi|ham madde|fire hesabı',vardiya:'vardiya|personel planı|mesai takibi|izin takibi',sadakat:'sadakat|müşteri kaybı|vip müşteriler|ltv',satinal:'satın alma|toplu alım|sipariş miktarı',mudur:'genel müdür|günlük plan|bugün ne yapmalıyım',gider:'giderler|masraf|gider ekle',crm:'crm|müşteri takibi|satış hunisi',teslimtakip:'tedarikçi siparişi|tedarikçi sipariş|kısmi teslimat',tahsilat:'tahsilat|alacak takibi|vadesi geçen', 'rapor-arsivi':'rapor arşivi|detaylı rapor|geçmiş raporlar|haftalık işletme raporu',siparis:'excel|xlsx|sipariş aktarımı',sorular:'soru cevap',onay:'onay kutusu'
   };
   const samples={
+    proje:'Yaz koleksiyonu|3 görev|1 gecikme|32.000 TL kaldı',
     sozlesme:'Aylık bakım|18.000 TL|4 gün kaldı|Yenileme yarın',
     lojistik:'Panelvan 01|3 durak · 100 km|600 TL maliyet|600 TL katkı',
     kalite:'Kraft kutu · S-26|40 kontrol|2 kusurlu · %5|120 TL hata maliyeti',
@@ -129,7 +132,7 @@ window.CALFA_CATALOG = [
 if(typeof document!=='undefined'){
   const menu=document.querySelector('#mega .mg2');
   if(menu&&!menu.querySelector('#mgp-7')){
-    const group=window.CALFA_CATALOG.filter(x=>'sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
+    const group=window.CALFA_CATALOG.filter(x=>'proje sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
     const button=menu.querySelector('.mg-tab').cloneNode(true);
     button.classList.remove('on');button.dataset.p='7';button.setAttribute('aria-controls','mgp-7');button.setAttribute('aria-expanded','false');
     button.innerHTML='<span><b>İşletme yönetimi</b><small>Depo, üretim, CRM ve ekip</small></span><i>'+group.length+'</i>';
@@ -137,6 +140,7 @@ if(typeof document!=='undefined'){
     pane.className='mg-pane';pane.id='mgp-7';pane.dataset.p='7';
     pane.innerHTML='<div class="mg-ph"><b>İşletme yönetimi</b><a class="link" href="urunler.html#g-7">Bu grubun sayfası</a></div><div class="mg-grid"></div>';
     const glyphs={
+      proje:'M2 3h16v14H2zM7 3v14M13 3v14M4 6h1M9 9h2M15 12h1',
       sozlesme:'M4 2h8l4 4v12H4zM12 2v5h4M7 10h6M7 15l2-2 2 2 2-1',
       lojistik:'M2 5h10v9H2zM12 8h3l3 3v3h-6M3 15a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 15a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
       kalite:'M6 4H3v14h14V4h-3M7 2h6v4H7zM6 11l3 3 5-6',
@@ -153,6 +157,7 @@ if(typeof document!=='undefined'){
       'rapor-arsivi':'M2 3h16v4H2zM4 7v10h12V7M7 14v-2m3 2v-4m3 4v-3'
     };
     const captions={
+      proje:'Görevleri dağıt, bütçeyi izle',
       sozlesme:'Sözleşme ve yenilemeleri takip et',
       lojistik:'Sevkiyatları ve yol maliyetini izle',kalite:'Kusuru kaydet, ürünleri ayır',depo:'Raf, sayım ve transferleri yönet',atolye:'Reçeteden üretim emri oluştur',vardiya:'İzinlere göre vardiya planla',sadakat:'Tekrar alım zamanını gör',satinal:'Tedarikçi tekliflerini karşılaştır',mudur:'Günün işlerini önceliklendir',gider:'Ödenen ve bekleyen giderleri izle',crm:'Müşterileri ve fırsatları yönet',teslimtakip:'Kısmi teslimatları takip et',tahsilat:'Vadeleri ve kalan alacakları gör','rapor-arsivi':'Haftaları mağaza bazında incele'
     };
@@ -160,6 +165,7 @@ if(typeof document!=='undefined'){
       const [title,...lines]=x.sample.split('|');
 
       const drawings={
+        proje:'M4 5h72v44H4zM28 5v44M52 5v44M10 12h12v9H10zM34 21h12v9H34zM58 30h12v9H58z',
         sozlesme:'M18 3h31l13 13v34H18zM49 3v14h13M26 15h14M26 23h27M26 30h20M26 43q12-19 10-4t11-1l6 3',
         lojistik:'M5 48H52Q66 48 66 36T52 24H23Q10 24 10 13T23 3H76',
         kalite:'M9 15l4 4 8-10m-12 21 4 4 8-10m-12 20 10-10m-10 0 10 10M30 14h40M30 29h40M30 42h28',

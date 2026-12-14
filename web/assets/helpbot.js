@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+    {id:'proje',k:['proje yönetimi','kanban','görev panosu'],a:'Yeni proje açıp bütçe ve bitiş tarihi gir. Görevleri sorumlulara dağıt, Başlat ve Bitir ile ilerlet.',l:[['Proje Yönetimi','proje.html']]},
     {id:'sozlesme',k:['sözleşme merkezi','kontrat','sözleşme'],a:'Müşteriyi ve tahsilatı bağla, yenileme tarihini gir. PDF yalnızca bu tarayıcıda kalır.',l:[['Sözleşme Merkezi','sozlesme.html']]},
     {id:'lojistik',k:['lojistik','sevkiyat','yakıt maliyeti'],a:'Araç ve sürücü ekle. Sevkiyata durak sırası, kilometre, yakıt fiyatı ve gelir gir. Yola çıkan teslimatın belge numarasını ve onay durumunu kaydet. Haftalık raporu PDF olarak yazdırabilirsin.',l:[['Lojistik Merkezi','lojistik.html']]},
     {id:'kalite',k:['kalite kontrol','karantina','kusurlu ürün'],a:'Teslimat, üretim emri veya depo rafını seç. Ölçü, görünüm, işlev ve paketlemeyi değerlendir. Yalnızca raf kontrolünde kusurlu adet stoktan ayrılır. Yeniden kontrolden geçenleri sorun kaydından rafa alabilirsin.',l:[['Kalite Kontrol','kalite.html']]},
