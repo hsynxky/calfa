@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+    {id:'kalite',k:['kalite kontrol','karantina','kusurlu ürün'],a:'Teslimat, üretim emri veya depo rafını seç. Ölçü, görünüm, işlev ve paketlemeyi değerlendir. Yalnızca raf kontrolünde kusurlu adet stoktan ayrılır. Yeniden kontrolden geçenleri sorun kaydından rafa alabilirsin.',l:[['Kalite Kontrol','kalite.html']]},
     {id:'depo',k:['depo','stok sayimi','raf takibi','depo transferi'],a:'Yeni stok kartında depo, raf ve ürün kodunu gir. Kartı seçip giriş, çıkış, sayım veya transfer kaydet. Üretim Atölyesi’nde reçeteye raf bağlarsan üretim başladığında stok düşer.',l:[['Depo Yönetimi','depo.html']]},
   {id:'atolye',k:['üretim atölyesi','üretim emri','malzeme reçetesi'],a:'Reçete ve ayrılan stokları gir. Eksik malzemeyi satın almaya aktar. Üretim sonunda gerçekleşen maliyeti kaydet.',l:[['Üretim Atölyesi','atolye.html']]},
   {id:'vardiya',k:['vardiya','personel planı'],a:'Ekip üyelerini ekle, izin günlerini seç ve sabah ile akşam ihtiyacını gir. Otomatik dağıtımı kontrol edip kaydet.',l:[['Personel ve Vardiya','vardiya.html']]},

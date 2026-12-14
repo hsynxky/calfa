@@ -1,6 +1,7 @@
 // Calfa'nın bütün ürünleri ve özellikleri: sitedeki ve paneldeki arama çubuğu bu listeyi kullanır.
 // n: ad, v: panel ekranı (panel.html#v), p: tanıtım sayfası, g: grup, d: kısa açıklama, k: arama için ek kelimeler.
 window.CALFA_CATALOG = [
+  {n:'Kalite Kontrol',v:'kalite',p:'kalite.html',g:'İşletme yönetimi',d:'Kusurlu ürünleri ayır, kontrol sonuçlarını ve hata maliyetlerini izle.',k:'kalite karantina kusur defolu hatalı ürün denetim'},
   {n:'Depo Yönetimi',v:'depo',p:'depo.html',g:'İşletme yönetimi',d:'Rafları, stok hareketlerini ve depolar arası transferleri yönet.',k:'şube barkod qr sayım stok giriş çıkış malzeme'},
   {n:'Üretim Atölyesi',v:'atolye',p:'atolye.html',g:'Genel',d:'Reçete, maliyet, fire ve üretim emirlerini takip et.',k:'imalat hammadde atölye kapasite'},
   {n:'Personel ve Vardiya',v:'vardiya',p:'vardiya.html',g:'Genel',d:'Vardiya planla, izin ve görevleri izle.',k:'personel ekip mesai maliyet çalışma'},
@@ -99,10 +100,12 @@ window.CALFA_CATALOG = [
   const separate={'uretim-onayi.html':'uretim','is-kari.html':'iskari','evimde-gor.html':'evimde','calfa-davet.html':'davet','calfa-kirala.html':'kirala'};
   const onlyPanel='onay kacak sss doktor satislar yeni simule hakedis kalkan vitrin talepler'.split(' ');
   const aliases={
+    kalite:'kalite kontrolü|kalite|kusurlu ürün|karantina|hata maliyeti|defolu ürün',
     depo:'depo|stok sayımı|raf takibi|stok transferi|depolar arası transfer|barkod okuyucu',
     atolye:'üretim emri|malzeme reçetesi|ham madde|fire hesabı',vardiya:'vardiya|personel planı|mesai takibi|izin takibi',sadakat:'sadakat|müşteri kaybı|vip müşteriler|ltv',satinal:'satın alma|toplu alım|sipariş miktarı',mudur:'genel müdür|günlük plan|bugün ne yapmalıyım',gider:'giderler|masraf|gider ekle',crm:'crm|müşteri takibi|satış hunisi',teslimtakip:'tedarikçi siparişi|tedarikçi sipariş|kısmi teslimat',tahsilat:'tahsilat|alacak takibi|vadesi geçen', 'rapor-arsivi':'rapor arşivi|detaylı rapor|geçmiş raporlar|haftalık işletme raporu',siparis:'excel|xlsx|sipariş aktarımı',sorular:'soru cevap',onay:'onay kutusu'
   };
   const samples={
+    kalite:'Kraft kutu · S-26|40 kontrol|2 kusurlu · %5|120 TL hata maliyeti',
     depo:'Çam levha · Merkez A1|50 adet|15 minimum stok|7.500 TL stok değeri',
     atolye:'Çam levha|42 gerekli|30 stokta|12 eksik',vardiya:'Cumartesi akşamı|3 gerekli|2 görevli|1 açık',sadakat:'Kuzey Tasarım|VIP|83 gündür satış yok|Geri bildirim iste',satinal:'Kraft kutu|38 adet|85 TL / adet|3.230 TL',mudur:'Bugünün öncelikleri|09.00 Tahsilat|10.00 Teslimat|11.00 Giderler',gider:'Haftalık gider|4.000 TL ödendi|1.250 TL bekliyor|5.250 TL toplam',crm:'Satış süreci|12 talep|7 teklif|3 kazanıldı',teslimtakip:'Kraft kutu|500 sipariş|320 teslim|180 bekliyor',tahsilat:'Fatura F-41|18.500 TL|8.000 TL ödendi|10.500 TL bakiye','rapor-arsivi':'Haftalık sonuç|80 sipariş|48.000 TL satış|9.600 TL tahmini kâr',
     ozet:'Bugün|24 sipariş|3 açık soru',onay:'Bekleyenler|2 cevap|1 fiyat önerisi',kacak:'Kontrol listesi|3 kesinti|420 TL fark',sorular:'Müşteri sorusu|Ürün kaç cm?|Yanıt taslağı hazır',sss:'Kargo süresi|2 iş günü|Onaylı yanıt',doktor:'Beden soruları|14 tekrar|İlanda eksik',satislar:'Satış özeti|30 sipariş|12.500 TL ciro',yeni:'Keten gömlek|Başlık taslağı|Özellik kontrolü',urunler:'Seramik kupa|90 TL maliyet|180 TL satış',kar:'Birim hesap|300 TL satış|60 TL kâr',simule:'Fiyat senaryosu|%5 indirim|285 TL yeni fiyat',hakedis:'Ekstre kontrolü|4.500 TL beklenen|100 TL fark',stok:'Lacivert havlu|24 adet|6 gün kaldı',nakit:'Haftalık kasa|12.000 TL giriş|8.000 TL çıkış',desi:'Kargo kutusu|5 desi|3 desi alternatif',olustok:'Yavaş stok|48 adet|60 gündür satış yok',iade:'İade nedenleri|6 beden|2 hasar',kalkan:'Paket kaydı|Sipariş 104|Video kanıtı',toplu:'Seçili ürünler|24 kayıt|Fiyat önizlemesi',muhasebe:'Aylık özet|Satış KDV|CSV dökümü',rapor:'Bu hafta|42 sipariş|18.000 TL satış',sor:'Mağazana sor|Stok ne zaman biter?|Ürün bazında özet',fiyat:'Fiyat alarmı|399 TL fiyat|385 TL rakip',rakip:'Buybox geçmişi|7 günlük izleme|4 fiyat değişimi',kampanya:'Kampanya|%10 indirim|270 TL satış',setoner:'Birlikte alınanlar|Kupa ve tabak|16 ortak sipariş',lansman:'İlk hafta|İlanı hazırla|Sonuçları izle',fiyatdeney:'İki seçenek|A · 290 TL|B · 315 TL',arastirma:'Fiyat aralığı|En düşük 240 TL|Orta değer 300 TL',ilan:'Başlık önerisi|Pamuklu havlu|50 × 90 cm',vitrin:'İlan kontrolü|82 / 100|Ölçü bilgisi eksik',kelime:'Arama ifadeleri|keten çanta|yıkanabilir çanta',studyo:'Ürün çekimi|Arka plan temizliği|Kare çıktı',video:'Ürün videosu|4 görsel|12 saniye',reklam:'Reklam getirisi|500 TL harcama|2.000 TL satış',puan:'Mağaza puanı|9,3 / 10|Kargo süresini incele',yorum:'Yorum temaları|12 kalite|4 paketleme',kurallar:'Stok uyarısı|10 adedin altında|Bildirim oluştur',bildirim:'Yeni uyarı|3 açık soru|1 kritik stok',takvim:'Sezon hazırlığı|14 gün kaldı|Stok kontrolü',ihracat:'İhracat hazırlığı|İngilizce ilan|Kur hesabı',ekip:'Mağaza ekibi|1 yönetici|2 izleyici',mobil:'Telefon kurulumu|Ana ekrana ekle|Paneli aç',
@@ -120,7 +123,7 @@ window.CALFA_CATALOG = [
 if(typeof document!=='undefined'){
   const menu=document.querySelector('#mega .mg2');
   if(menu&&!menu.querySelector('#mgp-7')){
-    const group=window.CALFA_CATALOG.filter(x=>'depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
+    const group=window.CALFA_CATALOG.filter(x=>'kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
     const button=menu.querySelector('.mg-tab').cloneNode(true);
     button.classList.remove('on');button.dataset.p='7';button.setAttribute('aria-controls','mgp-7');button.setAttribute('aria-expanded','false');
     button.innerHTML='<span><b>İşletme yönetimi</b><small>Depo, üretim, CRM ve ekip</small></span><i>'+group.length+'</i>';
@@ -128,6 +131,7 @@ if(typeof document!=='undefined'){
     pane.className='mg-pane';pane.id='mgp-7';pane.dataset.p='7';
     pane.innerHTML='<div class="mg-ph"><b>İşletme yönetimi</b><a class="link" href="urunler.html#g-7">Bu grubun sayfası</a></div><div class="mg-grid"></div>';
     const glyphs={
+      kalite:'M6 4H3v14h14V4h-3M7 2h6v4H7zM6 11l3 3 5-6',
       depo:'M2 17V7l8-5 8 5v10zM6 17V9h8v8M6 12h8',
       atolye:'M2 17V8l5 3V8l5 3 1-8h3l2 14zM5 14h1m3 0h1',
       vardiya:'M3 4h14v13H3zM3 8h14M7 2v4m6-4v4M7 12l2 2 4-4',

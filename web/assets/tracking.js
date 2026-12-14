@@ -66,7 +66,7 @@
         return '<div data-track="' + key + '">' + heading + (demo ? '<p>Örnek kayıtlar · Değişiklikler bu tarayıcıda saklanır.</p>' : '') +
           (demo ? app.cards(cards) : '<div class="pn-kpis">' + cards.map(c=>app.kpi(...c)).join('') + '</div>') +
           (write ? section(cash ? 'Yeni alacak' : 'Yeni sipariş',create) : '') +
-          section('Kayıtlar',controls + (list ? table : '<p>Bu görünümde kayıt yok.</p>')) + '</div>';
+          (cash?'':'<p><a href="#kalite">Teslimatları kalite kontrolünde incele →</a></p>')+section('Kayıtlar',controls + (list ? table : '<p>Bu görünümde kayıt yok.</p>')) + '</div>';
       }
       function refresh() {
         rows.sort((a,b) => a.data.due.localeCompare(b.data.due));
