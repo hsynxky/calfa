@@ -19,7 +19,7 @@
     ord: 'K-10;Koli bandı;25;40\nS-20;Streç film;6;120\nMK-07 beyaz 10 adet',
     msg: 'Merhaba, salon için 3 metre tül perde fiyatı ne kadar? Cuma günü montaj olur mu? 0532 000 00 00',
     soz: `Cuma 14.00'te ekibi göndereceğiz|T-104|${addD(6)}|${addD(7)}\nPazartesi teslim ederiz|T-103|${addD(3)}|\nSalı montaj mümkün mü?|T-101||`,
-    kq: 100, kof: 'A;95;1000;;;7\nB;99;0;dahil;;10\nC;3;0;;EUR;14',
+    kq: 100, kof: 'A;95;1000;;;7;95;30\nB;99;0;dahil;;10;85;0\nC;3;0;;EUR;14;90;45',
     po: 'X-1;100;10\nX-2;20;55', rec: 'X-1;96\nX-2;20', inv: 'X-1;100;10\nX-2;20;58',
     c1: `G1;40x60;100;${addD(-12)}\nG3;50x70;150;`, c2: 'G1;45x60;100;\nG2;;5;\nG3;50x70;150;',
     rfp: 'Sayfa 1\nÜrünler sipariş tarihinden itibaren 30 gün içinde teslim edilmelidir. Firma tanıtımı ve referanslar ektedir.\nSayfa 3\nISO 9001 sertifikası zorunludur. Ürünler en az 2 yıl garantili olmalıdır.\nSayfa 4\nFiyatlar TL ve KDV hariç verilmelidir.',
@@ -87,12 +87,12 @@
     box('Mesajlar (cümle|iş no|söz tarihi|iş emri tarihi)', ta('soz', 4) + run()) + demoNote; };
 
   // 04 Tedarikçi Kıyas
-  V.kiyas = () => { const offers = rows(S.kof).map(([supplier, unit_price, shipping, inc, currency, lead_days]) => ({ supplier, unit_price: B.num(unit_price), shipping: B.num(shipping), ship_included: inc === 'dahil', vat_included: false, currency: currency || 'TRY', lead_days }));
+  V.kiyas = () => { const offers = rows(S.kof).map(([supplier, unit_price, shipping, inc, currency, lead_days, quality, term]) => ({ supplier, unit_price: B.num(unit_price), shipping: B.num(shipping), ship_included: inc === 'dahil', vat_included: false, currency: currency || 'TRY', lead_days, quality, term }));
     const r = B.landed(offers, B.num(S.kq));
-    return vh('Tedarikçi Kıyas', 'Teklifleri birim fiyatla değil, nakliye ve en az alım dahil kapıya maliyetle sıralar.') +
-    tbl(['Tedarikçi', '>Mal', '>Nakliye', '>Kapıya toplam', '>Birim', 'Süre', 'Not'], r.rows.map((o) => `<tr${r.best && o.supplier === r.best.supplier ? ' class="sel"' : ''}><td>${esc(o.supplier)}</td><td class="r">${tl(o.goods)}</td><td class="r">${tl(o.ship)}</td><td class="r"><b>${tl(o.total)}</b></td><td class="r">${tl(o.unit_landed)}</td><td>${o.days ? o.days + ' gün' : '-'}</td><td>${o.hold ? bd('wait', 'Beklet') + ' ' : ''}${esc((o.why || []).join(' '))}</td></tr>`)) +
-    (r.note ? note('Calfa notu', esc(r.note)) : '') +
-    two(box('Teklifler (tedarikçi;birim;nakliye;dahil?;döviz;gün)', ta('kof', 4) + run('Yeniden sırala')), box('Miktar', `<input data-b2="kq" value="${esc(S.kq)}" inputmode="decimal" style="width:120px"> adet<p class="muted" style="margin-top:8px">Döviz kuru ya da KDV bilgisi eksik teklif sıralamaya girmez, beklemeye alınır.</p>`)) + demoNote; };
+    return vh('Tedarikçi Kıyas', 'Kapıya maliyet, teslim süresi, kalite ve ödeme vadesini karşılaştır. Kalite puanını sen verirsin. Peşin ödeme için 0 yaz.') +
+    tbl(['Tedarikçi', '>Mal', '>Nakliye', '>Kapıya toplam', '>Birim', 'Teslim', 'Kalite', 'Vade', 'Not'], r.rows.map((o) => `<tr${r.best && o.supplier === r.best.supplier ? ' class="sel"' : ''}><td>${esc(o.supplier)}</td><td class="r">${tl(o.goods)}</td><td class="r">${tl(o.ship)}</td><td class="r"><b>${o.hold ? '-' : tl(o.total)}</b></td><td class="r">${o.hold ? '-' : tl(o.unit_landed)}</td><td>${o.days==null?'—':o.days+' gün'}</td><td>${o.qualityScore==null?'—':o.qualityScore+'/100'}</td><td>${o.termDays==null?'—':o.termDays===0?'Peşin':o.termDays+' gün'}</td><td>${o.hold ? bd('wait', 'Beklet') + ' ' : ''}${esc((o.why || []).join(' '))}</td></tr>`)) +
+    (r.insights?.length ? note('Bilgisi tam olan teklifler · En düşük tutara göre fark', r.insights.map(esc).join('<br>')) : '') +
+    two(box('Teklifler (tedarikçi;birim;nakliye;dahil?;döviz;teslim günü;kalite 0–100;vade günü)', ta('kof', 4) + run('Yeniden sırala')), box('Miktar', `<input data-b2="kq" value="${esc(S.kq)}" inputmode="decimal" style="width:120px"> adet<p class="muted" style="margin-top:8px">Döviz kuru ya da KDV bilgisi eksik teklif sıralamaya girmez, beklemeye alınır.</p>`)) + demoNote; };
 
   // 05 Üçlü Kontrol
   const TST = { ok: ['ok', 'Eşleşti'], acik: ['bad', 'Teslim eksik'], fazla: ['wait', 'Fazla teslim'], eksik_fatura: ['wait', 'Fatura yok'], fiyat: ['bad', 'Fiyat farkı'], siparissiz: ['bad', 'Siparişsiz'] };

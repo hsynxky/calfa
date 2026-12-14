@@ -149,21 +149,36 @@
   // ---------- 04 Tedarikçi Kıyas ----------
   // Kapıya maliyet = ürün toplamı + nakliye (dahil değilse) + ek ücret, para birimi kuruyla. Vergi ya da kur eksikse sıralanmaz.
   function landed(offers, qty, fx = {}) {
+    const metric = (x,max) => /^\d+$/.test(String(x ?? '').trim()) && +x<=max ? +x : null;
     const rows = (offers || []).map((o) => {
       const why = []; const cur = (o.currency || 'TRY').toUpperCase(); const rate = cur === 'TRY' ? 1 : num(fx[cur]);
-      if (!rate) why.push(`${cur} kuru yok`);
+      if (rate<=0) why.push(`${cur} kuru yok`);
       if (o.vat_included == null || o.vat_included === '') why.push('KDV dahil mi belli değil');
+      const qualityScore = metric(o.quality,100), termDays = metric(o.term,3650);
+      if (qualityScore == null && String(o.quality??'').trim()) why.push('Kalite puanı 0–100 arasında tam sayı olmalı');
+      if (termDays == null && String(o.term??'').trim()) why.push('Vade 0–3650 arasında tam gün olmalı');
+      const invalid = !(qty>0) || num(o.unit_price)<=0 || num(o.shipping)<0 || num(o.min_qty)<0;
+      if (invalid) why.push('Adet, fiyat ve nakliyeyi kontrol et');
       const minq = num(o.min_qty); const q = Math.max(qty, minq || 0); if (minq && qty < minq) why.push(`En az alım ${minq}; ${minq} adet üzerinden hesaplandı`);
       const vat = num(o.vat_rate || 20) / 100; const toNet = o.vat_included === true || o.vat_included === 'evet' ? 1 / (1 + vat) : 1;
       const goods = q * num(o.unit_price) * rate * toNet; const ship = o.ship_included === true || o.ship_included === 'evet' ? 0 : num(o.shipping) * rate * toNet; const extra = num(o.extra) * rate * toNet;
-      const total = r2(goods + ship + extra); const hold = why.some((w) => /kuru yok|belli değil/.test(w));
-      return { ...o, qty: q, goods: r2(goods), ship: r2(ship), extra: r2(extra), total, unit_landed: q ? r2(total / q) : 0, days: num(o.lead_days) || null, why, hold };
+      const total = r2(goods + ship + extra); const hold = invalid || why.some((w) => /kuru yok|belli değil/.test(w));
+      return { ...o, qualityScore, termDays, qty: q, goods: r2(goods), ship: r2(ship), extra: r2(extra), total, unit_landed: q ? r2(total / q) : 0, days: metric(o.lead_days,3650), why, hold };
     });
     const ok = rows.filter((r) => !r.hold).sort((a, b) => a.total - b.total || (a.days || 99) - (b.days || 99));
     ok.forEach((r, i) => { r.rank = i + 1; r.diff = r2(r.total - ok[0].total); });
     const cheapUnit = [...ok].sort((a, b) => num(a.unit_price) - num(b.unit_price))[0];
     const note = ok.length > 1 && cheapUnit && cheapUnit !== ok[0] ? `Birim fiyatı yüksek görünen ${ok[0].supplier}, toplamda ${tl(cheapUnit.total - ok[0].total)} daha ucuz. Satın alma doğrulanınca tasarruf olarak kaydet.` : null;
-    return { rows, best: ok[0] || null, held: rows.filter((r) => r.hold), note };
+    const insights = [];
+    for (const [key,label,suffix] of [['days','En hızlı teslim',' gün'],['qualityScore','En yüksek kalite puanı','/100'],['termDays','En uzun vade',' gün']]) {
+      const known = ok.filter(o=>o[key]!=null);
+      if (known.length<2) continue;
+      const best = known.reduce((a,b)=>(key==='days'?b[key]<a[key]:b[key]>a[key])?b:a);
+      const winners = known.filter(o=>o[key]===best[key]);
+      if (winners.length===known.length) continue;
+      insights.push(label+' · '+winners.map(o=>o.supplier+' ('+(o.diff?'+'+tl(o.diff):'en düşük maliyet')+')').join(', ')+' · '+best[key]+suffix);
+    }
+    return { rows, insights, best: ok[0] || null, held: rows.filter((r) => r.hold), note };
   }
 
   // ---------- 05 Üçlü Kontrol ----------
