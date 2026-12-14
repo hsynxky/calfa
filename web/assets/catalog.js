@@ -1,6 +1,7 @@
 // Calfa'nın bütün ürünleri ve özellikleri: sitedeki ve paneldeki arama çubuğu bu listeyi kullanır.
 // n: ad, v: panel ekranı (panel.html#v), p: tanıtım sayfası, g: grup, d: kısa açıklama, k: arama için ek kelimeler.
 window.CALFA_CATALOG = [
+  {n:'Üretim Atölyesi',v:'atolye',p:'atolye.html',g:'Genel',d:'Reçete, maliyet, fire ve üretim emirlerini takip et.',k:'imalat hammadde atölye kapasite'},
   {n:'Personel ve Vardiya',v:'vardiya',p:'vardiya.html',g:'Genel',d:'Vardiya planla, izin ve görevleri izle.',k:'personel ekip mesai maliyet çalışma'},
   {n:'Müşteri Sadakat Merkezi',v:'sadakat',p:'sadakat.html',g:'Genel',d:'Tekrar alım, VIP müşteriler, kayıp riski ve brüt kârı incele.',k:'CRM sadakat LTV müşteri geri kazanım kampanya'},
   {n:'Satın Alma Asistanı',v:'satinal',p:'satin-alma.html',g:'Temel araçlar',d:'Stok ihtiyacı, tedarikçi teklifi ve nakit bütçesiyle sipariş hazırla.',k:'tedarik satın alma toplu indirim stok'},
