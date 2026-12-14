@@ -1,6 +1,7 @@
 // Calfa'nın bütün ürünleri ve özellikleri: sitedeki ve paneldeki arama çubuğu bu listeyi kullanır.
 // n: ad, v: panel ekranı (panel.html#v), p: tanıtım sayfası, g: grup, d: kısa açıklama, k: arama için ek kelimeler.
 window.CALFA_CATALOG = [
+  {n:'Demirbaş Yönetimi',v:'demirbas',p:'demirbas.html',g:'İşletme yönetimi',d:'Demirbaşları, zimmetleri, garanti sürelerini ve bakım maliyetlerini takip et.',k:'ekipman zimmet garanti envanter bakım maliyet'},
   {n:'Bayi Performansı',v:'bayiag',p:'bayi-performansi.html',g:'İşletme yönetimi',d:'Bölgesel satışları, bayi hedeflerini ve cari bakiyeleri takip et.',k:'bayi ağı bölgesel satış bayi hedefi cari hesap'},
   {n:'İnsan Kaynakları',v:'insan',p:'insan.html',g:'İşletme yönetimi',d:'Çalışan kartlarını, izinleri, işe alımı ve eğitimleri tek yerde takip et.',k:'ik personel işe alım eğitim aday izin çalışan maliyeti'},
   {n:'Proje Yönetimi',v:'proje',p:'proje.html',g:'İşletme yönetimi',d:'Görevleri ekibine dağıt, teslim tarihlerini ve proje bütçesini takip et.',k:'kanban proje görev ekip bütçe gecikme'},
@@ -105,6 +106,7 @@ window.CALFA_CATALOG = [
   const separate={'uretim-onayi.html':'uretim','is-kari.html':'iskari','evimde-gor.html':'evimde','calfa-davet.html':'davet','calfa-kirala.html':'kirala'};
   const onlyPanel='onay kacak sss doktor satislar yeni simule hakedis kalkan vitrin talepler'.split(' ');
   const aliases={
+    demirbas:'demirbaş yönetimi|zimmet|ekipman takibi|garanti süresi|demirbaş envanteri',
     bayiag:'bayi performansı|bayi ağı|bayi yönetimi|bölgesel satış|bayi hedefi',
     insan:'insan kaynakları|işe alım|aday takibi|çalışan kartı|eğitim takibi|izin onayı',
     proje:'proje yönetimi|kanban|görev panosu|proje bütçesi|gecikme analizi',
@@ -115,6 +117,7 @@ window.CALFA_CATALOG = [
     atolye:'üretim emri|malzeme reçetesi|ham madde|fire hesabı',vardiya:'vardiya|personel planı|mesai takibi|izin takibi',sadakat:'sadakat|müşteri kaybı|vip müşteriler|ltv',satinal:'satın alma|toplu alım|sipariş miktarı',mudur:'genel müdür|günlük plan|bugün ne yapmalıyım',gider:'giderler|masraf|gider ekle',crm:'crm|müşteri takibi|satış hunisi',teslimtakip:'tedarikçi siparişi|tedarikçi sipariş|kısmi teslimat',tahsilat:'tahsilat|alacak takibi|vadesi geçen', 'rapor-arsivi':'rapor arşivi|detaylı rapor|geçmiş raporlar|haftalık işletme raporu',siparis:'excel|xlsx|sipariş aktarımı',sorular:'soru cevap',onay:'onay kutusu'
   };
   const samples={
+    demirbas:'DM-001|Dizüstü bilgisayar|Ece · Merkez|43.200 TL maliyet',
     bayiag:'Marmara|75.000 TL satış|%75 hedef|25.000 TL alacak',
     insan:'3 çalışan|135.000 TL / ay|1 izin talebi|1 eğitim gecikti',
     proje:'Yaz koleksiyonu|3 görev|1 gecikme|32.000 TL kaldı',
@@ -138,7 +141,7 @@ window.CALFA_CATALOG = [
 if(typeof document!=='undefined'){
   const menu=document.querySelector('#mega .mg2');
   if(menu&&!menu.querySelector('#mgp-7')){
-    const group=window.CALFA_CATALOG.filter(x=>'bayiag insan proje sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
+    const group=window.CALFA_CATALOG.filter(x=>'demirbas bayiag insan proje sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
     const button=menu.querySelector('.mg-tab').cloneNode(true);
     button.classList.remove('on');button.dataset.p='7';button.setAttribute('aria-controls','mgp-7');button.setAttribute('aria-expanded','false');
     button.innerHTML='<span><b>İşletme yönetimi</b><small>Depo, üretim, CRM ve ekip</small></span><i>'+group.length+'</i>';
@@ -146,6 +149,7 @@ if(typeof document!=='undefined'){
     pane.className='mg-pane';pane.id='mgp-7';pane.dataset.p='7';
     pane.innerHTML='<div class="mg-ph"><b>İşletme yönetimi</b><a class="link" href="urunler.html#g-7">Bu grubun sayfası</a></div><div class="mg-grid"></div>';
     const glyphs={
+      demirbas:'M2 3h16v11H2zM7 17h6M10 14v3M5 6h4v3H5z',
       bayiag:'M2 17h16M4 14v-4h3v4M10 14V7h3v7M2 7l5-4 4 1 6-3M14 1h3v3',
       insan:'M7 3a3 3 0 1 0 .01 0M2 17v-2a5 5 0 0 1 10 0v2M13 4a3 3 0 0 1 0 6M14 12q4 0 4 5',
       proje:'M2 3h16v14H2zM7 3v14M13 3v14M4 6h1M9 9h2M15 12h1',
@@ -165,6 +169,7 @@ if(typeof document!=='undefined'){
       'rapor-arsivi':'M2 3h16v4H2zM4 7v10h12V7M7 14v-2m3 2v-4m3 4v-3'
     };
     const captions={
+      demirbas:'Zimmet, garanti ve bakım takibi',
       bayiag:'Bölge satışları ve bayi hedefleri',
       insan:'İzinleri, adayları ve eğitimleri izle',
       proje:'Görevleri dağıt, bütçeyi izle',
@@ -175,6 +180,7 @@ if(typeof document!=='undefined'){
       const [title,...lines]=x.sample.split('|');
 
       const drawings={
+        demirbas:'M9 6h62v33H9zM5 44h70l-5 5H10zM16 13h21v15H16zM20 17v7M24 17v7M30 17v7M45 21l6 6 12-12',
         bayiag:'M6 48h68M12 44V32h10v12M34 44V24h10v20M56 44V16h10v28M10 23l20-10 12 3L65 4M54 4h11v9',
         insan:'M28 6a9 9 0 1 0 .1 0M9 47a19 17 0 0 1 38 0M49 10a8 8 0 1 1 0 16M51 31q19 0 19 16',
         proje:'M4 5h72v44H4zM28 5v44M52 5v44M10 12h12v9H10zM34 21h12v9H34zM58 30h12v9H58z',

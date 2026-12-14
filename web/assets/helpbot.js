@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+    {id:'demirbas',k:['demirbaş yönetimi','zimmet','ekipman takibi'],a:'Yeni demirbaş kartı aç, bir sorumluya zimmetle. Bakım masraflarını ve garanti tarihini karttan izle.',l:[['Demirbaş Yönetimi','demirbas.html']]},
     {id:'bayiag',k:['bayi performansı','bayi yönetimi','bayi hedefi'],a:'Calfa Bayi kayıtlarından bölge satışlarını izle. Ayı seçip hedef belirle ve makbuz numarasıyla tahsilatı kaydet.',l:[['Bayi Performansı','bayi-performansi.html'],['Calfa Bayi','calfa-bayi.html']]},
     {id:'insan',k:['insan kaynakları','işe alım','izin onayı','aday takibi'],a:'Personel kartı aç, izinleri onayla ve eğitimleri takip et. Gerçek panelde mağaza sahibi ayrı İK parolasıyla erişir.',l:[['İnsan Kaynakları','insan.html']]},
     {id:'proje',k:['proje yönetimi','kanban','görev panosu'],a:'Yeni proje açıp bütçe ve bitiş tarihi gir. Görevleri sorumlulara dağıt, Başlat ve Bitir ile ilerlet.',l:[['Proje Yönetimi','proje.html']]},
