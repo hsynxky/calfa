@@ -54,6 +54,126 @@
     const nonempty = x=>String(x||'').trim();
     const tabs=['Genel bakış','Müşteriler','Satış süreci','Görevler','Takvim','Teklifler','Tahsilatlar','Analiz','İçe aktar'];
     const segments=['Tümü','Potansiyel','Müşteri','Tekrar satış','Takip gecikti','Teklif bekliyor','90 gündür satış yok'];
+    // Haftalık ekip planı
+    const shiftLink=crmLink?.cloneNode(true);
+    if(shiftLink){
+      shiftLink.href='#vardiya';shiftLink.dataset.v='vardiya';
+      shiftLink.querySelector('span').textContent='Personel ve Vardiya';crmLink.after(shiftLink);
+    }
+    function roster(root,db,store,version){
+      const monday=d=>day(Math.round((Date.parse(d)-Date.parse(day()))/86400000)-(new Date(d).getUTCDay()+6)%7);
+      let key=monday(day()),busy=false;
+      const write=demo||app.canWrite();
+      const dates=()=>Array.from({length:7},(_,i)=>new Date(Date.parse(key)+86400000*i).toISOString().slice(0,10));
+      const names=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+      const fresh=()=>({need:Array(7).fill(1),peak:Array(7).fill(1),slots:{},tasks:[],people:structuredClone(db.people)});
+      function auto(w){
+        const counts={};
+        for(let i=0;i<7;i++){
+          const available=w.people.filter(p=>w.slots[p.id+'_'+i]!=='İzin').sort((a,b)=>(counts[a.id]||0)-(counts[b.id]||0));
+          for(const [j,p] of available.entries()){
+            const slot=j<w.need[i]?'Sabah':j<w.need[i]+w.peak[i]?'Akşam':'Boş';
+            w.slots[p.id+'_'+i]=slot;
+            if(slot!=='Boş')counts[p.id]=(counts[p.id]||0)+1;
+          }
+        }
+      }
+      if(demo&&!db.initial){
+        db.initial=true;db.people=['Deniz','Ece','Can','Ada'].map((name,i)=>({id:'p'+i,name,job:i%2?'Satış':'Operasyon',rate:150+i*10,limit:40}));
+        const w=db.weeks[key]=fresh();w.peak[5]=3;w.slots.p0_5='İzin';auto(w);
+        w.tasks.push({person:'p0',text:'Stok sayımı',done:false});
+      }
+      const valid=()=>root.isConnected&&(demo||app.S.store===store);
+      const select=(k,values,v)=>'<select aria-label="'+escape(k)+'" name="'+k+'">'+values.map(x=>'<option '+(x===v?'selected':'')+'>'+escape(x)+'</option>').join('')+'</select>';
+      function draw(note=''){
+        const w=draft||db.weeks[key]||fresh(),ps=w.people;
+        const stats=ps.map(p=>{
+          const shifts=dates().map((_,i)=>w.slots[p.id+'_'+i]||'Boş');
+          const h=shifts.filter(s=>['Sabah','Akşam'].includes(s)).length*8;
+          return {...p,shifts,h,extra:Math.max(0,h-p.limit),cost:Math.round(h*p.rate*100)};
+        });
+        const gaps=dates().map((_,i)=>['Sabah','Akşam'].map((s,j)=>Math.max(0,(j?w.peak:w.need)[i]-stats.filter(p=>p.shifts[i]===s).length)));
+        const controls=(k,a)=>a.map((v,i)=>'<input style="width:65px" aria-label="'+k+i+'" type="number" min="0" max="99" required name="'+k+i+'" value="'+v+'">');
+        const rows=[['Sabah ihtiyacı',...controls('need',w.need)],['Akşam ihtiyacı',...controls('peak',w.peak)],...stats.map(p=>[escape(p.name),...p.shifts.map((s,i)=>select(p.id+'_'+i,['Boş','Sabah','Akşam','İzin'],s))]),['Eksik sabah / akşam',...gaps.map(g=>'<b class="'+(g[0]+g[1]?'late':'')+'">'+g.join(' / ')+'</b>')]];
+        root.innerHTML='<h1>Personel ve Vardiya</h1><p>'+(demo?'Örnek ekip · Bu tarayıcıda saklanır.':'Mağaza kayıtlarını okuyabilen ekip üyeleri bu planı ve maliyetleri görebilir. Takma ad ve tahmini maliyet kullan.')+'</p>'+
+          '<div class="tabs"><button data-week="-1">← Önceki</button><b>'+tr(key)+' – '+tr(dates()[6])+'</b><button data-week="1">Sonraki →</button><button data-print>Yazdır / PDF</button></div><div role="status">'+escape(note)+'</div>'+
+          metrics([['Planlanan saat',sum(stats,p=>p.h)],['Hedef üstü saat',sum(stats,p=>p.extra)],['Eksik vardiya',sum(gaps,g=>g[0]+g[1])],['Tahmini maliyet',money(sum(stats,p=>p.cost))]])+
+          section('Haftalık plan','<p>Sabah 08.00–16.00 · Akşam 16.00–24.00. Yoğun saatler için kişi ihtiyacını artır. Otomatik dağıtım izinleri korur, diğer seçimleri yeniden düzenler. Kaydetmeden önce kontrol et.</p><form data-plan><fieldset style="border:0;padding:0;min-width:0" '+(write?'':'disabled')+'>'+table(['Ekip',...names],rows)+'<div class="tabs"><button type="button" data-auto>Otomatik dağıt</button><button class="primary">Planı kaydet</button></div></fieldset></form>')+
+          section('Haftalık ekip raporu',table(['Çalışan','Rol','Saat','Hedef','Hedef üstü','İzin günü','TL/saat','Maliyet'],stats.map(p=>[escape(p.name),escape(p.job),p.h,p.limit,p.extra,p.shifts.filter(s=>s==='İzin').length,p.rate,money(p.cost)]))+'<p>Planlanan saat × saatlik maliyet. Mesai primi ve izin ödemesi dahil değildir. Bordro hesabı yapılmaz.</p>')+
+          section('Görevler · '+w.tasks.filter(t=>t.done).length+'/'+w.tasks.length,table(['Sorumlu','Görev','Durum'],w.tasks.map((t,i)=>[escape(ps.find(p=>p.id===t.person)?.name),escape(t.text),'<button data-toggle="'+i+'" '+(write?'':'disabled')+'>'+(t.done?'Tamamlandı':'Bekliyor')+'</button>']))+
+          (write&&ps.length?'<form data-task class="grid"><label>Sorumlu<select name="person">'+ps.map(p=>'<option value="'+p.id+'">'+escape(p.name)+'</option>').join('')+'</select></label>'+input('text','Görev','','required')+'<button>Görev ekle</button></form>':''))+
+          (write?section('Personel ekle','<p>Seçili haftaya ve yeni oluşturulacak haftalara eklenir. Kayıtlı diğer haftalar değişmez.</p><form data-person class="grid">'+input('name','Ad veya kod','','required')+input('job','Rol','','required')+input('rate','Saatlik maliyet (TL)','','required type="number" min="0" max="100000" step="0.01"')+input('limit','Haftalık hedef (saat)',40,'required type="number" min="0" max="56"')+'<button>Personel ekle</button></form>'):'');
+      }
+      let draft=null;
+      function read(){
+        const w=structuredClone(draft||db.weeks[key]||fresh()),f=root.querySelector('[data-plan]');
+        if(!f.reportValidity())return;
+        const v=Object.fromEntries(new FormData(f));
+        for(let i=0;i<7;i++){
+          w.need[i]=+v['need'+i];w.peak[i]=+v['peak'+i];
+          for(const p of w.people)w.slots[p.id+'_'+i]=v[p.id+'_'+i];
+        }
+        return w;
+      }
+      const status=t=>root.querySelector('[role=status]').textContent=t;
+      async function save(w,add){
+        if(!valid()||busy||!write)return;
+        const next=structuredClone(db);next.weeks[key]=w;if(add)next.people.push(add);
+        busy=true;root.inert=true;
+        try{
+          if(demo){app.DS.roster=next;app.dsave()}
+          else{
+            const t=app.sb.from('biz_records');
+            const q=version?t.update({data:next}).eq('id',store.id).eq('store_id',store.id).eq('kind','shift_plan').eq('updated_at',version):t.insert({id:store.id,store_id:store.id,kind:'shift_plan',title:'Vardiya',data:next});
+            const {data,error}=await q.select('updated_at').single();
+            if(error)throw Error('Kayıt yapılamadı. Yetkiyi ve güncel planı kontrol et.');
+            version=data.updated_at;
+          }
+          db=next;draft=null;draw('Kaydedildi.');
+        }catch(e){status(e.message)}finally{busy=false;root.inert=false}
+      }
+      root.onchange=e=>{if(e.target.closest('[data-plan]')){draft=read();status('Kaydedilmemiş değişiklikler var. Raporu güncellemek için kaydet.')}};
+      root.onclick=e=>{
+        const b=e.target.closest('button');if(!b||busy)return;
+        if(b.dataset.week){if(draft)return status('Önce planı kaydet.');key=new Date(Date.parse(key)+Number(b.dataset.week)*604800000).toISOString().slice(0,10);return draw()}
+        if(b.hasAttribute('data-print'))return draft?status('Önce planı kaydet.'):window.print();
+        if(!write)return;
+        if(b.hasAttribute('data-auto')){
+          const w=read();if(!w)return;auto(w);draft=w;
+          draw('Otomatik taslak · Henüz kaydedilmedi.');
+        }
+        if(b.dataset.toggle!=null){if(draft)return status('Önce planı kaydet.');const w=read();if(w){const t=w.tasks[+b.dataset.toggle];t.done=!t.done;save(w)}}
+      };
+      root.onsubmit=e=>{
+        e.preventDefault();if(!write||busy)return;
+        if(draft&&!e.target.hasAttribute('data-plan'))return status('Önce planı kaydet.');
+        const w=read();if(!w)return;
+        const v=Object.fromEntries(new FormData(e.target));
+        if(e.target.hasAttribute('data-person')){
+          if(!v.name.trim()||!v.job.trim()||db.people.some(p=>normalize(p.name)===normalize(v.name)))return status('Benzersiz bir ad ve rol gir.');
+          const p={id:id(),name:v.name.trim(),job:v.job.trim(),rate:+v.rate,limit:+v.limit};
+          w.people.push(p);return save(w,p);
+        }
+        if(e.target.hasAttribute('data-task')){
+          if(!v.text.trim())return status('Görev gir.');
+          w.tasks.push({...v,done:false});
+        }
+        save(w);
+      };
+      draw();
+    }
+    const emptyTeam=()=>({people:[],weeks:{}});
+    views.vardiya=demo?()=>{
+      const token=id();queueMicrotask(()=>{const el=view.querySelector('[data-team="'+token+'"]');if(el)roster(el,app.DS.roster||=emptyTeam())});
+      return '<div class="crm" data-team="'+token+'"></div>';
+    }:async()=>{
+      if(app.needStore())return;
+      const store=app.S.store,el=document.createElement('div');el.className='crm';el.textContent='Plan yükleniyor…';view.replaceChildren(el);
+      const {data,error}=await app.sb.from('biz_records').select('data,updated_at').eq('store_id',store.id).eq('kind','shift_plan').eq('id',store.id).maybeSingle();
+      if(!el.isConnected||app.S.store!==store)return;
+      if(error){el.textContent='Plan alınamadı.';return}
+      roster(el,data?.data||emptyTeam(),store,data?.updated_at);
+    };
     function start(host,store,records,related,loyalty=false){
       let tab=0, selected='', filter='', segment=0, pending=[], busy=false;
       const write=demo || app.canWrite();
@@ -377,7 +497,7 @@
           if(host.isConnected&&app.S.store===store)start(host,store,all.filter(x=>x.kind==='crm_contact').map(x=>({...x.data,id:x.id,updated:x.updated_at})),all.filter(x=>x.kind!=='crm_contact'),page==='sadakat');
         }catch(error){host.textContent=error.message}
       };
-      if(['#crm','#sadakat'].includes(location.hash)&&!document.querySelector('#shell')?.hidden)app.route();
+      if(['#crm','#sadakat','#vardiya'].includes(location.hash)&&!document.querySelector('#shell')?.hidden)app.route();
     }
   }
   (window.CALFA_DASH_EXT ||= []).push(app=>install(app,true));
