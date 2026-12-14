@@ -4,6 +4,7 @@
     if(!top||!nav||top.querySelector('.cf-search'))return;
     const demo=!!document.getElementById('demo-pill');
     const icons={
+      depo:['M2 17V7l8-5 8 5v10H2z','M6 17V9h8v8M6 12h8m-8 3h8','hop'],
       crm:['M2 17v-1a5 5 0 0 1 10 0v1M10 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M13 3a3 3 0 0 1 0 6m1 3q4 1 4 5','slide'],
       sadakat:['M10 17 3 10C-1 4 6 0 10 5c4-5 11-1 7 5Z','M5 9h3l1-2 2 5 1-3h3','pulse'],
       vardiya:['M3 4h14v13H3zM3 8h14M7 2v4m6-4v4','M7 12l2 2 4-4','draw'],
@@ -26,15 +27,23 @@
         svg.innerHTML='<path d="'+parts[0]+'"/><path class="cf-'+parts[2]+'" pathLength="1" d="'+parts[1]+'"/>';
       });
     }
+    nav.addEventListener('click',e=>{
+      const icon=e.target.closest('a')?.querySelector('[data-cf]');if(!icon)return;
+      icon.classList.remove('cf-click');void icon.getBoundingClientRect();icon.classList.add('cf-click');
+      icon.addEventListener('animationend',()=>icon.classList.remove('cf-click'),{once:true});
+    },true);
     paint();new MutationObserver(paint).observe(nav,{childList:true,subtree:true});
     const style=document.createElement('style');
     style.textContent=`
+    .sb-nav a:hover .ni,.sb-foot a:hover .ni{transform:none!important}
+    :is(a[href],button:enabled,summary,select:enabled,[role=button],[data-go],[data-act],input[type=checkbox],input[type=radio],tr[data-q],tr[data-sku]){cursor:pointer!important}
+    button:disabled,[aria-disabled=true]{cursor:not-allowed!important}
     @keyframes cf-slide{0%{transform:translateX(-4px);opacity:.15}65%{transform:translateX(1px)}}
     @keyframes cf-hop{0%{transform:translateY(3px);opacity:.1}60%{transform:translateY(-1px)}}
     @keyframes cf-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
     @keyframes cf-pulse{45%{transform:scale(1.32)}}
     @media(prefers-reduced-motion:no-preference){
-      .sb-nav a:is(:hover,:focus-visible,[aria-current=page]) [data-cf] path:last-child{animation:var(--motion) .55s ease both;transform-box:fill-box;transform-origin:center}
+      .sb-nav a [data-cf].cf-click path:last-child{animation:var(--motion) .55s ease both;transform-box:fill-box;transform-origin:center}
       .cf-slide{--motion:cf-slide}.cf-hop{--motion:cf-hop}.cf-pulse{--motion:cf-pulse}.cf-draw{--motion:cf-draw;stroke-dasharray:1}
     }
     .cf-search{position:relative;margin-left:auto;flex:0 1 370px;min-width:155px;z-index:45}

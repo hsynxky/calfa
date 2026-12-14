@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+    {id:'depo',k:['depo','stok sayimi','raf takibi','depo transferi'],a:'Yeni stok kartında depo, raf ve ürün kodunu gir. Kartı seçip giriş, çıkış, sayım veya transfer kaydet. Üretim Atölyesi’nde reçeteye raf bağlarsan üretim başladığında stok düşer.',l:[['Depo Yönetimi','depo.html']]},
   {id:'atolye',k:['üretim atölyesi','üretim emri','malzeme reçetesi'],a:'Reçete ve ayrılan stokları gir. Eksik malzemeyi satın almaya aktar. Üretim sonunda gerçekleşen maliyeti kaydet.',l:[['Üretim Atölyesi','atolye.html']]},
   {id:'vardiya',k:['vardiya','personel planı'],a:'Ekip üyelerini ekle, izin günlerini seç ve sabah ile akşam ihtiyacını gir. Otomatik dağıtımı kontrol edip kaydet.',l:[['Personel ve Vardiya','vardiya.html']]},
   {id:'sadakat',k:['sadakat merkezi','müşteri kaybı','tekrar alım','vip müşteriler'],a:'Sadakat Merkezi CRM’de kazanılan satışları kullanır. Tekrar alım tahmini için en az üç farklı satış günü gerekir.',l:[['Sadakat Merkezi','sadakat.html']]},
