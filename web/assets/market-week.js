@@ -37,7 +37,9 @@
      if(!demo&&!store.connected_at){out.textContent='Buybox geçmişi için mağazanı bağla.';return}
      const map=new Map();
      try{
-       if(demo)map.set('Örnek termos',{a:300,b:285});
+       if(demo){
+         if(start===monday(today()))map.set('Örnek termos',{a:300,b:285});
+       }
        else{
          for(let i=0;;i+=500){
            const {data,error}=await app.sb.from('buybox_history').select('at,barcode,buybox_price').eq('store_id',store.id).gte('at',add(start,-7)+'T00:00:00+03:00').lt('at',add(start,7)+'T00:00:00+03:00').order('at').order('barcode').range(i,i+499);
