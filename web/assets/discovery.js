@@ -4,6 +4,7 @@
     if(!top||!nav||top.querySelector('.cf-search'))return;
     const demo=!!document.getElementById('demo-pill');
     const icons={
+      insan:['M9 3a4 4 0 1 0 .1 0M2 21a7 7 0 0 1 14 0','M15 11l3 3 5-6','draw'],
       proje:['M2 4h20v16H2zM9 4v16M16 4v16','M4 8h3M11 12h3M18 16h2','slide'],
       sozlesme:['M4 2h9l5 5v14H4zM13 2v6h5M7 11h8','M7 17q4-7 4-2t5 0','draw'],
       lojistik:['M3 4h9q5 0 5 4t-5 4H8q-5 0-5 4h12','M12 13l3 3-3 3','slide'],

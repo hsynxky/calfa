@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+    {id:'insan',k:['insan kaynakları','işe alım','izin onayı','aday takibi'],a:'Personel kartı aç, izinleri onayla ve eğitimleri takip et. Gerçek panelde mağaza sahibi ayrı İK parolasıyla erişir.',l:[['İnsan Kaynakları','insan.html']]},
     {id:'proje',k:['proje yönetimi','kanban','görev panosu'],a:'Yeni proje açıp bütçe ve bitiş tarihi gir. Görevleri sorumlulara dağıt, Başlat ve Bitir ile ilerlet.',l:[['Proje Yönetimi','proje.html']]},
     {id:'sozlesme',k:['sözleşme merkezi','kontrat','sözleşme'],a:'Müşteriyi ve tahsilatı bağla, yenileme tarihini gir. PDF yalnızca bu tarayıcıda kalır.',l:[['Sözleşme Merkezi','sozlesme.html']]},
     {id:'lojistik',k:['lojistik','sevkiyat','yakıt maliyeti'],a:'Araç ve sürücü ekle. Sevkiyata durak sırası, kilometre, yakıt fiyatı ve gelir gir. Yola çıkan teslimatın belge numarasını ve onay durumunu kaydet. Haftalık raporu PDF olarak yazdırabilirsin.',l:[['Lojistik Merkezi','lojistik.html']]},
