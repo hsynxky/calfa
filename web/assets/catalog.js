@@ -29,7 +29,7 @@ window.CALFA_CATALOG = [
   { n: 'Fotoğraftan yayına', v: 'yeni', p: 'studyo.html', g: 'Temel araçlar', d: 'Tek fotoğraf ve maliyetten başlık, açıklama, özellikler ve fiyat önerisi.', k: 'yeni ürün ekle ilan oluştur fotoğraf çek ürün yükle listeleme' },
   { n: 'Ürünler ve maliyet', v: 'urunler', p: 'kar-hesabi.html', g: 'Temel araçlar', d: 'Trendyol ürünlerin; maliyet, kargo ve alt sınır fiyatını gir.', k: 'ürün listesi maliyet gir barkod varyant alt fiyat min fiyat' },
   { n: 'Kâr hesabı', v: 'kar', p: 'kar-hesabi.html', g: 'Temel araçlar', d: 'Komisyon, kargo, hizmet bedeli ve KDV sonrası net kâr; stopaj notu.', k: 'kar hesaplama komisyon kdv kargo hizmet bedeli stopaj başabaş' },
-  { n: 'Ya şöyle olursa?', v: 'simule', p: 'kampanya-hesaplayici.html', g: 'Temel araçlar', d: 'Kargo, komisyon, fiyat ya da maliyet değişiminin aylık kâra etkisi.', k: 'simülasyon senaryo ne olur zam indirim kargo artışı komisyon artışı' },
+  {n:'Fiyat Simülatörü',v:'simule',p:'fiyat-simulatoru.html',g:'İşletme yönetimi',d:'İndirim, reklam ve satış adedini değiştir. Üç senaryoda kârı karşılaştır.',k:'ya şöyle olursa fiyat senaryosu kargo komisyon indirim reklam bütçesi başabaş'},
   { n: 'Hakediş kontrolü', v: 'hakedis', p: 'hakedis-kontrolu.html', g: 'Temel araçlar', d: 'Trendyol ödemesini siparişlerle karşılaştırır, yaklaşan ödemeleri gösterir.', k: 'hakediş ödeme ekstre cari hesap kesinti fatura eksik ödeme' },
   { n: 'Stok tahmini', v: 'stok', p: 'stok-tahmini.html', g: 'Temel araçlar', d: 'Ne zaman biteceğini söyler, tedarikçiye hazır sipariş mesajı, yavaş dönen stok.', k: 'stok bitiyor sipariş ver tedarikçi whatsapp yavaş dönen sermaye' },
   { n: 'Tedarikçi siparişleri', v: 'teslimtakip', p: 'teslimtakip.html', g: 'Temel araçlar', d: 'Sipariş ve kısmi teslimat geçmişini izle.', k: 'tedarik alım geciken teslimat' },
@@ -107,8 +107,9 @@ window.CALFA_CATALOG = [
 (()=>{
   const routes={ozet:'genel',iade:'kargo',sor:'asistan',kurallar:'kural',takvim:'sezon',magaza:'kurulum'};
   const separate={'uretim-onayi.html':'uretim','is-kari.html':'iskari','evimde-gor.html':'evimde','calfa-davet.html':'davet','calfa-kirala.html':'kirala'};
-  const onlyPanel='onay kacak sss doktor satislar yeni simule hakedis kalkan vitrin talepler'.split(' ');
+  const onlyPanel='onay kacak sss doktor satislar yeni hakedis kalkan vitrin talepler'.split(' ');
   const aliases={
+    simule:'fiyat simülatörü|ya şöyle olursa|fiyat simülasyonu|senaryo karşılaştırma',
     memnuniyet:'müşteri memnuniyeti|nps|qr anket|geri bildirim',
     abonelik:'abonelik yönetimi|abonelik takibi|düzenli ödeme|tekrarlayan gider',
     subeag:'şube yönetimi|şube karşılaştırma|şube performansı|şube kârlılığı',
@@ -135,7 +136,7 @@ window.CALFA_CATALOG = [
     kalite:'Kraft kutu · S-26|40 kontrol|2 kusurlu · %5|120 TL hata maliyeti',
     depo:'Çam levha · Merkez A1|50 adet|15 minimum stok|7.500 TL stok değeri',
     atolye:'Çam levha|42 gerekli|30 stokta|12 eksik',vardiya:'Cumartesi akşamı|3 gerekli|2 görevli|1 açık',sadakat:'Kuzey Tasarım|VIP|83 gündür satış yok|Geri bildirim iste',satinal:'Kraft kutu|38 adet|85 TL / adet|3.230 TL',mudur:'Bugünün öncelikleri|09.00 Tahsilat|10.00 Teslimat|11.00 Giderler',gider:'Haftalık gider|4.000 TL ödendi|1.250 TL bekliyor|5.250 TL toplam',crm:'Satış süreci|12 talep|7 teklif|3 kazanıldı',teslimtakip:'Kraft kutu|500 sipariş|320 teslim|180 bekliyor',tahsilat:'Fatura F-41|18.500 TL|8.000 TL ödendi|10.500 TL bakiye','rapor-arsivi':'Haftalık sonuç|80 sipariş|48.000 TL satış|9.600 TL tahmini kâr',
-    ozet:'Bugün|24 sipariş|3 açık soru',onay:'Bekleyenler|2 cevap|1 fiyat önerisi',kacak:'Kontrol listesi|3 kesinti|420 TL fark',sorular:'Müşteri sorusu|Ürün kaç cm?|Yanıt taslağı hazır',sss:'Kargo süresi|2 iş günü|Onaylı yanıt',doktor:'Beden soruları|14 tekrar|İlanda eksik',satislar:'Satış özeti|30 sipariş|12.500 TL ciro',yeni:'Keten gömlek|Başlık taslağı|Özellik kontrolü',urunler:'Seramik kupa|90 TL maliyet|180 TL satış',kar:'Birim hesap|300 TL satış|60 TL kâr',simule:'Fiyat senaryosu|%5 indirim|285 TL yeni fiyat',hakedis:'Ekstre kontrolü|4.500 TL beklenen|100 TL fark',stok:'Lacivert havlu|24 adet|6 gün kaldı',nakit:'Haftalık kasa|12.000 TL giriş|8.000 TL çıkış',desi:'Kargo kutusu|5 desi|3 desi alternatif',olustok:'Yavaş stok|48 adet|60 gündür satış yok',iade:'İade nedenleri|6 beden|2 hasar',kalkan:'Paket kaydı|Sipariş 104|Video kanıtı',toplu:'Seçili ürünler|24 kayıt|Fiyat önizlemesi',muhasebe:'Aylık özet|Satış KDV|CSV dökümü',rapor:'Bu hafta|42 sipariş|18.000 TL satış',sor:'Mağazana sor|Stok ne zaman biter?|Ürün bazında özet',fiyat:'Fiyat alarmı|399 TL fiyat|385 TL rakip',rakip:'Buybox geçmişi|7 günlük izleme|4 fiyat değişimi',kampanya:'Kampanya|%10 indirim|270 TL satış',setoner:'Birlikte alınanlar|Kupa ve tabak|16 ortak sipariş',lansman:'İlk hafta|İlanı hazırla|Sonuçları izle',fiyatdeney:'İki seçenek|A · 290 TL|B · 315 TL',arastirma:'Haftalık rekabet|2 rakip|1 fiyat düşüşü|1 kampanya',ilan:'Başlık önerisi|Pamuklu havlu|50 × 90 cm',vitrin:'İlan kontrolü|82 / 100|Ölçü bilgisi eksik',kelime:'Arama ifadeleri|keten çanta|yıkanabilir çanta',studyo:'Ürün çekimi|Arka plan temizliği|Kare çıktı',video:'Ürün videosu|4 görsel|12 saniye',reklam:'Reklam getirisi|500 TL harcama|2.000 TL satış',puan:'Mağaza puanı|9,3 / 10|Kargo süresini incele',yorum:'Yorum temaları|12 kalite|4 paketleme',kurallar:'Stok uyarısı|10 adedin altında|Bildirim oluştur',bildirim:'Yeni uyarı|3 açık soru|1 kritik stok',takvim:'Sezon hazırlığı|14 gün kaldı|Stok kontrolü',ihracat:'İhracat hazırlığı|İngilizce ilan|Kur hesabı',ekip:'Mağaza ekibi|1 yönetici|2 izleyici',mobil:'Telefon kurulumu|Ana ekrana ekle|Paneli aç',
+    ozet:'Bugün|24 sipariş|3 açık soru',onay:'Bekleyenler|2 cevap|1 fiyat önerisi',kacak:'Kontrol listesi|3 kesinti|420 TL fark',sorular:'Müşteri sorusu|Ürün kaç cm?|Yanıt taslağı hazır',sss:'Kargo süresi|2 iş günü|Onaylı yanıt',doktor:'Beden soruları|14 tekrar|İlanda eksik',satislar:'Satış özeti|30 sipariş|12.500 TL ciro',yeni:'Keten gömlek|Başlık taslağı|Özellik kontrolü',urunler:'Seramik kupa|90 TL maliyet|180 TL satış',kar:'Birim hesap|300 TL satış|60 TL kâr',simule:'3 senaryo|%10 indirim|Reklam ve kâr',hakedis:'Ekstre kontrolü|4.500 TL beklenen|100 TL fark',stok:'Lacivert havlu|24 adet|6 gün kaldı',nakit:'Haftalık kasa|12.000 TL giriş|8.000 TL çıkış',desi:'Kargo kutusu|5 desi|3 desi alternatif',olustok:'Yavaş stok|48 adet|60 gündür satış yok',iade:'İade nedenleri|6 beden|2 hasar',kalkan:'Paket kaydı|Sipariş 104|Video kanıtı',toplu:'Seçili ürünler|24 kayıt|Fiyat önizlemesi',muhasebe:'Aylık özet|Satış KDV|CSV dökümü',rapor:'Bu hafta|42 sipariş|18.000 TL satış',sor:'Mağazana sor|Stok ne zaman biter?|Ürün bazında özet',fiyat:'Fiyat alarmı|399 TL fiyat|385 TL rakip',rakip:'Buybox geçmişi|7 günlük izleme|4 fiyat değişimi',kampanya:'Kampanya|%10 indirim|270 TL satış',setoner:'Birlikte alınanlar|Kupa ve tabak|16 ortak sipariş',lansman:'İlk hafta|İlanı hazırla|Sonuçları izle',fiyatdeney:'İki seçenek|A · 290 TL|B · 315 TL',arastirma:'Haftalık rekabet|2 rakip|1 fiyat düşüşü|1 kampanya',ilan:'Başlık önerisi|Pamuklu havlu|50 × 90 cm',vitrin:'İlan kontrolü|82 / 100|Ölçü bilgisi eksik',kelime:'Arama ifadeleri|keten çanta|yıkanabilir çanta',studyo:'Ürün çekimi|Arka plan temizliği|Kare çıktı',video:'Ürün videosu|4 görsel|12 saniye',reklam:'Reklam getirisi|500 TL harcama|2.000 TL satış',puan:'Mağaza puanı|9,3 / 10|Kargo süresini incele',yorum:'Yorum temaları|12 kalite|4 paketleme',kurallar:'Stok uyarısı|10 adedin altında|Bildirim oluştur',bildirim:'Yeni uyarı|3 açık soru|1 kritik stok',takvim:'Sezon hazırlığı|14 gün kaldı|Stok kontrolü',ihracat:'İhracat hazırlığı|İngilizce ilan|Kur hesabı',ekip:'Mağaza ekibi|1 yönetici|2 izleyici',mobil:'Telefon kurulumu|Ana ekrana ekle|Paneli aç',
     teklif:'Teklif T-21|3 seçenek|Onay bekliyor',uretim:'Ölçü kontrolü|120 × 80 cm|Onay bekliyor',iskari:'İş sonucu|8.000 TL gelir|2.000 TL kâr',kacan:'Kaybedilen fırsatlar|3 fiyat|2 teslim süresi',tedarik:'Fiyat listesi|8 değişiklik|2 etkilenen teklif',teslimat:'Teslimat öncesi|Kapı 90 cm|Paket 84 cm',talepler:'Yeni talep|Özel ölçü|Teklif bekliyor',site:'İşletme sayfası|Ürünler|İletişim formu',referans:'Tamamlanan işler|6 proje|Önizleme',secki:'Müşteri seçkisi|5 ürün|2 favori',evimde:'Oda seçimi|Salon fotoğrafı|Ürün notu',emlak:'Portföy|2+1 daire|Gösterim planı',oto:'Araç kartı|2023 model|Fotoğraf listesi',kesif:'Yerinde keşif|3 ölçü|2 fotoğraf',davet:'Randevu|Salı 14.00|Onay bekliyor',kirala:'Kiralama|2 gün|Uygunluk kontrolü',bossaat:'Boş randevu|15.30|2 kişi bekliyor',bakim:'Bakım kartı|Son servis 12 Mayıs|Kontrol zamanı',bayi:'Bayi talebi|12 koli|Sipariş özeti',magaza:'Mağaza ayarı|İşletme türü|Bağlantılar',siparis:'Excel aktarımı|24 satır|2 satırı kontrol et',mesaj:'Gelen mesaj|10 adet raf|Cuma teslim',soz:'Teslim sözü|Cuma 16.00|Takip bekliyor',kiyas:'İki teklif|A · 80 TL|B · 85 TL',uclu:'Satın alma|20 sipariş|18 teslim',katalog:'Katalog kontrolü|3 eksik ölçü|2 eksik görsel',sartname:'İş koşulları|4 gereksinim|1 eksik belge',menu:'Menü maliyeti|65 TL maliyet|150 TL satış',misafir:'Konaklama|2 gece|Özel talep',servis:'Servis kaydı|Cihaz teslim alındı|Kontrol bekliyor',reklamkar:'Kampanya sonucu|3.000 TL gelir|620 TL kâr',yenileme:'Sözleşme|12 gün kaldı|Teklif hazırla',rehber:'Ekip notu|Açılış adımları|Kontrol listesi',sube:'Şube kontrolü|8 adım|6 tamamlandı',parti:'Parti P-42|120 adet|Tarih kontrolü',tur:'Tur programı|3 gün|12 katılımcı'
   };
   for(const x of window.CALFA_CATALOG){
@@ -150,7 +151,7 @@ window.CALFA_CATALOG = [
 if(typeof document!=='undefined'){
   const menu=document.querySelector('#mega .mg2');
   if(menu&&!menu.querySelector('#mgp-7')){
-    const group=window.CALFA_CATALOG.filter(x=>'memnuniyet abonelik subeag demirbas bayiag insan proje sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
+    const group=window.CALFA_CATALOG.filter(x=>'simule memnuniyet abonelik subeag demirbas bayiag insan proje sozlesme lojistik kalite depo atolye vardiya sadakat satinal mudur gider crm teslimtakip tahsilat rapor-arsivi'.split(' ').includes(x.v));
     const button=menu.querySelector('.mg-tab').cloneNode(true);
     button.classList.remove('on');button.dataset.p='7';button.setAttribute('aria-controls','mgp-7');button.setAttribute('aria-expanded','false');
     button.innerHTML='<span><b>İşletme yönetimi</b><small>Depo, üretim, CRM ve ekip</small></span><i>'+group.length+'</i>';
@@ -158,6 +159,7 @@ if(typeof document!=='undefined'){
     pane.className='mg-pane';pane.id='mgp-7';pane.dataset.p='7';
     pane.innerHTML='<div class="mg-ph"><b>İşletme yönetimi</b><a class="link" href="urunler.html#g-7">Bu grubun sayfası</a></div><div class="mg-grid"></div>';
     const glyphs={
+      simule:'M2 5h16M2 10h16M2 15h16M6 3v4M13 8v4M8 13v4',
       memnuniyet:'M2 3h16v12H9l-5 3v-3H2zM6 7h1M13 7h1M6 10q4 5 8 0',
       abonelik:'M3 8a7 7 0 0 1 13-2M16 2v5h-5M17 12a7 7 0 0 1-13 2M4 18v-5h5',
       subeag:'M6 2h8v5H6zM10 7v4M4 14v-3h12v3M1 14h6v4H1zM13 14h6v4h-6z',
@@ -181,6 +183,7 @@ if(typeof document!=='undefined'){
       'rapor-arsivi':'M2 3h16v4H2zM4 7v10h12V7M7 14v-2m3 2v-4m3 4v-3'
     };
     const captions={
+      simule:'Üç fiyat senaryosunu karşılaştır',
       memnuniyet:'QR anketi ve NPS takibi',
       abonelik:'Ödemeleri ve yenilemeleri izle',
       subeag:'Şubelerin satış ve kârını karşılaştır',
@@ -195,6 +198,7 @@ if(typeof document!=='undefined'){
       const [title,...lines]=x.sample.split('|');
 
       const drawings={
+        simule:'M6 11h15m10 0h42M6 27h43m10 0h14M6 43h22m10 0h35M21 6h10v10H21zM49 22h10v10H49zM28 38h10v10H28z',
         memnuniyet:'M9 4h62v35H37L22 50V39H9zM25 15h5M50 15h5M26 23q14 17 28 0',
         abonelik:'M15 24A25 21 0 0 1 63 17M63 6v12H50M65 30A25 21 0 0 1 17 37M17 48V36h13M37 17v20h10M33 25l12-5M33 30l12-5',
         subeag:'M28 3h24v14H28zM40 17v10M15 35v-8h50v8M4 35h22v15H4zM54 35h22v15H54zM10 41h8M60 41h8',

@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+    {id:'simule',k:['fiyat simülatörü','ya şöyle olursa','fiyat senaryosu'],a:'Mevcut fiyatını A ve B seçenekleriyle karşılaştır. Reklam bütçesini ve satış adedini girerek başabaş noktasını gör.',l:[['Fiyat Simülatörü','fiyat-simulatoru.html']]},
     {id:'memnuniyet',k:['müşteri memnuniyeti','nps','qr anket'],a:'Anket oluştur, QR kodu indir ve paylaş. Düşük puanların konularını incele, iyileştirme önerisi al.',l:[['Müşteri Memnuniyeti','memnuniyet.html']]},
     {id:'abonelik',k:['abonelik yönetimi','düzenli ödeme','tekrarlayan gider'],a:'Hizmetin dönem ücretini ve ödeme tarihini gir. Ödendi işareti sıradaki vadeyi hesaplar. Takibi durdurmak hizmeti iptal etmez.',l:[['Abonelik Yönetimi','abonelik-yonetimi.html']]},
     {id:'subeag',k:['şube yönetimi','şube karşılaştırma','şube performansı'],a:'Şubeyi oluştur, depo seç ve aylık satış, gider, maliyet ve çalışan sayısını gir. Tabloda kârı ve hedef oranını karşılaştır.',l:[['Şube Yönetimi','sube-yonetimi.html']]},
