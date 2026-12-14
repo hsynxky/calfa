@@ -4,6 +4,7 @@
     if(!top||!nav||top.querySelector('.cf-search'))return;
     const demo=!!document.getElementById('demo-pill');
     const icons={
+      memnuniyet:['M3 3h18v15h-9l-6 4v-4H3zM7 8h2M15 8h2','M7 12q5 6 10 0','draw'],
       abonelik:['M3 10a9 9 0 0 1 17-3M20 2v6h-6M21 14a9 9 0 0 1-17 3M4 22v-6h6','M12 8v5l3 1','draw'],
       subeag:['M8 2h8v6H8zM2 16h7v6H2zM15 16h7v6h-7z','M12 8v4M5 16v-4h14v4','draw'],
       demirbas:['M3 4h18v14H3zM1 21h22','M7 11l3 3 7-7','draw'],
