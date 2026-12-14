@@ -261,6 +261,8 @@
     return out;
   }
   function answer(q) {
+    var tool=productAnswer(q);
+    if(tool)return tool;
     var c = calc(q);
     if (c) return { a: c + (/kdv|%/.test(q.toLowerCase()) ? '\nÜrün bazında komisyon ve KDV ile net kâr için Kâr hesabını kullanabilirsin.' : ''), l: /kdv|%/.test(q.toLowerCase()) ? [['Kâr hesabı', 'kar-hesabi.html']] : null };
     var r = match(q);
@@ -344,6 +346,48 @@
     kurulum: function () { return PV.kayit(); }
   };
   PV.studyo_video = PV.studyovideo;
+  var productCards=[];
+  function registerCatalog(){
+    if(productCards.length)return;
+    (W.CALFA_CATALOG||[]).forEach(function(x){
+      var id='tool_'+x.demo;
+      var old=KB.find(function(k){return k.id===x.v||k.l&&k.l.some(function(l){return l[1]===x.p})});
+      var links=[];
+      if(x.hasDemo)links.push(['Demoyu dene','dashboard.html#'+x.demo]);
+      links.push(['Panelde aç','panel.html#'+x.v]);
+      if(x.p&&!x.p.includes('#'))links.push(['Ürünü incele',x.p]);
+      var parts=(x.sample||x.n).split('|');
+      var chart={atolye:[['Gerekli',42],['Stok',30],['Eksik',12,'#c68b12']],crm:[['Talep',12],['Teklif',7],['Satış',3]],vardiya:[['İhtiyaç',3],['Görevli',2]],teslimtakip:[['Sipariş',500],['Teslim',320]],satinal:[['İhtiyaç',38],['İndirim eşiği',50]]}[x.v];
+      PV[id]=function(){
+        return '<div class="pv-h">'+esc(parts[0])+' <small>Örnek</small></div>'+
+          (chart?bars(chart,''):'')+parts.slice(1).map(function(t){return '<div style="padding:6px 0;border-bottom:1px solid #dce7de;color:#183c2a;font-weight:600">'+esc(t)+'</div>'}).join('')+
+          '<a class="pv-cta" href="'+links[0][1]+'">'+links[0][0]+' →</a>';
+      };
+      var terms=[x.n].concat(x.aliases);
+      if(/^Calfa /.test(x.n))terms.push(x.n.slice(6));
+      productCards.push({terms:terms.map(function(t){return words(t).join(' ')}),name:x.n,id:id,x:x,old:old,links:links});
+    });
+  }
+  function productAnswer(q){
+    var query=' '+words(q).join(' ')+' ',best=null,max=0;
+    productCards.forEach(function(item){
+      item.terms.forEach(function(term){
+        if(!term||term.length<=max)return;
+        if(query===' '+term+' '||((term.includes(' ')||term.length>=4||term==='crm')&&query.includes(' '+term+' '))){best=item;max=term.length}
+      });
+    });
+    if(!best)return;
+    var legacy={kar:'kar',stok:'stok',iade:'iade',toplu:'toplu',rapor:'rapor',sor:'sor',kampanya:'kampanya',ilan:'ilan',studyo:'studyo',video:'studyovideo',reklam:'reklam',takvim:'takvim',ihracat:'ihracat',ekip:'ekip',mobil:'mobil',satislar:'satis'}[best.x.v];
+    var rich=legacy&&PV[legacy];
+    var detail=best.old&&best.old.id===best.x.v&&!best.old.src&&best.x.v!=='fiyat'?special(best.old.a):best.x.d;
+    return {a:best.name+' · '+detail,l:rich?best.links:best.links.slice(1),pv:rich?legacy:best.id};
+  }
+  if(W.CALFA_CATALOG)registerCatalog();
+  else{
+    var catalogScript=D.createElement('script');
+    catalogScript.src=new URL('catalog.js',D.currentScript?.src||new URL('assets/helpbot.js',D.baseURI)).href;
+    catalogScript.onload=registerCatalog;D.head.appendChild(catalogScript);
+  }
   // Etkileşimli kartlar
   function bindPv(box) {
     var seg = box.querySelector('.pv-seg');
