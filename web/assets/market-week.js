@@ -1,0 +1,124 @@
+(()=>{
+ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ const day=ms=>new Date(ms+10800000).toISOString().slice(0,10);
+ const today=()=>day(Date.now()),add=(d,n)=>day(Date.parse(d)+86400000*n);
+ const monday=d=>add(d,-((new Date(d).getUTCDay()+6)%7));
+ const date=d=>d.split('-').reverse().join('.'),money=n=>Number(n).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
+ const norm=s=>s.trim().toLocaleLowerCase('tr-TR');
+ const key=x=>JSON.stringify([x.rival,x.product,x.channel].map(norm));
+ const diff=(n,p)=>p>0?(n>p?'+':'')+((n-p)*100/p).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%':'—';
+ function latest(rows,start){
+   const map=new Map();
+   for(const x of rows)if(x.date>=start&&x.date<add(start,7)&&(!map.has(key(x))||map.get(key(x)).date<x.date))map.set(key(x),x);
+   return map;
+ }
+ function sample(){
+   return [0,1,2,3].map(i=>({id:crypto.randomUUID(),rival:i%2?'Kuzey':'Ada',channel:i%2?'Hepsiburada':'Trendyol',product:'500 ml termos',date:add(today(),i<2?0:-7),price:[330,285,300,300][i],range:[21,18,19,18][i],rating:[4.7,4.2,4.5,4.3][i],reviews:[126,98,102,90][i],promo:i===1?'Sepette indirim':'',feedback:i===0?'Isı koruması beğeniliyor.':i===1?'Paketleme eleştiriliyor.':'',marketing:i===0?'Instagram ürün videosu':''}));
+ }
+ async function mount(app,root,demo,store){
+   const valid=()=>root.isConnected&&(demo||app.S.store===store);
+   const write=demo||app.canWrite();
+   let rows=[],week=monday(today()),edit='',busy=false,serial=0;
+   const jump=document.createElement('button');jump.type='button';jump.className='btn pri';jump.textContent='Haftalık rekabet raporu ↓';
+   jump.onclick=()=>root.scrollIntoView({block:'start'});root.style.scrollMarginTop='90px';
+   app.view.querySelector('h1')?.parentElement.append(jump);
+   root.className='crm';root.innerHTML='<section><h2>Haftalık rekabet raporu</h2><p>Yükleniyor…</p></section>';
+   if(demo)rows=app.DS.marketNotes||=sample();
+   else{
+     for(;;){
+       const {data,error}=await app.sb.from('biz_records').select('id,data,updated_at').eq('store_id',store.id).eq('kind','market_note').order('id').range(rows.length,rows.length+499);
+       if(!valid())return;
+       if(error){root.textContent='Rekabet raporu alınamadı.';return}
+       rows.push(...data.map(r=>({...r.data,id:r.id,updated_at:r.updated_at})));if(data.length<500)break;
+     }
+   }
+   async function history(out,start){
+     const n=++serial;
+     if(!demo&&!store.connected_at){out.textContent='Buybox geçmişi için mağazanı bağla.';return}
+     const map=new Map();
+     try{
+       if(demo)map.set('Örnek termos',{a:300,b:285});
+       else{
+         for(let i=0;;i+=500){
+           const {data,error}=await app.sb.from('buybox_history').select('at,barcode,buybox_price').eq('store_id',store.id).gte('at',add(start,-7)+'T00:00:00+03:00').lt('at',add(start,7)+'T00:00:00+03:00').order('at').order('barcode').range(i,i+499);
+           if(!valid()||n!==serial)return;
+           if(error)throw error;
+           for(const h of data){
+             if(!(h.buybox_price>0))continue;
+             const pair=map.get(h.barcode)||{};
+             pair[day(Date.parse(h.at))<start?'a':'b']=Number(h.buybox_price);
+             map.set(h.barcode,pair);
+           }
+           if(data.length<500)break;
+         }
+       }
+       const pairs=[...map].filter(([,v])=>v.a&&v.b).sort((a,b)=>Math.abs(b[1].b/b[1].a-1)-Math.abs(a[1].b/a[1].a-1));
+       out.innerHTML=(!pairs.length?'İki haftada da fiyat kaydı bulunan ürün yok.':'<p>'+pairs.length+' karşılaştırılabilir ürün · En büyük 10 değişim</p>'+pairs.slice(0,10).map(([code,v])=>'<p>'+esc(code)+' · '+money(v.a)+' → '+money(v.b)+' · '+diff(v.b,v.a)+'</p>').join(''));
+     }catch{out.textContent='Buybox fiyat geçmişi alınamadı.'}
+   }
+   function draw(msg=''){
+     const prev=latest(rows,add(week,-7)),cur=latest(rows,week),items=[...cur.values()],x=rows.find(t=>t.id===edit)||{};
+     const all=rows.filter(t=>t.date>=week&&t.date<add(week,7)).sort((a,b)=>b.date.localeCompare(a.date));
+     const field=(k,l,attr='',req=false)=>'<label>'+l+'<input name="'+k+'" maxlength="150" '+attr+(req?' required':'')+' value="'+esc(x[k]??(k==='date'?(week===monday(today())?today():week):''))+'"></label>';
+     const delta=(a,b)=>a==null||b==null?'':(a>b?' +':' ')+(a-b).toLocaleString('tr-TR',{maximumFractionDigits:2});
+     const figures=[['Rakip',new Set(items.map(t=>norm(t.rival))).size],['Kampanyalı kayıt',items.filter(t=>t.promo).length],['Fiyatı düşen',items.filter(t=>prev.get(key(t))?.price>t.price).length],['Fiyatı artan',items.filter(t=>prev.get(key(t))?.price<t.price).length]];
+     root.innerHTML='<section><h2>Haftalık rekabet raporu</h2><div class="row"><button data-shift="-7">← Önceki hafta</button><b>'+date(week)+' – '+date(add(week,6))+'</b><button data-shift="7" '+(week>=monday(today())?'disabled':'')+'>Sonraki hafta →</button><a href="#rakip">Rakip takibi →</a></div><p>'+(demo?'Örnek veriler. ':'')+'Rakip, ürün ve kanal bazında her haftanın son gözlemi karşılaştırılır. Fiyat dışındaki bilgiler elle girilir.</p><div class="metrics">'+figures.map(([l,v])=>'<article><small>'+l+'</small><b>'+v+'</b></article>').join('')+'</div><p role="status">'+esc(msg)+'</p></section><div class="grid"><section><h2>Rakip gözlemleri</h2>'+
+     (items.map(t=>{
+       const p=prev.get(key(t));
+       return '<article><b>'+esc(t.rival)+' · '+esc(t.product)+'</b><p>'+esc(t.channel)+' · '+date(t.date)+'</p><p>'+(p?money(p.price)+' → '+money(t.price)+' · '+diff(t.price,p.price):money(t.price)+' · Önceki hafta veri yok')+'</p>'+
+       [['range','Ürün çeşidi'],['rating','Puan'],['reviews','Yorum sayısı']].filter(([k])=>t[k]!=null).map(([k,l])=>'<p>'+l+' · '+esc(t[k])+(p?.[k]!=null?' ('+delta(t[k],p[k]).trim()+')':'')+'</p>').join('')+
+       [['promo','Kampanya'],['feedback','Yorum özeti'],['marketing','Pazarlama']].filter(([k])=>t[k]||p?.[k]).map(([k,l])=>'<p>'+l+' · '+(p?.[k]&&p[k]!==t[k]?esc(p[k])+' → ':'')+esc(t[k]||'Kaydedilmedi')+'</p>').join('')+'</article>';
+     }).join('')||'<p>Bu hafta gözlem yok.</p>')+
+     '<h2>Buybox fiyat hareketleri</h2><small>Her iki haftada da kaydedilmiş son fiyatlar kullanılır. Satıcı kimliği değişebilir.</small><div data-history>Yükleniyor…</div></section><section>'+
+     (write?'<h2>'+(edit?'Gözlemi düzenle':'Yeni gözlem')+'</h2><form class="pn-form">'+field('rival','Rakip','',true)+field('product','Ürün ve varyant','',true)+field('channel','Pazaryeri veya kanal','',true)+field('date','Gözlem tarihi','type="date" max="'+today()+'"',true)+field('price','Satış fiyatı (TL)','type="number" min="0.01" max="999999999" step="0.01"',true)+field('range','Mağazadaki ürün çeşidi','type="number" min="0"')+field('rating','Puan (0–5)','type="number" min="0" max="5" step="0.01"')+field('reviews','Toplam yorum sayısı','type="number" min="0"')+field('promo','Kampanya')+field('feedback','Yorumların özeti')+field('marketing','Pazarlama faaliyeti')+'<button class="primary">Gözlemi kaydet</button>'+(edit?'<button type="button" data-cancel>Vazgeç</button>':'')+'</form>':'')+
+     '<h2>Haftanın kayıtları</h2>'+all.map(t=>'<p>'+date(t.date)+' · '+esc(t.rival)+' · '+esc(t.product)+' · '+money(t.price)+(write?' <button data-edit="'+esc(t.id)+'">Düzenle</button>':'')+'</p>').join('')+'</section></div>';
+     history(root.querySelector('[data-history]'),week);
+   }
+   root.onclick=e=>{
+     const b=e.target.closest('button');if(!b||busy||!valid())return;
+     const d=b.dataset;if(!d.shift&&!d.edit&&d.cancel==null)return;
+     if(d.shift)week=add(week,+d.shift);edit=d.edit||'';draw();
+     if(edit)root.querySelector('form input').focus();
+   };
+   root.onsubmit=async e=>{
+     e.preventDefault();if(busy||!write||!valid())return;
+     const t=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));
+     const note=m=>root.querySelector('[role=status]').textContent=m;
+     if(!t.product||!t.channel||!t.rival)return note('Rakip, ürün ve kanalı girin.');
+     if(rows.some(y=>y.id!==edit&&y.date===t.date&&key(y)===key(t)))return note('Bu gün için bir kayıt var. Mevcut gözlemi düzenleyin.');
+     for(const k of ['price','range','reviews','rating'])t[k]=t[k]===''?null:Number(t[k]);
+     busy=root.inert=true;
+     try{
+       let saved={...t,id:edit||crypto.randomUUID()};
+       if(!demo){
+         const table=app.sb.from('biz_records'),payload={title:t.rival,data:t};
+         const q=edit?table.update(payload).eq('store_id',store.id).eq('kind','market_note').eq('id',edit).eq('updated_at',rows.find(y=>y.id===edit).updated_at):table.insert({...payload,store_id:store.id,kind:'market_note'});
+         const r=await q.select('id,updated_at').single();if(r.error)throw r.error;
+         saved={...t,...r.data};
+       }
+       rows=[saved,...rows.filter(y=>y.id!==edit)];
+       if(demo){app.DS.marketNotes=rows;app.dsave()}
+       week=monday(t.date);edit='';if(valid())draw('Gözlem kaydedildi.');
+     }catch{note('Kayıt tamamlanamadı. Güncel verileri ve yetkinizi kontrol edin.')}finally{busy=root.inert=false}
+   };
+   draw();
+ }
+ (window.CALFA_DASH_EXT||=[]).push(app=>{
+   const original=app.V.arastirma;
+   app.V.arastirma=()=>{
+     const id=crypto.randomUUID();
+     queueMicrotask(()=>{const root=app.view.querySelector('[data-intel="'+id+'"]');if(root)mount(app,root,true)});
+     return original()+'<div data-intel="'+id+'"></div>';
+   };
+ });
+ document.addEventListener('DOMContentLoaded',()=>{
+   const app=window.CALFA_PANEL;if(!app)return;
+   const original=app.VIEWS.arastirma;
+   app.VIEWS.arastirma=async()=>{
+     const store=app.S.store;
+     await original();
+     if(!store||app.S.store!==store||!app.view.querySelector('#pa')||app.view.querySelector('[data-intel]'))return;
+     const root=document.createElement('div');root.dataset.intel='';app.view.append(root);mount(app,root,false,store);
+   };
+ });
+})();
