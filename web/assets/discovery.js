@@ -37,6 +37,8 @@
     style.textContent=`
     .sb-nav a:hover .ni,.sb-foot a:hover .ni{transform:none!important}
     :is(a[href],button:enabled,summary,select:enabled,[role=button],[data-go],[data-act],input[type=checkbox],input[type=radio],tr[data-q],tr[data-sku]){cursor:pointer!important}
+    .crm [data-move] label[hidden]{display:none!important}
+    .sb-nav a,.sb-nav a *,[data-pick],.crm button:not(:disabled),.crm button:not(:disabled) *{cursor:pointer}
     button:disabled,[aria-disabled=true]{cursor:not-allowed!important}
     @keyframes cf-slide{0%{transform:translateX(-4px);opacity:.15}65%{transform:translateX(1px)}}
     @keyframes cf-hop{0%{transform:translateY(3px);opacity:.1}60%{transform:translateY(-1px)}}
