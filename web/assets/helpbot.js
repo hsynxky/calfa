@@ -41,6 +41,7 @@
   // ---------- Bilgi tabanı
   var P = function (f) { return f; };
   var KB = [
+    {id:'icerik',k:['içerik takvimi','sosyal medya planlama','paylaşım takvimi'],a:'Kanal ve tarih seç, taslak önerisini düzenle. Yayımlanan içeriklerin sayılarını girerek performansı karşılaştır.',l:[['İçerik Takvimi','icerik-takvimi.html']]},
     {id:'garanti',k:['garanti belgesi','satış sonrası','servis maliyeti'],a:'Yeni garanti kartı oluştur. Servis Masası talebini seç, parça ve işçilik tutarını kaydet. Belgeyi PDF olarak yazdırabilirsin.',l:[['Garanti ve Satış Sonrası','garanti.html']]},
     {id:'simule',k:['fiyat simülatörü','ya şöyle olursa','fiyat senaryosu'],a:'Mevcut fiyatını A ve B seçenekleriyle karşılaştır. Reklam bütçesini ve satış adedini girerek başabaş noktasını gör.',l:[['Fiyat Simülatörü','fiyat-simulatoru.html']]},
     {id:'memnuniyet',k:['müşteri memnuniyeti','nps','qr anket'],a:'Anket oluştur, QR kodu indir ve paylaş. Düşük puanların konularını incele, iyileştirme önerisi al.',l:[['Müşteri Memnuniyeti','memnuniyet.html']]},
