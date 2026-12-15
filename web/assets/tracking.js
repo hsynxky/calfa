@@ -58,11 +58,11 @@
           const d = r.data;
           const events = d.events.map((e) => '<li>' + date(e.day) + ' · ' + unit(e.amount) + '</li>').join('');
           const record = write && remaining(r) ? '<form class="' + formClass + '" data-track-id="' + esc(r.id) + '">' + amountInput(progress, remaining(r)/scale) + button(action) + '</form>' : '';
-          return '<tr><td><b>' + esc(r.title) + '</b><br>' + esc(d.ref) + '</td><td>' + date(d.due) + '</td><td>' + unit(d.total) + '</td><td>' + unit(paid(r)) + '</td><td><b>' + unit(remaining(r)) + '</b></td><td><span class="pn-tag ' + (late(r) ? 'bad' : remaining(r) ? 'wait' : 'ok') + '">' + status(r) + '</span></td><td><details><summary style="cursor:pointer">' + (record ? action + ' / ' : '') + 'Geçmiş</summary><ul>' + events + '</ul>' + record + '</details></td></tr>';
+          return '<tr><td><b>' + esc(r.title) + '</b><br>' + esc(d.ref) + (!cash&&d.sku?'<br>'+esc(d.sku)+' · '+(d.unitCents/100).toLocaleString('tr-TR',{style:'currency',currency:'TRY'}):'') + '</td><td>' + date(d.due) + '</td><td>' + unit(d.total) + '</td><td>' + unit(paid(r)) + '</td><td><b>' + unit(remaining(r)) + '</b></td><td><span class="pn-tag ' + (late(r) ? 'bad' : remaining(r) ? 'wait' : 'ok') + '">' + status(r) + '</span></td><td><details><summary style="cursor:pointer">' + (record ? action + ' / ' : '') + 'Geçmiş</summary><ul>' + events + '</ul>' + record + '</details></td></tr>';
         }).join('');
         const table = '<div class="pn-tbl-w" style="overflow:auto"><table class="pn-tbl"><thead><tr>' + [party,dueLabel,totalLabel,progress,'Kalan','Durum','İşlemler'].map(x=>'<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + list + '</tbody></table></div>';
         const controls = '<div class="filters pn-row"><label>Durum <select data-track-filter>' + [['all','Tümü'],['open','Açık'],['late','Geciken'],['done','Tamamlanan']].map(([value,label])=>'<option value="' + value + '"' + (value === filter ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label></div>';
-        const create = '<form class="' + formClass + '" style="flex-wrap:wrap" data-track-id="">' + input(party,'party') + input(description,'ref') + amountInput(totalLabel) + input(dueLabel,'due','type="date" value="' + today() + '"') + button('Kaydet') + '</form>';
+        const create = '<form class="' + formClass + '" style="flex-wrap:wrap" data-track-id="">' + input(party,'party') + input(description,'ref') + amountInput(totalLabel) + input(dueLabel,'due','type="date" value="' + today() + '"') + (cash?'':'<label class="lbl-in">Ürün kodu (isteğe bağlı)<input name="sku" maxlength="70"></label><label class="lbl-in">Birim fiyat (TL, isteğe bağlı)<input name="unitPrice" type="number" min="0.01" max="999999999" step="0.01"></label>') + button('Kaydet') + '</form>' + (cash?'':'<a href="#kiyas">Tedarikçi Performans Karnesi →</a>');
         return '<div data-track="' + key + '">' + heading + (demo ? '<p>Örnek kayıtlar · Değişiklikler bu tarayıcıda saklanır.</p>' : '') +
           (demo ? app.cards(cards) : '<div class="pn-kpis">' + cards.map(c=>app.kpi(...c)).join('') + '</div>') +
           (write ? section(cash ? 'Yeni alacak' : 'Yeni sipariş',create) : '') +
@@ -115,6 +115,11 @@
         if (!Number.isSafeInteger(amount) || amount <= 0 || (id && (!old || amount > remaining(old)))) return toast('Miktarı kontrol et.',true);
         const row = old ? {...old,data:{...old.data,events:[...old.data.events,{amount,day:today()}]}} :
           {id:crypto.randomUUID(),title:values.get('party').trim(),data:{ref:values.get('ref').trim(),due:values.get('due'),total:amount,events:[]}};
+        if(!cash&&!old){
+          const sku=String(values.get('sku')||'').trim(), price=Number(values.get('unitPrice'));
+          if(Boolean(sku)!==Boolean(price))return toast('Ürün kodu ve birim fiyatı birlikte gir veya ikisini de boş bırak.',true);
+          if(sku)Object.assign(row.data,{sku,unitCents:Math.round(price*100),ordered:today()});
+        }
         if (!row.title || !row.data.ref) return toast('İsim ve açıklama gerekli.',true);
         busy = true;
         const root = active();

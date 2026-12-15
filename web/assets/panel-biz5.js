@@ -147,9 +147,21 @@ async function vSoz() {
 // ---------- 04 Tedarikçi Kıyas ----------
 const OFC = ['supplier', 'unit_price', 'currency', 'shipping', 'ship_included', 'vat_included', 'min_qty', 'lead_days', 'quality', 'term'];
 const yes = (v) => /^(e|evet|dahil|var|x|1|true)$/i.test(String(v).trim()) ? true : /^(h|hayır|yok|hariç|0|false)$/i.test(String(v).trim()) ? false : null;
+async function loadSupplierCard(store,el){
+  const rows=[];
+  try{
+    while(el.isConnected&&S.store===store){
+      const {data,error}=await sb.from('biz_records').select('id,title,data,kind').eq('store_id',store.id).in('kind',['supply_order','production_plan']).order('id').range(rows.length,rows.length+499);
+      if(error)throw error;
+      rows.push(...data);
+      if(data.length<500)break;
+    }
+    if(el.isConnected&&S.store===store)el.innerHTML=B2.supplierCards(rows.filter(r=>r.kind==='supply_order'),rows.find(r=>r.kind==='production_plan')?.data?.warehouse?.qc||[],esc);
+  }catch{el.textContent='Tedarikçi karnesi yüklenemedi. Sayfayı yenileyip tekrar dene.'}
+}
 async function vKiyas() {
   if (needStore()) return;
-  view.innerHTML = headNo('Tedarikçi Kıyas', 'Aynı alım için farklı tedarikçilerin tekliflerini nakliye, en az alım, para birimi ve teslim süresiyle birlikte karşılaştır. Birim fiyatı düşük görünen teklif kapıya her zaman daha ucuz değildir. KDV ya da kur eksikse sıralama bekler.', canAnswer() ? '<button class="btn pri" type="button" id="kc-new">Yeni kıyas</button>' : '') + '<div id="kc"><p class="pn-p">Yükleniyor…</p></div>';
+  view.innerHTML = headNo('Tedarikçi Kıyas', 'Aynı alım için farklı tedarikçilerin tekliflerini nakliye, en az alım, para birimi ve teslim süresiyle birlikte karşılaştır. Birim fiyatı düşük görünen teklif kapıya her zaman daha ucuz değildir. KDV ya da kur eksikse sıralama bekler.', canAnswer() ? '<button class="btn pri" type="button" id="kc-new">Yeni kıyas</button>' : '') + '<div id="kc"><p class="pn-p">Yükleniyor…</p></div><div id="kc-score">Karne hazırlanıyor…</div>';
   const rs = await recs('rfq'); const box = $('#kc'); if (!box) return;
   box.innerHTML = rs.length ? rs.map((r) => { const d = r.data || {}; const res = B2.landed(d.offers || [], n(d.qty), d.fx || {});
     return card(esc(r.title), `<div class="pn-form bz-grid"><label>Ne alınacak<input data-k="t" value="${esc(r.title)}" maxlength="120"></label><label>Adet<input data-k="qty" value="${esc(d.qty ?? '')}" inputmode="numeric"></label><label>EUR kuru<input data-k="eur" value="${esc(d.fx?.EUR ?? '')}"></label><label>USD kuru<input data-k="usd" value="${esc(d.fx?.USD ?? '')}"></label>
@@ -158,7 +170,7 @@ async function vKiyas() {
       ${res.rows.length ? tbl(['Sıra', 'Tedarikçi', '>Ürün', '>Nakliye', '>Kapıya maliyet', '>Birim', '>Fark', 'Teslim', 'Kalite', 'Vade', 'Not'], res.rows.map((o) => `<tr><td>${o.rank || '-'}</td><td>${esc(o.supplier)}</td><td class="r">${tl(o.goods)}</td><td class="r">${o.ship ? tl(o.ship) : 'Dahil'}</td><td class="r"><b>${o.hold ? '-' : tl(o.total)}</b></td><td class="r">${o.hold ? '-' : tl(o.unit_landed)}</td><td class="r">${o.diff ? '+' + tl(o.diff) : o.rank === 1 ? 'En iyi' : '-'}</td><td>${o.days==null?'—':o.days+' gün'}</td><td>${o.qualityScore==null?'—':o.qualityScore+'/100'}</td><td>${o.termDays==null?'—':o.termDays===0?'Peşin':o.termDays+' gün'}</td><td>${o.hold ? tag('Bekliyor', 'warn') + ' ' : ''}<span class="pn-sm">${o.why.map(esc).join(' · ')}</span></td></tr>`)) : ''}
       ${res.insights?.length ? `<p class="pn-p"><b>Bilinen değerler · En düşük tutara göre fark</b><br>${res.insights.map(esc).join("<br>")}</p>` : ''}<p class="pn-sm">Vergi ve teslim koşulları satıra yazıldığı gibi varsayıldı. KDV dahil fiyatlar KDV hariç tutara çevrilir (%20).</p>
       ${res.best && canAnswer() ? `<div class="pn-row">${d.bought ? tag(`${dd(d.bought.at)} tarihinde ${d.bought.supplier} seçildi, kayıtlı tasarruf ${tl(d.bought.saving)}`, 'ok') : `<button class="btn sm" type="button" data-buy>${esc(res.best.supplier)} ile satın alındı</button>`}</div>` : ''}`, ` data-r="${r.id}"`); }).join('') : empty('Henüz kıyas yok.', '"Yeni kıyas" ile başla; tedarikçi tekliflerini satır satır yapıştır.');
-  const V = wrapView();
+  const V = wrapView(); loadSupplierCard(S.store,$('#kc-score'));
   $('#kc-new')?.addEventListener('click', async () => { if (await put({ kind: 'rfq', title: 'Yeni alım', status: 'acik', data: { qty: 100, offers: [], fx: {} } })) vKiyas(); });
   V.addEventListener('click', async (e) => { const c = e.target.closest('[data-r]'); if (!c) return; const r = rs.find((x) => x.id === c.dataset.r); const t = e.target; const g = (k) => c.querySelector(`[data-k=${k}]`);
     const read = () => ({ ...r, title: g('t').value.trim() || 'Alım', data: { ...r.data, qty: n(g('qty').value), fx: { EUR: n(g('eur').value) || null, USD: n(g('usd').value) || null }, offers: rows(g('o').value, OFC).filter((o) => o.supplier).map((o) => ({ ...o, unit_price: n(o.unit_price), shipping: n(o.shipping), ship_included: yes(o.ship_included), vat_included: yes(o.vat_included), min_qty: n(o.min_qty) || null, lead_days: o.lead_days?.trim() || null, currency: (o.currency || 'TRY').toUpperCase() })) } });

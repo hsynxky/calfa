@@ -355,5 +355,62 @@
     return { lines: out, total, per_person: pax ? r2(total / pax) : 0, warn: [...new Set(warn)], excluded: extras, note: 'Kapasite tedarikçi teyidiyle kesinleşir.' };
   }
 
-  g.CALFA_BIZ2 = { num, r2, norm, docHash, parseOrderText, findItem, readOrder, parseWhen, extractMessage, matchJob, classifyPromise, promiseCheck, landed, threeWay, catalogDiff, splitRfp, recipeCost, menuItem, menuMatrix, costShift, guestSplit, adProfit, renewals, guideSearch, guideConflicts, guideTest, branchStatus, lotTrace, tourQuote };
+  function supplierReport(orders,checks,today){
+    const norm=s=>String(s||'').trim().toLocaleLowerCase('tr-TR').replace(/\s+/g,' ');
+    const grouped=new Map(),inspections=new Map();
+    for(const q of checks||[]){
+      if(q.qty>0&&q.bad>=0&&q.bad<=q.qty)inspections.set(q.key,(inspections.get(q.key)||[]).concat(q));
+    }
+    for(const row of orders){
+      const d=row.data,name=norm(row.title);
+      if(!name||!(d?.total>0)||!d.due)continue;
+      if(!grouped.has(name))grouped.set(name,{name:row.title,n:0,late:0,lag:0,total:0,received:0,qty:0,bad:0,pending:0,prices:new Map()});
+      const g=grouped.get(name);
+      const events=(d.events||[]).filter(e=>e.day&&e.day<=today&&e.amount>0).sort((a,b)=>a.day.localeCompare(b.day));
+      let got=0,done='';
+      for(const e of events){got+=Number(e.amount);if(got>=d.total){done=e.day;break}}
+      if(done||d.due<today){
+        g.n++;g.total+=Number(d.total);g.received+=Math.min(got,d.total);
+        const lag=Math.max(0,Math.round((Date.parse(done||today)-Date.parse(d.due))/86400000));
+        if(lag){g.late++;g.lag+=lag}
+      }else g.pending++;
+      for(const q of inspections.get('s:'+row.id)||[]){g.qty+=Number(q.qty);g.bad+=Number(q.bad)}
+      if(d.unitCents>0&&norm(d.sku)&&d.ordered&&d.ordered<=today){
+        const k=norm(d.sku);
+        if(!g.prices.has(k))g.prices.set(k,new Map());
+        const dates=g.prices.get(k);
+        dates.set(d.ordered,(dates.get(d.ordered)||[]).concat(Number(d.unitCents)));
+      }
+    }
+    return [...grouped.values()].map(g=>{
+      const changes=[];
+      for(const [sku,dates] of g.prices){
+        const days=[...dates.keys()].sort().slice(-2);
+        if(days.length<2)continue;
+        const [from,to]=days.map(day=>dates.get(day).reduce((a,b)=>a+b,0)/dates.get(day).length);
+        changes.push({sku,days,from,to,rate:to/from-1});
+      }
+      const points=[['Zamanında teslim',35,g.n?1-g.late/g.n:null],['Adet karşılama',30,g.total?g.received/g.total:null],
+        ['Kusursuz kontrol',25,g.qty?1-g.bad/g.qty:null],['Fiyat istikrarı',10,changes.length?changes.reduce((s,x)=>s+Math.max(0,1-Math.max(0,x.rate)/.2),0)/changes.length:null]];
+      const coverage=points.reduce((s,[,w,p])=>s+(p==null?0:w),0);
+      const score=g.n?Math.round(points.reduce((s,[,w,p])=>s+w*(p||0),0)*100/coverage):null;
+      return {...g,changes,points,score,coverage};
+    }).sort((a,b)=>(b.score??-1)-(a.score??-1)||b.n-a.n);
+  }
+  function supplierCards(orders,checks,esc,demo=false){
+    const today=new Date(Date.now()+10800000).toISOString().slice(0,10);
+    const data=supplierReport(orders,checks,today);
+    const pct=n=>(n*100).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%';
+    const cash=c=>(c/100).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
+    return '<section class="crm"><section><h2>Tedarikçi Performans Karnesi</h2><p>'+(demo?'Örnek kayıtlar · ':'')+'Teslimat Takibi ve Kalite Kontrol · Tüm dönemler. Aynı isimle kaydedilen tedarikçiler birlikte değerlendirilir.</p>'+
+      '<div class="row"><a href="#teslimtakip">Teslimat Takibi →</a><a href="#kalite">Kalite Kontrol →</a></div>'+
+      (data.length?data.map(g=>'<article><div class="row"><b>'+esc(g.name)+'</b><b>'+(g.score==null?'Henüz puan yok':g.score+' / 100')+'</b></div>'+
+       '<p>'+g.n+' değerlendirilen sipariş · '+g.pending+' vadesi beklenen · Puan kapsamı %'+g.coverage+(g.n&&g.n<3?' · Az sayıda sipariş':'')+'</p>'+
+       '<div class="metrics">'+[['Geciken sipariş',g.n?g.late+' / '+g.n:'—'],['Ortalama gecikme',g.late?(g.lag/g.late).toLocaleString('tr-TR',{maximumFractionDigits:1})+' gün':'—'],['Karşılanan adet',g.total?g.received+' / '+g.total:'—'],['Kusurlu adet oranı',g.qty?pct(g.bad/g.qty)+' · '+g.bad+'/'+g.qty:'Veri yok']].map(([k,v])=>'<article><small>'+k+'</small><b>'+v+'</b></article>').join('')+'</div>'+
+       '<details><summary style="cursor:pointer">Puan dağılımı ve fiyat geçmişi</summary>'+g.points.map(([k,w,p])=>'<p>'+k+' · '+(p==null?'Veri yok':(w*p).toLocaleString('tr-TR',{maximumFractionDigits:1})+' / '+w)+'</p>').join('')+
+       (g.changes.map(x=>'<p>'+esc(x.sku)+' · '+esc(x.days.join(' → '))+' · '+cash(x.from)+' → '+cash(x.to)+' · '+(x.rate>0?'+':'')+pct(x.rate)+'</p>').join('')||'<p>Fiyat değişimi için aynı ürün koduyla iki ayrı günde birim fiyat gir.</p>')+'</details></article>').join(''):'<p>İlk kaydı Teslimat Takibi ekranından ekle.</p>')+
+       '<details><summary style="cursor:pointer">Karne nasıl hesaplanıyor?</summary><p>Tamamlanan veya teslim günü geçmiş siparişler puanlanır. Eksik teslimatlarda gecikme bugüne kadar sayılır. Ortalama yalnız geciken siparişler içindir. Zamanında teslim 35, karşılanan adet oranı 30, kusursuz kontrol oranı 25, fiyat istikrarı 10 puandır. Tekrar kontroller ayrı sayılır.</p><p>Her ürünün son iki sipariş günündeki ortalama birim fiyatları karşılaştırılır. Artış %0 ile %20 arasında puanı doğrusal olarak azaltır. Düşüş tam puandır. Ürünler eşit ağırlıklıdır. Eksik göstergeler hariç tutularak puan 100’e ölçeklenir. Kapsamı ve sipariş sayısını birlikte değerlendir.</p></details></section></section>';
+  }
+
+  g.CALFA_BIZ2 = { supplierReport, supplierCards, num, r2, norm, docHash, parseOrderText, findItem, readOrder, parseWhen, extractMessage, matchJob, classifyPromise, promiseCheck, landed, threeWay, catalogDiff, splitRfp, recipeCost, menuItem, menuMatrix, costShift, guestSplit, adProfit, renewals, guideSearch, guideConflicts, guideTest, branchStatus, lotTrace, tourQuote };
 })(typeof window !== 'undefined' ? window : globalThis);
