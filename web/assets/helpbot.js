@@ -58,6 +58,7 @@
   {id:'atolye',k:['üretim atölyesi','üretim emri','malzeme reçetesi'],a:'Reçete ve ayrılan stokları gir. Eksik malzemeyi satın almaya aktar. Üretim sonunda gerçekleşen maliyeti kaydet.',l:[['Üretim Atölyesi','atolye.html']]},
   {id:'vardiya',k:['vardiya','personel planı'],a:'Ekip üyelerini ekle, izin günlerini seç ve sabah ile akşam ihtiyacını gir. Otomatik dağıtımı kontrol edip kaydet.',l:[['Personel ve Vardiya','vardiya.html']]},
   {id:'sadakat',k:['müşteri segmentasyonu','rfm','müşteri grupları','sadakat merkezi','müşteri kaybı','müşteri kaybı analizi','geri kazanım','churn','tekrar alım','vip müşteriler'],a:'Riskli müşterileri göster ile müşteriyi seç. Gerçekleşen görüşmenin tarihini, bildirilen nedeni ve yöntemi kaydet. Sonraki 30 günde tekrar alışveriş yapanları izle. Segmentlerden kampanya taslağı hazırlayabilirsin. Sadakat Merkezi CRM’de kazanılan satışları kullanır. Tekrar alım tahmini için en az üç farklı satış günü gerekir.',l:[['Sadakat Merkezi','sadakat.html']]},
+  {id:'tahmin',k:['satış tahmin merkezi','satış tahmini','talep planlama','ciro tahmini','gelecek ay satış','forecast'],a:'Satış Tahmin Merkezi’nde 7, 30 veya 90 günü seç. Son 56 tam günün satışlarına göre ürün bazında talebi, güncel fiyatla potansiyel ciroyu ve stok açığını incele. En az 28 günlük geçmiş ve dört ayrı satış günü gerekir.',l:[['Satış Tahmin Merkezi','satis-tahmin.html'],['Demoda dene','dashboard.html#tahmin'],['Panelde aç','panel.html#tahmin']]},
   {id:'satinal',k:['satın alma asistanı','toplu alım','sipariş miktarı'],a:'Stok, satış hızı ve bütçeyi gir. İki teklifi karşılaştırıp sipariş taslağını kopyalayabilirsin.',l:[['Satın Alma Asistanı','satin-alma.html']]},
   {id:'mudur',k:['genel müdür','günlük plan'],a:'AI Genel Müdür tahsilat, teslimat, CRM ve gider kayıtlarından günlük plan çıkarır.',l:[['Planı incele','mudur.html']]},
     {id:'gider',k:['gider defteri','masraf','kira gideri'],a:'Gider Defterinde tarih ve kategoriyi seç, tutarı gir. Haftanın taslak raporunda gider sonrası tahmini sonucu görebilirsin.',l:[['Demo','dashboard.html#gider']]},
@@ -371,7 +372,7 @@
       links.push(['Panelde aç','panel.html#'+x.v]);
       if(x.p&&!x.p.includes('#'))links.push(['Ürünü incele',x.p]);
       var parts=(x.sample||x.n).split('|');
-      var chart={atolye:[['Gerekli',42],['Stok',30],['Eksik',12,'#c68b12']],crm:[['Talep',12],['Teklif',7],['Satış',3]],vardiya:[['İhtiyaç',3],['Görevli',2]],teslimtakip:[['Sipariş',500],['Teslim',320]],satinal:[['İhtiyaç',38],['İndirim eşiği',50]]}[x.v];
+      var chart={tahmin:[['7 gün',21],['30 gün',90],['90 gün',270]],atolye:[['Gerekli',42],['Stok',30],['Eksik',12,'#c68b12']],crm:[['Talep',12],['Teklif',7],['Satış',3]],vardiya:[['İhtiyaç',3],['Görevli',2]],teslimtakip:[['Sipariş',500],['Teslim',320]],satinal:[['İhtiyaç',38],['İndirim eşiği',50]]}[x.v];
       PV[id]=function(){
         return '<div class="pv-h">'+esc(parts[0])+' <small>Örnek</small></div>'+
           (chart?bars(chart,''):'')+parts.slice(1).map(function(t){return '<div style="padding:6px 0;border-bottom:1px solid #dce7de;color:#183c2a;font-weight:600">'+esc(t)+'</div>'}).join('')+

@@ -22,6 +22,7 @@
       sadakat:['M10 17 3 10C-1 4 6 0 10 5c4-5 11-1 7 5Z','M5 9h3l1-2 2 5 1-3h3','pulse'],
       vardiya:['M3 4h14v13H3zM3 8h14M7 2v4m6-4v4','M7 12l2 2 4-4','draw'],
       atolye:['M2 17V8l5 3V8l5 3 1-8h3l2 14z','M5 14h1m3 0h1m3 0h1','hop'],
+      tahmin:['M2 2v16h16','M4 14l4-6 4 3 6-8M13 3h5v5','draw'],
       satinal:['M2 3h2l3 10h9l2-7H6M8 16v1m7-1v1','M9 8l2 2 4-6','draw'],
       mudur:['M3 3v14h14M6 13l4-5 3 2 4-6','M13 4h4v4','hop'],
       gider:['M4 2h12v16l-3-2-3 2-3-2-3 2Z','M7 6h6m-6 4h4m2 0h.2','draw'],

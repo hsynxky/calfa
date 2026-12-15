@@ -52,14 +52,89 @@
     for(const p of products)Object.assign(p,sales.get(p.barcode)||{week:0,month:0},{supplier:suppliers.find(s=>s.id===byCode.get(p.barcode))});
     return {products,suppliers,orders:records.filter(r=>r.kind==='supply_order'),cash:records.find(r=>r.kind==='cash_plan')?.data};
   }
+  const dateAt=n=>new Date(Date.parse(today())+86400000*n).toISOString().slice(0,10);
+  function project(p,h){
+    const y=p.daily,first=y.findIndex(n=>n>0);
+    if(first<0||first>28||y.filter(n=>n>0).length<4)return null;
+    const start=first===0?0:Math.min(28,Math.ceil(first/7)*7);
+    const total=a=>a.reduce((s,v)=>s+v,0);
+    const recent=total(y.slice(28)),prior=total(y.slice(0,28));
+    const change=first<=7&&prior>0?recent/prior-1:null;
+    const trend=Math.max(-.25,Math.min(.25,change||0));
+    const weeks=(56-start)/7;
+    const profile=Array.from({length:7},(_,i)=>{
+      const values=y.slice(start).filter((_,j)=>j%7===i);
+      return (total(values)/weeks+total(values.slice(-4))/4)/2;
+    });
+    const units=Math.round(Array.from({length:h},(_,i)=>profile[i%7]*(1+trend*Math.min(1,(i+1)/28))).reduce((a,b)=>a+b,0));
+    return {units,change,recent,amount:p.price>0?Math.round(units*p.price*100):null,need:p.stock==null?null:Math.max(0,units-p.stock)};
+  }
+  function forecastView(products,demo,h=30){
+    const eligible=products.map(p=>({p,r:project(p,h)})).filter(x=>x.r).sort((a,b)=>b.r.need-a.r.need||b.r.units-a.r.units);
+    const sum=k=>eligible.reduce((n,x)=>n+(x.r[k]||0),0);
+    const complete=k=>eligible.every(x=>x.r[k]!=null);
+    const card=(label,value)=>'<article><small>'+label+'</small><b>'+value+'</b></article>';
+    return '<div class="crm"><h1>Satış Tahmin Merkezi</h1><p>'+(demo?'Örnek mağaza · ':'')+dateAt(0)+' – '+dateAt(h-1)+' · Bugün dahil '+h+' gün</p><div class="row">'+
+      [7,30,90].map(n=>'<button style="cursor:pointer" data-horizon="'+n+'" aria-pressed="'+(n===h)+'" class="'+(n===h?'primary':'')+'">'+n+' gün</button>').join('')+'</div>'+
+      (eligible.length?'<div class="metrics">'+card('Tahmini talep',sum('units')+' adet')+card('Potansiyel ciro',complete('amount')?money(sum('amount')):'Fiyat eksik')+card('Ek stok ihtiyacı',complete('need')?sum('need')+' adet':'Stok eksik')+card('Tahmin yapılan ürün',eligible.length+' / '+products.length)+'</div>'+
+      '<section><h2>Ürün bazında tahmin</h2><p>Potansiyel ciro, talebin tamamı güncel fiyattan karşılanırsa oluşur. Stok açığı ürün bazında hesaplanır. Yoldaki ürünler dahil değildir.</p><div class="scroll"><table><thead><tr>'+['Ürün','Son 28 gün','Önceki 28 güne göre','Tahmini adet','Potansiyel ciro','Stok','Ek ihtiyaç'].map(l=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+
+      eligible.map(({p,r})=>'<tr><td>'+esc(p.title)+'<br><small>'+esc(p.barcode)+'</small></td><td>'+r.recent+'</td><td>'+(r.change==null?'—':(r.change*100).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%')+'</td><td><b>'+r.units+'</b></td><td>'+(r.amount==null?'—':money(r.amount))+'</td><td>'+(p.stock??'—')+'</td><td><b>'+(r.need??'—')+'</b></td></tr>').join('')+
+      '</tbody></table></div><a href="#satinal">Satın Alma Asistanı →</a></section>':'<section><h2>Tahmin için yeterli satış geçmişi yok</h2><p>Ürün ve sipariş kayıtlarını eşitle.</p></section>')+
+      '<section><h2>Hesaplama yöntemi</h2><p>'+ (products.length-eligible.length)+' ürün kapsam dışında. Son 56 tam günde en az 4 farklı satış günü ve en az 28 gün önce bir satış gerekir. Satış olmayan günler sıfır kabul edilir.</p><p>Haftanın aynı günü için son dört haftanın ortalaması ile eldeki tam haftaların ortalaması eşit ağırlıklıdır. İlk haftada satış varsa iki 28 günlük dönemin değişimi en fazla ±%25 olarak ilk 28 günde kademeli uygulanır. Sonrasında sabit kalır.</p><p>Stok kesintileri, kampanyalar ve yıllık mevsimsellik modellenmez. 90 günlük tahmin daha belirsizdir.</p></section></div>';
+  }
+  async function forecastData(app,id){
+    const fetchAll=async q=>{
+      const rows=[];
+      for(;;){
+        const {data,error}=await q.range(rows.length,rows.length+499);
+        if(error)throw error;
+        rows.push(...data);if(data.length<500)return rows;
+      }
+    };
+    const [vs,lines]=await Promise.all([
+      fetchAll(app.sb.from('variants').select('barcode,title,stock,sale_price').eq('store_id',id).order('barcode')),
+      fetchAll(app.sb.from('order_lines').select('barcode,qty,status,order_date').eq('store_id',id).gte('order_date',dateAt(-56)+'T00:00:00+03:00').lt('order_date',today()+'T00:00:00+03:00').order('line_key'))
+    ]);
+    const products=new Map(vs.filter(v=>v.barcode).map(v=>[v.barcode,{...v,price:Number(v.sale_price),daily:Array(56).fill(0)}]));
+    const start=Date.parse(dateAt(-56)+'T00:00:00+03:00');
+    for(const l of lines){
+      if(['Cancelled','UnSupplied','Returned','UnDelivered'].includes(l.status))continue;
+      const p=products.get(l.barcode),i=Math.floor((Date.parse(l.order_date)-start)/86400000);
+      if(p&&i>=0&&i<56&&l.qty>0)p.daily[i]+=Number(l.qty);
+    }
+    return [...products.values()];
+  }
   function install(app,demo){
     const link=document.querySelector('.sb-nav a[data-v="nakit"]');
     if(link){
       const a=link.cloneNode(true);
       a.removeAttribute('data-m');a.removeAttribute('aria-current');a.hidden=false;
       a.dataset.v='satinal';a.href='#satinal';a.querySelector('span').textContent='Satın Alma Asistanı';link.after(a);
+      const forecast=a.cloneNode(true);forecast.dataset.v='tahmin';forecast.href='#tahmin';forecast.querySelector('span').textContent='Satış Tahmin Merkezi';a.after(forecast);
     }
     const {view}=app;
+    let forecastProducts=[];
+    if(demo)app.V.tahmin=()=>{
+      forecastProducts=['Kraft kutu','Pamuklu havlu','Seramik kupa','Yeni koleksiyon'].map((title,i)=>({
+        title,barcode:'CF-10'+i,price:[100,250,150,320][i],stock:[40,120,20,10][i],
+        daily:Array.from({length:56},(_,j)=>i===0?3:i===1?(j<28?2:3)+(j%7===5?3:0):i===2?(j<28?2:1):Number(j>50))
+      }));
+      return forecastView(forecastProducts,true);
+    };
+    else app.VIEWS.tahmin=async()=>{
+      if(app.needStore())return;
+      const id=app.S.store.id,loading=document.createElement('p');
+      view.replaceChildren(loading);loading.textContent='Satış geçmişi yükleniyor…';
+      try{
+        const data=await forecastData(app,id);
+        if(loading.isConnected&&app.S.store?.id===id){forecastProducts=data;view.innerHTML=forecastView(data,false)}
+      }catch{loading.textContent='Satış verileri alınamadı. Mağaza bağlantısını kontrol et.'}
+    };
+    view.addEventListener('click',e=>{
+      const b=e.target.closest('[data-horizon]');if(!b)return;
+      view.innerHTML=forecastView(forecastProducts,demo,Number(b.dataset.horizon));
+      view.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    });
     let db,store;
     const input=(label,key,val='',type='number',min=0,max=1000000)=>'<label>'+label+'<input required name="'+key+'" type="'+type+'" value="'+esc(val)+'" '+(type==='number'?'min="'+min+'" max="'+max+'" step="'+(/price|budget|discount/i.test(key)?'0.01':'1')+'"':'maxlength="120"')+'></label>';
     function draw(){
