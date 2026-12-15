@@ -297,3 +297,6 @@ if(typeof document!=='undefined'){
     box.querySelector('[data-ad-output]').innerHTML=input.validity.valid?plan(rows,Math.round(input.valueAsNumber*100)):'0 ile 100 milyon TL arasında geçerli bir tutar gir.';
   });
 })();
+
+// Dashboard ilk görünümü katalog yüklenmeden oluşturabilir.
+if(window.CALFA_DASH && document.getElementById('ad-cap') && !document.querySelector('[data-ad-limit]')) window.CALFA_DASH.reV();
