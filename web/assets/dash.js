@@ -478,10 +478,21 @@
   const KGS = {late:['bad','Kargoya verilmedi'], label:['wait','Etiket hazır'], ship:['ok','Kargoda'], delay:['wait','Teslim gecikti'], sent:['ok','Müşteriye yazıldı'], iade:['info','İade talebi'], iok:['ok','İade onaylandı'], irej:['bad','İade reddedildi']};
   const kgAct = o => ({late:['kgLabel','Kargo etiketi'], label:['kgShip','Kargoya verdim'], delay:['kgMsg','Mesaj taslağı'], iade:['kgIade','İadeyi incele']})[o.st];
   const kgRows = () => KG.map(o => { const a = kgAct(o); return `<tr><td class="mono">${o.id}</td><td>${esc(o.p)}</td><td>${mp(o.mp)}</td><td>${bd(...KGS[o.st])}${o.why ? `<small class="muted" style="display:block">${esc(o.why)}</small>` : ''}</td><td class="r mono">${o.t}</td><td class="r">${a ? `<button class="btn sm${o.st === 'late' ? ' pri' : ''}" type="button" data-act="${a[0]}" data-id="${o.id}">${a[1]}</button>` : ''}</td></tr>`; }).join('');
+  const returnDemo=()=>{
+    if(!window.calfaReturns)return '<div data-return-pending></div>';
+    const item=(i,variant,reason,accepted)=>({
+      product:['Keten gömlek','Müslin battaniye','Seramik kupa'][i],
+      category:['Giyim','Ev tekstili','Mutfak'][i],variant,reason,accepted
+    });
+    const past=Array.from({length:8},(_,i)=>i<4?item(0,i<3?'Keten gömlek · M':'Keten gömlek · L','Beden küçük geldi',true):i<6?item(1,'Müslin battaniye · Bej','Renk farklı',true):item(2,'Seramik kupa · Mavi','Kırık geldi',true));
+    const active=KG.filter(o=>['iade','iok'].includes(o.st)).map(o=>item(o.id==='T-48190'?0:1,o.id==='T-48190'?'Keten gömlek · M':'Müslin battaniye · Bej',o.why,o.st==='iok'));
+    return window.calfaReturns([...past,...active],true);
+  };
   V.kargo = () => `
     <div class="vh"><div><h1>Kargo ve iade</h1><p>Süresi en az kalan en üstte</p></div></div>
     ${cards([['Kargoya verilmeyi bekleyen', KG.filter(o => o.st === 'late' || o.st === 'label').length, KG.some(o => o.st === 'late') ? '1\'i 48 saate yaklaşıyor' : 'Hepsi zamanında', KG.some(o => o.st === 'late')], ['Teslimi geciken', KG.filter(o => o.st === 'delay').length, 'Hepsiburada', KG.some(o => o.st === 'delay')], ['Açık iade talebi', KG.filter(o => o.st === 'iade').length, 'Beden ve renk'], ['Ortalama kargoya veriş', '19 sa', 'Geçen hafta 23 sa']])}
     ${tbl(['Sipariş','Ürün','Pazaryeri','Durum','>Süre',''], [kgRows()], 'kg-rows')}
+    ${returnDemo()}
     ${note('Calfa notu', 'T-48213 cumartesi 15:40\'ta geldi; 7 saat içinde kargoya vermezsen 48 saati geçer ve mağaza puanına yansır. İade taleplerinin ikisi de yorum ve iade ekranındaki konularla aynı: beden ve renk.')}`;
   M.kgMsg = id => { const o = KG.find(x => x.id === id); openM(`${mHead('Müşteriye mesaj, ' + id)}<form id="m-kg" data-id="${id}" novalidate><div class="m-body"><label>Mesaj<textarea name="t" rows="5" required>${esc(o.msg)}</textarea><span class="help"></span></label><p class="muted">Mesaj ${o.mp} sipariş mesajlaşmasından gider. Önizlemede gönderilmez.</p></div><div class="m-foot"><button class="btn" type="button" data-mclose>Vazgeç</button><button class="btn pri" type="submit">Onayla ve gönder</button></div></form>`, 'sm'); };
   M.kgIade = id => { const o = KG.find(x => x.id === id); openM(`${mHead('İade talebi, ' + id)}<div class="m-body"><dl class="kv2"><dt>Ürün</dt><dd>${esc(o.p)}</dd><dt>Neden</dt><dd>${esc(o.why)}</dd><dt>Süre</dt><dd>14 günlük iade süresi içinde</dd></dl><div class="ai" style="margin-top:12px"><b>Calfa notu</b><br>Talep iade süresi içinde ve neden ürün açıklamasıyla çelişmiyor. Onaylamanı öneririm.</div></div><div class="m-foot"><button class="btn" type="button" data-act="kgIrej" data-id="${id}">Reddet</button><button class="btn pri" type="button" data-act="kgIok" data-id="${id}">İadeyi onayla</button></div>`, 'sm'); };

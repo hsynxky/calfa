@@ -40,7 +40,7 @@ window.CALFA_CATALOG = [
   { n: 'Nakit Takvimi', v: 'nakit', p: 'nakit-takvimi.html', g: 'Temel araçlar', d: 'Hakediş, ödeme ve reklamı tek takvimde gösterir; nakit sıkışmasını önceden söyler.', k: 'nakit akışı kasa para sıkışması hakediş ödeme günü tedarikçi ödemesi kira maaş takvim' },
   { n: 'Desi Düşürücü', v: 'desi', p: 'desi-dusurucu.html', g: 'Temel araçlar', d: 'Ürün ölçüsüne en uygun koliyi bulur, kargo tasarrufunu hesaplar.', k: 'desi kargo ücreti koli kutu paket ölçü ağırlık kargo tasarrufu ambalaj' },
   { n: 'Ölü Stok Eritici', v: 'olustok', p: 'olu-stok.html', g: 'Temel araçlar', d: 'Satmayan ürünleri bulur; indirim, set ya da eritme yolunu önerir.', k: 'ölü stok satmayan ürün yavaş dönen stok eritme indirim set depo bağlı para tasfiye' },
-  { n: 'Kargo ve iade', v: 'iade', p: 'kargo-iade.html', g: 'Temel araçlar', d: 'Geciken paketler, iade nedenleri ve yapay zekâ iade analizi.', k: 'kargo gecikme iade nedeni müşteri mesajı teslimat' },
+  { n: 'Kargo ve iade', v: 'iade', p: 'kargo-iade.html', g: 'Temel araçlar', d: 'İade Önleme Merkezi ile ürün, kategori ve varyant bazında nedenleri ve maliyeti incele.', k: 'kargo gecikme iade nedeni müşteri mesajı teslimat iade önleme merkezi iade maliyeti varyant kategori' },
   { n: 'İade Kalkanı', v: 'kalkan', p: 'kargo-iade.html', g: 'Temel araçlar', d: 'Paketleme videosu kanıtı ve şüpheli iade için hazır itiraz metni.', k: 'boş kutu yanlış ürün kullanılmış iade dolandırıcılık paketleme video kanıt itiraz' },
   { n: 'Toplu düzenleme', v: 'toplu', p: 'toplu-duzenleme.html', g: 'Temel araçlar', d: 'Fiyat ve stoğu toplu değiştir, Excel/CSV ile yükle, geri al.', k: 'toplu fiyat stok güncelle excel csv yüzde zam' },
   { n: 'Muhasebe ve e-fatura', v: 'muhasebe', p: 'muhasebe-e-fatura.html', g: 'Temel araçlar', d: 'KDV özeti, komisyon ve kesinti listesi, muhasebeciye satış dosyası.', k: 'muhasebe kdv fatura e-arşiv muhasebeci excel' },
@@ -143,7 +143,7 @@ window.CALFA_CATALOG = [
     kalite:'Kraft kutu · S-26|40 kontrol|2 kusurlu · %5|120 TL hata maliyeti',
     depo:'Çam levha · Merkez A1|50 adet|15 minimum stok|7.500 TL stok değeri',
     atolye:'Çam levha|42 gerekli|30 stokta|12 eksik',vardiya:'Cumartesi akşamı|3 gerekli|2 görevli|1 açık',sadakat:'Kuzey Tasarım|VIP|83 gündür satış yok|Geri bildirim iste',tahmin:'Kraft kutu · 30 gün|90 adet|9.000 TL ciro|50 adet eksik',satinal:'Kraft kutu|38 adet|85 TL / adet|3.230 TL',mudur:'Bugünün öncelikleri|09.00 Tahsilat|10.00 Teslimat|11.00 Giderler',gider:'Haftalık gider|4.000 TL ödendi|1.250 TL bekliyor|5.250 TL toplam',crm:'Satış süreci|12 talep|7 teklif|3 kazanıldı',teslimtakip:'Kraft kutu|500 sipariş|320 teslim|180 bekliyor',tahsilat:'Fatura F-41|18.500 TL|8.000 TL ödendi|10.500 TL bakiye','rapor-arsivi':'Haftalık sonuç|80 sipariş|48.000 TL satış|9.600 TL tahmini kâr',
-    ozet:'Bugün|24 sipariş|3 açık soru',onay:'Bekleyenler|2 cevap|1 fiyat önerisi',kacak:'Kontrol listesi|3 kesinti|420 TL fark',sorular:'Müşteri sorusu|Ürün kaç cm?|Yanıt taslağı hazır',sss:'Kargo süresi|2 iş günü|Onaylı yanıt',doktor:'Beden soruları|14 tekrar|İlanda eksik',satislar:'Satış özeti|30 sipariş|12.500 TL ciro',yeni:'Keten gömlek|Başlık taslağı|Özellik kontrolü',urunler:'Seramik kupa|90 TL maliyet|180 TL satış',kar:'Birim hesap|300 TL satış|60 TL kâr',simule:'3 senaryo|%10 indirim|Reklam ve kâr',hakedis:'Ekstre kontrolü|4.500 TL beklenen|100 TL fark',stok:'Lacivert havlu|24 adet|6 gün kaldı',nakit:'Haftalık kasa|12.000 TL giriş|8.000 TL çıkış',desi:'Kargo kutusu|5 desi|3 desi alternatif',olustok:'Yavaş stok|48 adet|60 gündür satış yok',iade:'İade nedenleri|6 beden|2 hasar',kalkan:'Paket kaydı|Sipariş 104|Video kanıtı',toplu:'Seçili ürünler|24 kayıt|Fiyat önizlemesi',muhasebe:'Aylık özet|Satış KDV|CSV dökümü',rapor:'Bu hafta|42 sipariş|18.000 TL satış',sor:'Mağazana sor|Stok ne zaman biter?|Ürün bazında özet',fiyat:'Fiyat alarmı|399 TL fiyat|385 TL rakip',rakip:'Buybox geçmişi|7 günlük izleme|4 fiyat değişimi',kampanya:'Kampanya|%10 indirim|270 TL satış',setoner:'Birlikte alınanlar|Kupa ve tabak|16 ortak sipariş',lansman:'İlk hafta|İlanı hazırla|Sonuçları izle',fiyatdeney:'İki seçenek|A · 290 TL|B · 315 TL',arastirma:'Rakip Fiyat Radarı|500 ml termos|300 TL → 285 TL|%5 düşüş',ilan:'Başlık önerisi|Pamuklu havlu|50 × 90 cm',vitrin:'İlan kontrolü|82 / 100|Ölçü bilgisi eksik',kelime:'Arama ifadeleri|keten çanta|yıkanabilir çanta',studyo:'Ürün çekimi|Arka plan temizliği|Kare çıktı',video:'Ürün videosu|4 görsel|12 saniye',reklam:'Bütçe dağılımı|500 TL harcama|2.000 TL satış',puan:'Mağaza puanı|9,3 / 10|Kargo süresini incele',yorum:'Yorum temaları|12 kalite|4 paketleme',kurallar:'Stok uyarısı|10 adedin altında|Bildirim oluştur',bildirim:'Yeni uyarı|3 açık soru|1 kritik stok',takvim:'Sezon hazırlığı|14 gün kaldı|Stok kontrolü',ihracat:'İhracat hazırlığı|İngilizce ilan|Kur hesabı',ekip:'Mağaza ekibi|1 yönetici|2 izleyici',mobil:'Telefon kurulumu|Ana ekrana ekle|Paneli aç',
+    ozet:'Bugün|24 sipariş|3 açık soru',onay:'Bekleyenler|2 cevap|1 fiyat önerisi',kacak:'Kontrol listesi|3 kesinti|420 TL fark',sorular:'Müşteri sorusu|Ürün kaç cm?|Yanıt taslağı hazır',sss:'Kargo süresi|2 iş günü|Onaylı yanıt',doktor:'Beden soruları|14 tekrar|İlanda eksik',satislar:'Satış özeti|30 sipariş|12.500 TL ciro',yeni:'Keten gömlek|Başlık taslağı|Özellik kontrolü',urunler:'Seramik kupa|90 TL maliyet|180 TL satış',kar:'Birim hesap|300 TL satış|60 TL kâr',simule:'3 senaryo|%10 indirim|Reklam ve kâr',hakedis:'Ekstre kontrolü|4.500 TL beklenen|100 TL fark',stok:'Lacivert havlu|24 adet|6 gün kaldı',nakit:'Haftalık kasa|12.000 TL giriş|8.000 TL çıkış',desi:'Kargo kutusu|5 desi|3 desi alternatif',olustok:'Yavaş stok|48 adet|60 gündür satış yok',iade:'İade Önleme Merkezi|8 kabul|90 TL / iade|720 TL maliyet',kalkan:'Paket kaydı|Sipariş 104|Video kanıtı',toplu:'Seçili ürünler|24 kayıt|Fiyat önizlemesi',muhasebe:'Aylık özet|Satış KDV|CSV dökümü',rapor:'Bu hafta|42 sipariş|18.000 TL satış',sor:'Mağazana sor|Stok ne zaman biter?|Ürün bazında özet',fiyat:'Fiyat alarmı|399 TL fiyat|385 TL rakip',rakip:'Buybox geçmişi|7 günlük izleme|4 fiyat değişimi',kampanya:'Kampanya|%10 indirim|270 TL satış',setoner:'Birlikte alınanlar|Kupa ve tabak|16 ortak sipariş',lansman:'İlk hafta|İlanı hazırla|Sonuçları izle',fiyatdeney:'İki seçenek|A · 290 TL|B · 315 TL',arastirma:'Rakip Fiyat Radarı|500 ml termos|300 TL → 285 TL|%5 düşüş',ilan:'Başlık önerisi|Pamuklu havlu|50 × 90 cm',vitrin:'İlan kontrolü|82 / 100|Ölçü bilgisi eksik',kelime:'Arama ifadeleri|keten çanta|yıkanabilir çanta',studyo:'Ürün çekimi|Arka plan temizliği|Kare çıktı',video:'Ürün videosu|4 görsel|12 saniye',reklam:'Bütçe dağılımı|500 TL harcama|2.000 TL satış',puan:'Mağaza puanı|9,3 / 10|Kargo süresini incele',yorum:'Yorum temaları|12 kalite|4 paketleme',kurallar:'Stok uyarısı|10 adedin altında|Bildirim oluştur',bildirim:'Yeni uyarı|3 açık soru|1 kritik stok',takvim:'Sezon hazırlığı|14 gün kaldı|Stok kontrolü',ihracat:'İhracat hazırlığı|İngilizce ilan|Kur hesabı',ekip:'Mağaza ekibi|1 yönetici|2 izleyici',mobil:'Telefon kurulumu|Ana ekrana ekle|Paneli aç',
     teklif:'Teklif T-21|3 seçenek|Onay bekliyor',uretim:'Ölçü kontrolü|120 × 80 cm|Onay bekliyor',iskari:'İş sonucu|8.000 TL gelir|2.000 TL kâr',kacan:'Kaybedilen fırsatlar|3 fiyat|2 teslim süresi',tedarik:'Fiyat listesi|8 değişiklik|2 etkilenen teklif',teslimat:'Teslimat öncesi|Kapı 90 cm|Paket 84 cm',talepler:'Yeni talep|Özel ölçü|Teklif bekliyor',site:'İşletme sayfası|Ürünler|İletişim formu',referans:'Tamamlanan işler|6 proje|Önizleme',secki:'Müşteri seçkisi|5 ürün|2 favori',evimde:'Oda seçimi|Salon fotoğrafı|Ürün notu',emlak:'Portföy|2+1 daire|Gösterim planı',oto:'Araç kartı|2023 model|Fotoğraf listesi',kesif:'Yerinde keşif|3 ölçü|2 fotoğraf',davet:'Randevu|Salı 14.00|Onay bekliyor',kirala:'Kiralama|2 gün|Uygunluk kontrolü',bossaat:'Boş randevu|15.30|2 kişi bekliyor',bakim:'Bakım kartı|Son servis 12 Mayıs|Kontrol zamanı',bayi:'Bayi talebi|12 koli|Sipariş özeti',magaza:'Mağaza ayarı|İşletme türü|Bağlantılar',siparis:'Excel aktarımı|24 satır|2 satırı kontrol et',mesaj:'Gelen mesaj|10 adet raf|Cuma teslim',soz:'Teslim sözü|Cuma 16.00|Takip bekliyor',kiyas:'100 adet|A · 7 gün · 95 puan|B · 10 gün · 85 puan',uclu:'Satın alma|20 sipariş|18 teslim',katalog:'Katalog kontrolü|3 eksik ölçü|2 eksik görsel',sartname:'İş koşulları|4 gereksinim|1 eksik belge',menu:'Menü maliyeti|65 TL maliyet|150 TL satış',misafir:'Konaklama|2 gece|Özel talep',servis:'Servis kaydı|Cihaz teslim alındı|Kontrol bekliyor',reklamkar:'Kampanya sonucu|3.000 TL gelir|620 TL kâr',yenileme:'Sözleşme|12 gün kaldı|Teklif hazırla',rehber:'Ekip notu|Açılış adımları|Kontrol listesi',sube:'Şube kontrolü|8 adım|6 tamamlandı',parti:'Parti P-42|120 adet|Tarih kontrolü',tur:'Tur programı|3 gün|12 katılımcı'
   };
   for(const x of window.CALFA_CATALOG){
@@ -300,3 +300,59 @@ if(typeof document!=='undefined'){
 
 // Dashboard ilk görünümü katalog yüklenmeden oluşturabilir.
 if(window.CALFA_DASH && document.getElementById('ad-cap') && !document.querySelector('[data-ad-limit]')) window.CALFA_DASH.reV();
+
+// Kargo ve iade · son 30 günlük kayıtlar
+(()=>{
+  const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const tl=c=>(c/100).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
+  function action(reason){
+    const s=reason.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g,'').replaceAll('ı','i');
+    if(/beden|numara|kalip|dar geldi|buyuk|kucuk|olcu/.test(s))return 'Varyantı ölç. Beden tablosuna gerçek ölçüleri ve kalıp bilgisini ekle.';
+    if(/renk|gorsel|fotograf|aciklama/.test(s))return 'Varyant fotoğrafını ürünle karşılaştır. Doğal ışıkta detay görseli ekle.';
+    if(/yanlis|eksik|farkli urun/.test(s))return 'Paketlemede barkod ve adet kontrolü yap. Kutu içeriğini ilanda listele.';
+    if(/kargo|gec geldi|gecik/.test(s))return 'Sevk ve teslim sürelerini ayrı incele. Gecikmenin başladığı adımı düzelt.';
+    if(/kirik|hasar|ezik|sizinti/.test(s))return 'Ambalajın zayıf noktalarını incele. Köşe koruması ve iç dolgu dene.';
+    if(/kusur|ariza|bozuk|calismiyor|defolu/.test(s))return 'Aynı partideki ürünleri kontrol et. Sevkten önce işlev testi uygula.';
+    return 'Müşteri açıklamalarını incele. Nedeni doğrulamadan ilanı değiştirme.';
+  }
+  window.calfaReturns=(rows,demo=false)=>{
+    const accepted=rows.filter(r=>r.accepted).length;
+    const views=['Ürün','Kategori','Varyant','İade nedeni'];
+    const tables=['product','category','variant','reason'].map((key,i)=>{
+      const map=new Map();
+      for(const row of rows){
+        const label=row[key]||'Eşleşmedi';
+        const group=map.get(label)||{label,n:0,a:0,reasons:new Map()};
+        group.n++;if(row.accepted)group.a++;
+        const reason=row.reason||'Belirtilmedi';
+        group.reasons.set(reason,(group.reasons.get(reason)||0)+1);map.set(label,group);
+      }
+      return '<div class="scroll" data-return-table '+(i?'hidden':'')+' style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>'+views[i]+'</th><th>Talep</th><th>Kabul</th><th>Tahmini maliyet</th><th>Öncelikli neden ve öneri</th></tr></thead><tbody>'+
+        [...map.values()].sort((a,b)=>b.a-a.a||b.n-a.n).map(g=>{
+          const [reason,n]=[...g.reasons].sort((a,b)=>b[1]-a[1])[0];
+          return '<tr><td>'+esc(g.label)+'</td><td>'+g.n+'</td><td>'+g.a+'</td><td data-accepted="'+g.a+'">—</td><td style="white-space:normal;min-width:210px"><b>'+esc(reason)+' · '+n+'</b><br>'+action(reason)+'</td></tr>';
+        }).join('')+'</tbody></table></div>';
+    });
+    if(!rows.length)return '<section class="pn-card box"><h2>İade Önleme Merkezi</h2><p>Son 30 günde analiz edilecek talep bulunamadı.</p></section>';
+    const html='<section class="crm" data-return-plan><section><h2>İade Önleme Merkezi</h2><p>'+(demo?'Örnek veriler · ':'')+'Son 30 gün · '+rows.length+' talep · '+accepted+' kabul. İptal ve retler hariç. Nedenler tüm bu taleplere, maliyet yalnızca kabul edilen kayıtlara dayanır.</p>'+
+      '<div class="grid">'+['Dönüş kargosu','Kontrol ve paketleme','Diğer kayıp'].map((label,i)=>'<label>'+label+' (TL/iade)<input type="number" min="0" max="1000000" step="0.01" required data-return-cost value="'+(demo?[65,15,10][i]:i===0?'':0)+'"></label>').join('')+'</div>'+
+      '<p>İade başına ortalama giderleri gir. Aynı tutarı iki kez ekleme. Senaryo kaydedilmez.</p><p aria-live="polite"><b>Tahmini toplam maliyet · <span data-accepted="'+accepted+'">—</span></b></p>'+
+      '<div class="row">'+views.map((label,i)=>'<button style="cursor:pointer" type="button" data-return-tab="'+i+'" aria-pressed="'+(!i)+'" class="'+(i?'':'primary')+'">'+label+'</button>').join('')+'</div>'+tables.join('')+'</section></section>';
+    queueMicrotask(()=>document.querySelectorAll('[data-return-plan]').forEach(update));
+    return html;
+  };
+  function update(root){
+    const fields=[...root.querySelectorAll('[data-return-cost]')];
+    const cents=fields.reduce((s,f)=>s+Math.round(f.valueAsNumber*100),0);
+    const valid=fields.every(f=>f.validity.valid);
+    root.querySelectorAll('[data-accepted]').forEach(el=>el.textContent=valid?tl(cents*Number(el.dataset.accepted)):'Giderleri kontrol et');
+  }
+  document.addEventListener('input',e=>{if(e.target.matches('[data-return-cost]'))update(e.target.closest('[data-return-plan]'))});
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-return-tab]');if(!b)return;
+    const root=b.closest('[data-return-plan]');
+    root.querySelectorAll('[data-return-tab]').forEach(x=>{x.classList.toggle('primary',x===b);x.setAttribute('aria-pressed',String(x===b))});
+    root.querySelectorAll('[data-return-table]').forEach((t,i)=>{t.hidden=i!==Number(b.dataset.returnTab);t.style.display=t.hidden?'none':'block'});
+  });
+  if(window.CALFA_DASH&&document.querySelector('[data-return-pending]'))window.CALFA_DASH.reV();
+})();

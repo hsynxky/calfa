@@ -1536,8 +1536,16 @@ async function vIade() {
   view.innerHTML = head('Kargo ve iade', 'Kargoya verilmemiş ve teslimi geciken paketler, son 30 günün iade talepleri ve nedenleri. Müşteri mesajı taslağını kopyalayıp gönderirsin; iadeyi onaylama ya da reddetme Trendyol panelinden yapılır.') + '<div id="id"><p class="pn-p">Yükleniyor…</p></div>';
   bindSync(['orders', 'claims']);
   if (!S.store.connected_at) { $('#id').innerHTML = noConn(); return; }
-  const [cl, lines] = await Promise.all([loadClaims(30), loadLines(30)]);
-  const box = $('#id'); if (!box) return;
+  const storeAtLoad=S.store, holder=$('#id');
+  const [cl, lines, variants, products] = await Promise.all([loadClaims(30), loadLines(30),loadVariants(),q('products','ext_id, title, category',undefined,5000)]);
+  const box = $('#id'); if (!box||box!==holder||S.store!==storeAtLoad) return;
+  const variantsByCode=vmapOf(variants), productsById=new Map(products.map(p=>[p.ext_id,p]));
+  const prevention=window.calfaReturns?.(cl.filter(c=>!['Rejected','Cancelled'].includes(c.status)).map(c=>{
+    const v=c.barcode?variantsByCode.get(c.barcode):null;
+    const p=v?productsById.get(v.content_id):null;
+    const product=p?.title||v?.title||c.product_name||c.barcode||'Ürün bilinmiyor';
+    return {product,category:p?.category||'Kategori eşleşmedi',variant:c.barcode?(v?vName(v):product)+' · '+c.barcode:product+' · Barkod yok',reason:c.reason||'Belirtilmedi',accepted:c.status==='Accepted'};
+  }))||'';
   const units = lines.filter((l) => !CANCEL.includes(l.status)).reduce((a, l) => a + l.qty, 0);
   const reasons = {}; for (const c of cl) reasons[c.reason || 'Belirtilmemiş'] = (reasons[c.reason || 'Belirtilmemiş'] || 0) + 1;
   const rs = Object.entries(reasons).sort((a, b) => b[1] - a[1]), max = rs[0]?.[1] || 1;
@@ -1548,6 +1556,7 @@ async function vIade() {
   const byP = [...pm.values()].map((p) => ({ ...p, rate: p.units ? p.n / p.units : 0, top: Object.entries(p.rs).sort((a, b) => b[1] - a[1])[0][0] })).sort((a, b) => b.rate - a.rate || b.n - a.n);
   const ST = { Created: 'Yeni', WaitingInAction: 'Senden işlem bekliyor', Accepted: 'Kabul edildi', Rejected: 'Reddedildi', Cancelled: 'İptal', InAnalysis: 'İnceleniyor', Unresolved: 'Çözülemedi', WaitingFraudCheck: 'Kontrol ediliyor' };
   box.innerHTML = unshipped(lines) + lateDelivery(lines) + `<div class="pn-kpis">${kpi('İade talebi', cl.length)}${kpi('İade oranı', units ? '%' + (cl.length / units * 100).toFixed(1) : '-', units ? units + ' satılan adede göre' : '')}${kpi('Açık talep', open.length, '', open.length ? 'warn' : '')}</div>
+  ${prevention}
   ${rs.length ? `<section class="pn-card"><h2>İade nedenleri</h2><div class="pn-bars">${rs.slice(0, 8).map(([r, n]) => `<div class="pn-bar"><span>${esc(r)}</span><i><b style="width:${n / max * 100}%" class="wait"></b></i><small>${n}</small></div>`).join('')}</div>
   <div class="pn-row"><button class="btn pri" type="button" id="b-ai">Calfa nedenleri yorumlasın</button></div><div id="ai-out" aria-live="polite"></div></section>` : ''}
   ${byP.length ? `<section class="pn-card"><h2>Ürün bazında iade oranı</h2><div class="pn-tbl-w"><table class="pn-tbl"><thead><tr><th>Ürün</th><th class="r">Satılan</th><th class="r">İade</th><th class="r">Oran</th><th>En sık neden</th></tr></thead><tbody>${byP.slice(0, 20).map((p) => `<tr><td>${esc(p.name)}</td><td class="r">${p.units}</td><td class="r">${p.n}</td><td class="r"><span class="pn-tag ${p.rate >= 0.15 ? 'bad' : p.rate >= 0.08 ? 'wait' : ''}">${p.units ? pct(p.rate) : '-'}</span></td><td class="pn-sm">${esc(p.top)}</td></tr>`).join('')}</tbody></table></div><p class="pn-sm">Oran, son 30 günde satılan adede göre. %15 ve üstü kırmızı.</p></section>` : ''}
