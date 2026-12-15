@@ -15,6 +15,56 @@
  function sample(){
    return [0,1,2,3].map(i=>({id:crypto.randomUUID(),rival:i%2?'Kuzey':'Ada',channel:i%2?'Hepsiburada':'Trendyol',product:'500 ml termos',date:add(today(),i<2?0:-7),price:[330,285,300,300][i],range:[21,18,19,18][i],rating:[4.7,4.2,4.5,4.3][i],reviews:[126,98,102,90][i],promo:i===1?'Sepette indirim':'',feedback:i===0?'Isı koruması beğeniliyor.':i===1?'Paketleme eleştiriliyor.':'',marketing:i===0?'Instagram ürün videosu':''}));
  }
+ function opportunity(prices,base,plan,advantages){
+   const [price,cost,extra,commission]=base;
+   const [lot,demand,setup,budget]=plan;
+   const cents=v=>Math.round(v*100);
+   const unit=cents(price)-cents(cost)-cents(extra)-cents(price*commission/100);
+   const entry=cents(cost)*lot+cents(setup);
+   const sold=Math.min(lot,demand);
+   const result=sold*unit-cents(setup);
+   const below=prices.filter(v=>v<=price).length;
+   const margin=unit/cents(price);
+   const points=[
+     ['Katkı marjı',Math.round(30*Math.max(0,Math.min(1,margin/0.30))),30],
+     ['İlk stokun 30 günde satılabilecek payı',Math.round(25*sold/lot),25],
+     ['Bütçe yeterliliği',entry?Math.round(15*Math.min(1,cents(budget)/entry)):15,15],
+     ['Fiyat rekabeti',Math.round(15*(1-below/prices.length)),15],
+     ['Farklılaşma',advantages*5,15]
+   ];
+   const score=points.reduce((n,x)=>n+x[1],0);
+   return {unit,entry,sold,result,below,margin,points,score,short:Math.max(0,entry-cents(budget)),breakEven:unit>0?Math.ceil(cents(setup)/unit):null};
+ }
+ function opportunityUI(out,fields,group,state){
+   const labels=['İlk stok (adet)','30 günlük satış beklentisi (adet)','Tek seferlik başlangıç gideri (TL)','Giriş bütçesi (TL)'];
+   const checks=['Rakiplerde olmayan bir özellik','Daha hızlı teslimat','Ek hizmet veya paket içeriği'];
+   out.innerHTML='<h3>Pazar Fırsat Analizi</h3><p>Hesap yukarıdaki Fiyatım değerini kullanır. Satış beklentini bu fiyat için gir. Ek giderlere satılan ürün başına düşen giderleri, başlangıç giderine yalnızca tek seferlik tutarları yaz.</p>'+
+     '<div class="grid">'+labels.map((l,i)=>'<label>'+l+'<input type="number" required min="'+(i===0?1:0)+'" max="'+(i<2?10000:999999999)+'" step="'+(i<2?1:0.01)+'" value="'+esc(state.values[i])+'"></label>').join('')+'</div>'+
+     '<p>Rakiplere göre doğruladığın avantajları işaretle.</p><div class="row">'+checks.map((l,i)=>'<label><input style="width:auto" type="checkbox" '+(state.checked[i]?'checked':'')+'> '+l+'</label>').join('')+'</div>'+
+     '<div data-score aria-live="polite"></div><details><summary style="cursor:pointer">Puan nasıl hesaplanıyor?</summary><p>Katkı marjı %30’a kadar 30 puan, ilk stokun beklenen satış payı 25 puan, bütçenin giriş maliyetini karşılama oranı 15 puan getirir. Fiyatından daha pahalı kayıtların oranı 15 puan, doğruladığın her avantaj 5 puan getirir. Her bölüm kendi üst sınırında durur ve tam sayıya yuvarlanır.</p><p>Puan bir senaryo karşılaştırmasıdır. Başarı olasılığı veya pazarın toplam talebi değildir. Satış beklentisi ve avantajlar senin varsayımlarındır.</p></details>';
+   const nums=[...out.querySelectorAll('input[type=number]')],boxes=[...out.querySelectorAll('input[type=checkbox]')],target=out.querySelector('[data-score]');
+   return ()=>{
+     state.values=nums.map(f=>f.value);state.checked=boxes.map(f=>f.checked);
+     const base=fields.slice(0,4).map(f=>f.valueAsNumber);
+     if([...nums,...fields.slice(0,4)].some(f=>!f.validity.valid)||base[3]>=100||base[1]<=0){
+       target.textContent='Puan için fiyat, pozitif ürün maliyeti, komisyon ve dört giriş alanını kontrol et. Adet sınırı 10.000.';return;
+     }
+     const plan=nums.map(f=>f.valueAsNumber);
+     const r=opportunity(group.map(t=>Number(t.price)),base,plan,state.checked.filter(Boolean).length);
+     const fmt=n=>money(n/100);
+     const warnings=[];
+     if(r.short)warnings.push('Giriş bütçesi '+fmt(r.short)+' eksik. İlk stok miktarını veya başlangıç giderini gözden geçir.');
+     if(r.unit<=0)warnings.push('Birim katkı pozitif değil. Satış arttıkça başlangıç giderini karşılayamazsın.');
+     else if(r.result<0)warnings.push('İlk 30 günde başlangıç gideri karşılanmıyor.');
+     if(plan[1]>plan[0])warnings.push('Beklenti stoktan yüksek. Hesaba yalnızca ilk stok dahil edildi.');
+     if(group.length<3)warnings.push('Üçten az rakip fiyatı var. Karşılaştırmayı daha fazla gözlemle destekle.');
+     if(!state.checked.some(Boolean))warnings.push('Rakip yorumlarında tekrarlanan bir şikâyeti seç ve çözümünü küçük bir denemeyle doğrula.');
+     target.innerHTML='<div class="call"><b>Fırsat puanı · '+r.score+' / 100</b><p>'+r.below+' / '+group.length+' rakip kaydı fiyatına eşit veya altında. Birim katkı '+fmt(r.unit)+' · Marj %'+(r.margin*100).toLocaleString('tr-TR',{maximumFractionDigits:1})+'</p>'+warnings.map(w=>'<p>'+w+'</p>').join('')+'</div>'+
+       '<div class="metrics">'+[['Giriş maliyeti',fmt(r.entry)],['30 günlük satış',r.sold+' adet'],['Başlangıç gideri sonrası katkı',fmt(r.result)],['Başlangıç giderini karşılayan satış',r.breakEven==null?'Ulaşılamaz':r.breakEven+' adet']].map(([label,v])=>'<article><small>'+label+'</small><b>'+v+'</b></article>').join('')+'</div>'+
+       r.points.map(([label,p,max])=>'<div style="margin:10px 0">'+label+' · <b>'+p+' / '+max+'</b><div style="height:6px;background:#8882;border-radius:6px;overflow:hidden"><div style="height:100%;background:#29956e;width:'+100*p/max+'%"></div></div></div>').join('')+
+       '<small>Giriş maliyeti ilk stok alımı ve başlangıç gideridir. Katkı, yalnızca satılan adetlerin birim katkısından başlangıç gideri düşülerek hesaplanır. Satılmayan stok gider yazılmaz. Vergi ve girilmeyen giderler hariçtir.</small>';
+   };
+ }
  async function mount(app,root,demo,store){
    const valid=()=>root.isConnected&&(demo||app.S.store===store);
    const write=demo||app.canWrite();
@@ -23,7 +73,9 @@
    jump.onclick=()=>root.scrollIntoView({block:'start'});root.style.scrollMarginTop='90px';
    const radar=jump.cloneNode(false);radar.textContent='Rakip Fiyat Radarı ↓';
    radar.onclick=()=>root.querySelector('[data-radar]')?.scrollIntoView({block:'start'});
-   app.view.querySelector('h1')?.parentElement.append(jump,radar);
+   const score=jump.cloneNode(false);score.textContent='Pazar Fırsat Analizi ↓';
+   score.onclick=()=>(root.querySelector('[data-opportunity]')||root.querySelector('[data-radar]'))?.scrollIntoView({block:'start'});
+   app.view.querySelector('h1')?.parentElement.append(jump,radar,score);
    root.className='crm';root.innerHTML='<section><h2>Haftalık rekabet raporu</h2><p>Yükleniyor…</p></section>';
    if(demo)rows=app.DS.marketNotes||=sample();
    else{
@@ -61,11 +113,11 @@
      }catch{out.textContent='Buybox fiyat geçmişi alınamadı.'}
    }
    let chosen='',channel='';
-   const scenarios=new Map();
+   const scenarios=new Map(),plans=new Map();
    function mountRadar(el,items){
      const products=[...new Map(items.map(x=>[norm(x.product),x.product])).values()];
      if(!products.length){
-       el.innerHTML='<h2>Rakip Fiyat Radarı</h2><p>Bu hafta için Yeni gözlem bölümünden ürün, kanal ve rakip fiyatı ekle veya kayıt olan bir hafta seç.</p>';
+       el.innerHTML='<h2>Rakip Fiyat Radarı</h2><p>Pazar Fırsat Analizi için bu hafta Yeni gözlem bölümünden ürün, kanal ve rakip fiyatı ekle veya kayıt olan bir hafta seç.</p>';
        return;
      }
      if(!products.includes(chosen))chosen=products[0];
@@ -84,14 +136,18 @@
        const input=(label,i,max)=>'<label>'+label+'<input required type="number" min="'+(i===0?'0.01':'0')+'" max="'+max+'" step="0.01" value="'+esc(values[i])+'"></label>';
        out.innerHTML='<div class="metrics">'+[['En düşük',money(low)],['Ortanca',money(median)],['En yüksek',money(group[n-1].price)],['Kampanyalı kayıt',group.filter(t=>t.promo).length]].map(([k,v])=>'<article><small>'+k+'</small><b>'+v+'</b></article>').join('')+'</div>'+
        '<h3>Fiyat senaryosu</h3><div class="grid" data-params>'+['Fiyatım (TL)','Ürün maliyeti (TL)','Kargo ve ek gider (TL)','Komisyon (%)','Hedef katkı marjı (%)','Düşüş uyarısı (%)'].map((l,i)=>input(l,i,i<3?999999999:100)).join('')+'</div><div data-advice aria-live="polite"></div>'+
-       '<small>Taban fiyat = (maliyet + ek gider) / (1 − komisyon oranı − hedef marj). Yalnızca girilen giderleri kapsar. Senaryo geçicidir, fiyat değiştirmez.</small><h3>Son 8 hafta · Rakip ve kanal bazında</h3><p>Fiyat değişimi bir önceki haftanın son kaydıyla karşılaştırılır. Uyarılar yalnızca bu ekranda görünür.</p><div data-series></div>';
+       '<small>Taban fiyat = (maliyet + ek gider) / (1 − komisyon oranı − hedef marj). Yalnızca girilen giderleri kapsar. Senaryo geçicidir, fiyat değiştirmez.</small><section data-opportunity style="scroll-margin-top:90px"></section><h3>Son 8 hafta · Rakip ve kanal bazında</h3><p>Fiyat değişimi bir önceki haftanın son kaydıyla karşılaştırılır. Uyarılar yalnızca bu ekranda görünür.</p><div data-series></div>';
        const fields=[...out.querySelectorAll('[data-params] input')];
+       const example=demo&&norm(chosen)==='500 ml termos';
+       if(!plans.has(id))plans.set(id,{values:example?[100,70,1500,22000]:['','','0',''],checked:[example,false,example]});
+       const updateScore=opportunityUI(out.querySelector('[data-opportunity]'),fields,group,plans.get(id));
        const histories=new Map(group.map(t=>[key(t),[]]));
        for(const t of rows){
          if(t.date>=add(week,-49)&&t.date<add(week,7))histories.get(key(t))?.push(t);
        }
        histories.forEach(xs=>xs.sort((a,b)=>b.date.localeCompare(a.date)));
        function calculate(){
+         updateScore();
          scenarios.set(id,fields.map(f=>f.value));
          const [own,cost,extra,comm,margin,alert]=fields.map(f=>f.valueAsNumber);
          const target=out.querySelector('[data-advice]');
