@@ -52,7 +52,7 @@
     const section=(title,body)=>'<section><h2>'+escape(title)+'</h2>'+body+'</section>';
     const metrics=rows=>'<div class="metrics">'+rows.map(([k,v])=>'<article><small>'+escape(k)+'</small><b>'+escape(v)+'</b></article>').join('')+'</div>';
     const nonempty = x=>String(x||'').trim();
-    const tabs=['Genel bakış','Müşteriler','Satış süreci','Görevler','Takvim','Teklifler','Tahsilatlar','Analiz','İçe aktar'];
+    const tabs=['Genel bakış','Müşteriler','Satış süreci','Görevler','Takvim','Teklifler','Tahsilatlar','Analiz','İçe aktar','Akıllı Satış Asistanı'];
     const segments=['Tümü','Potansiyel','Müşteri','Tekrar satış','Takip gecikti','Teklif bekliyor','90 gündür satış yok'];
     // Haftalık ekip planı
     const shiftLink=crmLink?.cloneNode(true);
@@ -447,12 +447,69 @@
         const items=records.flatMap(r=>tasks(r).map(t=>({r,t}))).sort((a,b)=>a.t.day.localeCompare(b.t.day));
         return table(['Tarih','Müşteri','Tür','Plan','Sorumlu',''],items.filter(({t})=>all||t.day<=day()).map(({r,t})=>['<span class="'+(t.day<day()?'late':'')+'">'+tr(t.day)+'</span>',nameLink(r),t.type,escape(t.note),escape(r.owner),write?btn('Tamamla','done',r.id+'/'+r.history.indexOf(t)):'']));
       }
+      let coachKey='';
+      function opportunities(){
+        const result=[];
+        for(const r of records.filter(r=>r.enabled!==false)){
+          const x=analyze(r),active=open(r),pending=tasks(r);
+          const lastMeeting=r.history.filter(h=>h.type==='Görüşme'&&h.day<=day()).map(h=>h.day).sort().at(-1);
+          const bill=links(r).some(t=>t.kind==='receivable'&&t.data.due<day()&&balance(t)>0);
+          const names=new Map();
+          for(const sale of x.sales){
+            const code=normalize(sale.name);
+            if(code)names.set(code,{sale,count:(names.get(code)?.count||0)+1});
+          }
+          const favorite=[...names.values()].sort((a,b)=>b.count-a.count||b.sale.day.localeCompare(a.sale.day))[0];
+          for(const d of active.length?active:[null]){
+            if(!d&&!favorite&&r.deals.some(t=>t.stage===5)&&!pending.length)continue;
+            const token=JSON.stringify([r.id,d?.id||'repeat']);
+            const task=pending.filter(h=>h.salesKey===token||(d&&h.deal===d.id)||(!h.deal&&!h.salesKey&&h.type==='Randevu')).sort((a,b)=>a.day.localeCompare(b.day))[0];
+            const product=d?.name||favorite?.sale.name||'İhtiyaç görüşmesi';
+            const stage=d?stages[d.stage]:favorite?'Tekrar satış':'İlk temas';
+            const anchor=[d?.day||x.last||r.created||day(),lastMeeting||''].sort().at(-1);
+            const completed=r.history.some(h=>h.salesKey===token&&h.done&&h.day>=anchor);
+            if(completed&&!task)continue;
+            const interval=x.interval||cycle;
+            let due=d?addDays(anchor,[0,2,3,1][d.stage]):favorite?addDays(x.last,interval):anchor;
+            if(lastMeeting&&due<=lastMeeting)due=addDays(lastMeeting,2);
+            if(task)due=task.day;
+            const reason=task?'Açık '+task.type.toLocaleLowerCase('tr')+' · '+task.note:d?stage+' · '+(lastMeeting&&due===addDays(lastMeeting,2)?'Son görüşmeden iki gün sonra':d.stage===0?'Yeni talebi aynı gün değerlendir':tr(anchor)+' tarihinden '+[0,2,3,1][d.stage]+' gün sonra'):favorite?favorite.count+' satışta bu ürün · '+(x.interval?'Müşterinin tipik aralığı ':'Varsayılan takip aralığı ')+interval+' gün':'Ürün geçmişi yok. Önce ihtiyacı öğren.';
+            const recovery=!d&&x.risk==='Yüksek risk';
+            const proposal=bill?'Önce vadesi geçmiş alacağı kontrol et.':recovery?'Yeni tekliften önce geri bildirim iste.':d?['İhtiyaç, adet ve teslim tarihini netleştir.','Talebe göre iki kapsam seçeneği hazırla.','Mevcut teklifin kapsamını ve geçerliliğini teyit et.','Karar öncesinde açık kalan koşulları sor.'][d.stage]:favorite?'Önceki alım için yenileme teklifi hazırla.':'İhtiyacı öğrendikten sonra teklif oluştur.';
+            const ask=bill?'Ödeme kayıtlarımızı birlikte kontrol etmek için uygun olduğunuz bir zamanı paylaşabilir misiniz?':recovery?'Son alışverişinizle ilgili deneyiminizi paylaşabilir misiniz?':d?[
+              product+' için ihtiyacınız olan adedi ve teslim tarihini paylaşabilir misiniz?',
+              product+' için farklı kapsam seçeneklerini iletmemi ister misiniz?',
+              product+' teklifimizde açıklamamı istediğiniz bir konu var mı?',
+              product+' için karar vermeden önce netleştirmek istediğiniz bir koşul var mı?'
+            ][d.stage]:favorite?product+' için yeniden teklif hazırlamamı ister misiniz?':'Şu anda hangi ürün veya hizmete ihtiyaç duyuyorsunuz?';
+            result.push({r,d,token,task,product,stage,due,reason,proposal,draft:'Merhaba, '+ask,price:d?.amount||favorite?.sale.amount});
+          }
+        }
+        return result.sort((a,b)=>a.due.localeCompare(b.due)||(b.d?.stage??-1)-(a.d?.stage??-1)||(b.price||0)-(a.price||0));
+      }
+      function coach(){
+        const list=opportunities();
+        if(!list.length)return section('Akıllı Satış Asistanı','<p>Takip bekleyen fırsat yok. Müşteri profiline yeni bir satış fırsatı ekleyebilirsin.</p>'+btn('Müşteriler','tab',1));
+        const x=list.find(a=>a.token===coachKey)||list[0];
+        coachKey=x.token;
+        const todayCount=list.filter(a=>a.due<=day()).length;
+        return section('Akıllı Satış Asistanı','<p>Önce en erken takip tarihi, eşitlikte ileri satış aşaması ve yüksek tutar gelir. Tarihler CRM kayıtlarından hesaplanan önerilerdir.</p>'+
+          metrics([['Takip adayı',list.length],['Bugün ve geciken',todayCount],['Açık fırsat',list.filter(a=>a.d).length],['Tekrar satış adayı',list.filter(a=>a.stage==='Tekrar satış').length]])+
+          table(['Öncelik','Müşteri','Ürün / hizmet','Aşama','Takip',''],list.map((a,i)=>[i+1,nameLink(a.r),escape(a.product),a.stage,tr(a.due),btn(a===x?'Seçili':'İncele','coachPick',String(i),a===x?'primary':'')])))+
+          section(x.r.name+' · '+x.product,'<div data-coach><div class="call"><b>'+escape(x.proposal)+'</b><p>'+escape(x.reason)+'</p><p>Takip · '+tr(x.due)+(x.price?' · '+(x.d?'Fırsat tutarı ':'Geçmiş satış tutarı ')+money(x.price):'')+'</p></div>'+
+          '<p>Teklif hazırlığı · '+(x.price?'Tutarı, ürün kapsamını ve teslim tarihini müşteriyle doğrula. Geçmiş tutar güncel fiyat olmayabilir.':'Fiyat vermeden önce ihtiyacı ve kapsamı belirle.')+'</p>'+
+          '<p>İletişim izni · '+escape(x.r.permission||'Kayıt yok')+'. İzni ve teklif koşullarını kontrol et. Otomatik gönderim yapılmaz.</p>'+
+          '<label>Görüşme taslağı<textarea rows="4" data-coach-text>'+escape(x.draft)+'</textarea></label>'+
+          '<div class="row">'+btn('Taslağı kopyala','coachCopy')+nameLink(x.r)+'</div>'+
+          (x.task?'<p>Mevcut takip · '+escape(x.task.note)+'</p>'+btn('Görevlere git','tab',3):write?form('coachTask',input('day','Takip tarihi',x.due<day()?day():x.due,'type="date" required min="'+day()+'"')+input('note','Görev',('Takip · '+x.product).slice(0,160),'required'),'CRM görevi oluştur'):'')+'</div>');
+      }
       function content(){
         if(showingExample)return '<p>Örnek Ev Tekstili · Salt okunur demo</p>'+btn('CRM’e dön','tab',0)+overview360(example360,true);
         if(find())return profile(find());
         const deals=records.flatMap(r=>r.deals);
         const summary=metrics([['Müşteri kaydı',records.length],['Açık fırsat',money(sum(deals.filter(d=>d.stage<4),amount))],['Kazanılan satış',money(sum(records,total))],['Geciken takip',records.filter(late).length]]);
         switch(tab){
+          case 9:return coach();
           case 1:return customerList();
           case 2:return board();
           case 3:return section('Açık görevler ve randevular',agenda(true));
@@ -462,7 +519,7 @@
             section('Kaybedilen fırsatlar',table(['Fırsat','Neden','Tutar'],deals.filter(d=>d.stage===5).map(d=>[escape(d.name),escape(d.reason),money(d.amount)])))+
             section('En yüksek satış',table(['Müşteri','Kazanılan fırsat','Satış'],records.filter(total).sort((a,b)=>total(b)-total(a)).map(r=>[nameLink(r),won(r).length,money(total(r))])));
           case 8:return section('Excel ve CSV','<p>İlk sayfada İsim, Telefon, E-posta, Şehir, Kaynak, Sorumlu ve Etiketler başlıklarını kullan. Dosya en fazla 500 müşteri içerebilir.</p><input type="file" data-import accept=".xlsx,.csv">'+(pending.length?table(['İsim','Telefon','E-posta','Durum'],pending.map(x=>[escape(x.name),escape(x.phone),escape(x.email),x.duplicate?'Mevcut veya tekrarlı':'Yeni']))+btn('Yeni kayıtları ekle','commit','','primary'):''));
-          default:return summary+section('Bugün ve gecikenler',agenda(false))+section('Önerilen takipler',table(['Müşteri','Sıradaki iş'],records.filter(r=>r.enabled!==false).sort((a,b)=>Number(late(b))-Number(late(a))).slice(0,10).map(r=>[nameLink(r),escape(suggest(r))])));
+          default:return summary+section('Akıllı Satış Asistanı','<p>Öncelikli fırsatları, ürün önerilerini ve takip tarihlerini incele.</p>'+btn('Satış önerilerini gör','tab',9,'primary'))+section('Bugün ve gecikenler',agenda(false))+section('Önerilen takipler',table(['Müşteri','Sıradaki iş'],records.filter(r=>r.enabled!==false).sort((a,b)=>Number(late(b))-Number(late(a))).slice(0,10).map(r=>[nameLink(r),escape(suggest(r))])));
         }
       }
       function draw(note=''){
@@ -518,6 +575,12 @@
         e.preventDefault();
         const data=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));
         const action=e.target.dataset.form,r=find();
+        if(action==='coachTask'&&write&&!busy&&current()&&tab===9){
+          const x=opportunities().find(a=>a.token===coachKey);
+          if(!x||x.task||!data.note||data.day<day())return notify('Tarihi ve mevcut görevleri kontrol et.');
+          const job={type:'Görev',day:data.day,note:data.note,done:false,salesKey:x.token,...(x.d?{deal:x.d.id}:{})};
+          return save([{...x.r,history:[...x.r.history,job]}]);
+        }
         if(action==='search'){filter=data.filter;segment=+data.segment;return draw()}
         if(action==='client'){
           if(!data.name)return notify('İsim gir.');
@@ -551,6 +614,15 @@
       host.onclick=async e=>{
         const b=e.target.closest('[data-crm]');if(!b||busy)return;
         const action=b.dataset.crm,k=b.dataset.key,r=find();
+        if(action==='coachPick'){
+          coachKey=opportunities()[+k]?.token;draw();
+          host.querySelector('[data-coach]')?.scrollIntoView({block:'center'});return;
+        }
+        if(action==='coachCopy'){
+          const field=host.querySelector('[data-coach-text]');
+          try{await navigator.clipboard.writeText(field.value);b.textContent='Kopyalandı'}catch{field.select();b.textContent='Seçili metni kopyala'}
+          return;
+        }
         if(action==='preview360'&&demo){selected='';showingExample=true;return draw()}
         if(action==='tab'){showingExample=false;tab=+k;selected='';return draw()}
         if(action==='detach360'&&write&&r)return save([{...r,orderRefs:refs(r).filter(n=>n!==k)}]);
