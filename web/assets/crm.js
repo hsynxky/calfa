@@ -360,6 +360,62 @@
       function relatedTable(items){
         return table(['Kayıt','Tür','Durum','Tutar / kalan','Müşteri'],items.map(x=>[escape(x.title),sources[x.kind],escape(x.status),x.amount!=null||x.kind==='receivable'?money(balance(x)):'—',records.filter(r=>r.links.includes(x.id)).map(nameLink).join(' ')||'Eşleşmedi']));
       }
+      const refs=r=>Array.isArray(r.orderRefs)?r.orderRefs:[];
+      const exampleOrder='DM-360-01';
+      async function orderData(numbers){
+        if(demo)return {
+          lines:numbers.includes(exampleOrder)?[{order_number:exampleOrder,product_name:'Pamuklu havlu seti',qty:2,revenue:1200,status:'Delivered',order_date:day(-12)}]:[],
+          claims:numbers.includes(exampleOrder)?[{order_number:exampleOrder,product_name:'Pamuklu havlu seti',reason:'Renk farklı',status:'Accepted',claim_date:day(-8)}]:[]
+        };
+        async function read(table,fields,key){
+          const rows=[];
+          for(let i=0;i<numbers.length;i+=30){
+            for(let offset=0;current();offset+=500){
+              const {data,error}=await app.sb.from(table).select(fields).eq('store_id',store.id).in('order_number',numbers.slice(i,i+30)).order(key).range(offset,offset+499);
+              if(error)throw error;
+              rows.push(...data);if(data.length<500)break;
+            }
+          }
+          return rows;
+        }
+        const [lines,claims]=await Promise.all([
+          read('order_lines','order_number,product_name,qty,revenue,status,order_date','line_key'),
+          read('claims','order_number,product_name,reason,status,claim_date','item_id')
+        ]);
+        return {lines,claims};
+      }
+      const orderStatus=s=>escape(({Delivered:'Teslim edildi',Created:'Yeni',Shipped:'Kargoda',Cancelled:'İptal',Returned:'İade',Accepted:'Kabul edildi',Rejected:'Reddedildi',InAnalysis:'İnceleniyor'})[s]||s||'—');
+      async function showOrders(r,node){
+        try{
+          const {lines,claims}=await orderData(refs(r));
+          if(!node.isConnected||!current()||(!r.isPreview&&find()!==r))return;
+          const dateOf=x=>String(x||'').slice(0,10);
+          const found=new Set(lines.map(l=>String(l.order_number)));
+          const missing=refs(r).filter(n=>!found.has(n));
+          node.innerHTML=(missing.length?'<p>Verisi bulunamayan siparişler · '+missing.map(escape).join(', ')+'</p>':'')+
+            table(['Sipariş','Tarih','Ürün','Adet','Satır tutarı','Durum'],lines.sort((a,b)=>dateOf(b.order_date).localeCompare(dateOf(a.order_date))).map(l=>[escape(l.order_number),escape(tr(dateOf(l.order_date))),escape(l.product_name),escape(l.qty),l.revenue==null?'—':money(Math.round(100*l.revenue)),orderStatus(l.status)]))+
+            '<h3>İade talepleri · '+claims.length+' satır</h3>'+table(['Sipariş','Tarih','Ürün','Neden','Durum'],claims.map(c=>[escape(c.order_number),escape(tr(dateOf(c.claim_date))),escape(c.product_name),escape(c.reason),orderStatus(c.status)]));
+        }catch{if(node.isConnected)node.textContent='Sipariş ve iade kayıtları okunamadı. Mağaza bağlantısını kontrol et.'}
+      }
+      function overview360(r,preview=false){
+        const x=analyze(r),linked=preview?[{kind:'receivable',title:'Havlu seti',data:{total:120000,due:day(-2),events:[{amount:80000,day:day(-10)}]}}]:links(r),bills=linked.filter(t=>t.kind==='receivable');
+        const payments=bills.flatMap(t=>(t.data.events||[]).map(e=>({...e,title:t.title}))).sort((a,b)=>b.day.localeCompare(a.day));
+        const priced=x.sales.filter(d=>Number.isSafeInteger(d.directCost)&&d.directCost>=0);
+        const complete=priced.length&&priced.length===x.sales.length;
+        const gross=complete?x.revenue-sum(priced,d=>d.directCost):null;
+        const interaction=r.history.filter(h=>h.type==='Görüşme'&&h.day<=day()).sort((a,b)=>b.day.localeCompare(a.day))[0];
+        return section('Müşteri 360°',
+          metrics([['Ortalama CRM satışı',x.sales.length?money(x.revenue/x.sales.length):'—'],['Brüt kâr',complete?money(gross):'—'],['Tahsil edilen',bills.length?money(sum(payments,e=>e.amount)):'—'],['Gecikmiş alacak',bills.length?money(sum(bills.filter(t=>t.data.due&&t.data.due<day()),t=>Math.max(0,balance(t)))):'—']])+
+          '<div class="call"><b>'+escape(x.risk)+' · '+escape(x.action)+'</b><p>Son satış '+tr(x.last)+' · '+x.dates.length+' ayrı satış günü · Tipik aralık '+(x.interval?x.interval+' gün':'En az üç satış günü gerekir')+'</p><p>Son görüşme · '+(interaction?escape(tr(interaction.day))+' · '+escape(interaction.note):'Kayıt yok')+'</p></div>'+
+          '<p>Brüt kâr yalnızca kazanılmış CRM satışları ve doğrudan maliyetlerden hesaplanır. Siparişler, iadeler ve tahsilatlar ayrıca gösterilir. Maliyeti girilmiş satış '+priced.length+' / '+x.sales.length+'. <a href="#sadakat">Sadakat Merkezi →</a></p>'+
+          '<h3>Tahsilat geçmişi</h3>'+table(['Tarih','Bağlı alacak','Tahsilat'],payments.map(e=>[escape(tr(e.day)),escape(e.title),money(e.amount)]))+
+          '<h3>Pazaryeri siparişleri ve iadeler</h3>'+
+          (refs(r).length?'<div data-orders360>Bağlı kayıtlar yükleniyor…</div>':'<p>Bağlı pazaryeri siparişi yok.</p>')+
+          (write&&!preview?form('order360',input('reference','Sipariş numarası','','required')+'<small>Bu müşteriye ait olduğunu doğruladığın numarayı gir. '+(demo?'Örnek numara DM-360-01.':'Yalnızca seçili mağazanın kayıtları aranır.')+'</small>','Siparişi bağla')+
+          refs(r).map(n=>btn('Bağı kaldır · '+n,'detach360',n)).join(' '):''));
+      }
+      const example360=demo?{isPreview:true,id:'preview',name:'Örnek Ev Tekstili',orderRefs:[exampleOrder],links:[],history:[{type:'Görüşme',day:day(-4),note:'Yeni sezon renkleri hakkında bilgi istedi.'}],deals:[72,42,12].map(days=>({stage:4,day:day(-days),amount:120000,directCost:70000}))}:null;
+      let showingExample=false;
       function profile(r){
         const candidates=related.filter(x=>!records.some(c=>c.links.includes(x.id)));
         const history=timeline(r);
@@ -367,6 +423,7 @@
           section(r.name,'<p>'+[r.sector,r.city,r.owner,r.source,r.tags,r.phone,r.email].filter(Boolean).map(escape).join(' · ')+'</p><p>'+[r.detail,r.custom,r.permission].filter(Boolean).map(escape).join(' · ')+'</p>'+
           metrics([['Satış',won(r).length],['Kazanılan',money(total(r))],['Açık fırsat',money(sum(open(r),amount))],['Kalan alacak',money(sum(links(r).filter(x=>x.kind==='receivable'),balance))]])+
           (write?'<details><summary>Bilgileri düzenle</summary>'+clientForm(r)+'</details>':''))+
+          overview360(r)+
           section('Görüşme hazırlığı','<div class="call">'+escape(suggest(r))+'</div>'+btn('Müşteri özeti','summary')+' '+btn('Mesaj taslağı','message')+' '+btn(demo?'Örnek asistan önerisi':'Yapay zekâyla öneri al','ai')+'<pre data-assistant></pre>')+
           section('Satış fırsatları',dealTable(r)+(write?form('deal',input('name','Fırsat adı','','required')+input('amount','Tutar (TL)','','type="number" required min="0.01" max="999999999" step="0.01"')+'<label>Aşama<select name="stage">'+opts(stages.slice(0,5),0)+'</select></label>','Fırsat ekle') :''))+
           section('İletişim ve görevler',(write?form('history','<label>Tür<select name="type">'+opts(['Görüşme','Görev','Randevu','Not','Şikâyet'],0)+'</select></label>'+input('day','Tarih',day(),'type="date" required')+input('note','Açıklama','','required'),'Ekle'):'')+
@@ -391,6 +448,7 @@
         return table(['Tarih','Müşteri','Tür','Plan','Sorumlu',''],items.filter(({t})=>all||t.day<=day()).map(({r,t})=>['<span class="'+(t.day<day()?'late':'')+'">'+tr(t.day)+'</span>',nameLink(r),t.type,escape(t.note),escape(r.owner),write?btn('Tamamla','done',r.id+'/'+r.history.indexOf(t)):'']));
       }
       function content(){
+        if(showingExample)return '<p>Örnek Ev Tekstili · Salt okunur demo</p>'+btn('CRM’e dön','tab',0)+overview360(example360,true);
         if(find())return profile(find());
         const deals=records.flatMap(r=>r.deals);
         const summary=metrics([['Müşteri kaydı',records.length],['Açık fırsat',money(sum(deals.filter(d=>d.stage<4),amount))],['Kazanılan satış',money(sum(records,total))],['Geciken takip',records.filter(late).length]]);
@@ -410,8 +468,10 @@
       function draw(note=''){
         if(!current())return;
         if(loyalty)return loyaltyView(note);
-        host.innerHTML='<div class="row"><h1>Calfa CRM</h1>'+btn('Müşteri listesi','tab',1,'primary')+'</div>'+(demo?'<small>Örnek işletme · Bu tarayıcıda saklanır</small>':'')+
+        host.innerHTML='<div class="row"><h1>Calfa CRM</h1>'+(demo?btn('Müşteri 360° örneği','preview360'):'')+btn('Müşteri listesi','tab',1,'primary')+'</div>'+(demo?'<small>Örnek işletme · Bu tarayıcıda saklanır</small>':'')+
           '<div class="tabs">'+tabs.map((t,i)=>i===8&&!write?'':btn(t,'tab',i,i===tab?'primary':'')).join('')+'</div><div role="status">'+escape(note)+'</div>'+content();
+        const node=host.querySelector('[data-orders360]');
+        if(node)showOrders(showingExample?example360:find(),node);
       }
       function notify(message){if(current())host.querySelector('[role=status]').textContent=message}
       async function save(items){
@@ -454,7 +514,7 @@
       host.ondragstart=e=>{const el=e.target.closest('[data-deal]');if(el)e.dataTransfer.setData('application/x-calfa',el.dataset.deal)};
       host.ondragover=e=>{if(e.target.closest('[data-lane]'))e.preventDefault()};
       host.ondrop=e=>{const lane=e.target.closest('[data-lane]');if(lane){e.preventDefault();changeStage(e.dataTransfer.getData('application/x-calfa'),+lane.dataset.lane)}};
-      host.onsubmit=e=>{
+      host.onsubmit=async e=>{
         e.preventDefault();
         const data=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));
         const action=e.target.dataset.form,r=find();
@@ -466,6 +526,19 @@
           return save([{deals:[],history:[],links:[],created:day(),...r,...data}]);
         }
         if(!r)return;
+        if(action==='order360'&&write&&current()&&!busy){
+          const notice=e.target.querySelector('small');
+          const notify=text=>{notice.textContent=text;notice.setAttribute('role','status')};
+          const ref=data.reference;
+          if(!ref||ref.length>80||!/^[-a-zA-Z0-9_.]+$/.test(ref))return notify('Geçerli bir sipariş numarası gir.');
+          if(records.some(c=>refs(c).includes(ref)))return notify('Bu sipariş zaten bir müşteri profiline bağlı.');
+          busy=true;
+          let result;
+          try{result=await orderData([ref])}catch{return notify('Sipariş doğrulanamadı. Mağaza bağlantısını kontrol et.')}finally{busy=false}
+          if(!current()||find()!==r)return;
+          if(!result.lines.some(l=>String(l.order_number)===ref))return notify('Bu mağazada sipariş bulunamadı.');
+          return save([{...r,orderRefs:[...refs(r),ref]}]);
+        }
         if(action==='link'&&data.link)save([{...r,links:[...r.links,data.link]}]);
         if(action==='deal'&&data.name){
           const deal={id:id(),name:data.name,amount:Math.round(+data.amount*100),stage:+data.stage,day:day()};
@@ -478,7 +551,9 @@
       host.onclick=async e=>{
         const b=e.target.closest('[data-crm]');if(!b||busy)return;
         const action=b.dataset.crm,k=b.dataset.key,r=find();
-        if(action==='tab'){tab=+k;selected='';return draw()}
+        if(action==='preview360'&&demo){selected='';showingExample=true;return draw()}
+        if(action==='tab'){showingExample=false;tab=+k;selected='';return draw()}
+        if(action==='detach360'&&write&&r)return save([{...r,orderRefs:refs(r).filter(n=>n!==k)}]);
         if(action==='profile'){selected=k;return draw()}
         if(action==='print')return window.print();
         if(action==='done'){
