@@ -657,6 +657,7 @@
     return `
     <div class="vh"><div><h1>Reklam yöneticisi</h1><p>Trendyol ve Hepsiburada ürün reklamları, son 30 gün</p></div></div>
     ${cards([['Reklam harcaması', tl0(sp), 'Son 30 gün'], ['Reklamdan net kâr', tl0(nt), 'Maliyet, komisyon, kargo ve reklam sonrası'], ['Zarar ettiren', AD.filter(a => a.net < 0 && a.st !== 'stop').length, 'Açık reklamlarda', AD.some(a => a.net < 0 && a.st !== 'stop')], ['Günlük bütçe', tl0(bud) + ' / ' + tl0(DS.adCap), bud > DS.adCap ? 'Sınırı aşıyor' : 'Sınırın altında', bud > DS.adCap]])}
+    ${(window.calfaAdPlan||(()=>''))(live.map(a=>({name:a.n,net:a.net,spend:a.spend,revenue:a.ciro,days:30,clicks:{a1:800,a2:950,a3:620,a4:250}[a.id],orders:{a1:45,a2:37,a3:12,a4:4}[a.id]})),DS.adCap,'Örnek veriler · Son 30 gün · Açık reklamlar')}
     ${tbl(['Ürün','Pazaryeri','>Harcama','>Ciro','>Net kâr','>Bütçe','Öneri',''], [adRows()], 'ad-rows')}
     <div class="filters" style="margin-top:14px;align-items:center"><label class="lbl-in">Günlük toplam bütçe sınırı<input class="num-in" style="width:90px" type="number" min="0" step="10" id="ad-cap" value="${DS.adCap}"> TL</label></div>
     ${note('Calfa notu', 'Havlu seti reklamı ciro getiriyor ama her şey düştükten sonra 410 TL zarar ettiriyor. Durdurup bu bütçeyi keten gömleğe kaydırırsan aynı harcamayla aylık yaklaşık 1.500 TL daha fazla kâr kalır. Önizlemede değişiklikler pazaryerine gönderilmez.')}`;

@@ -2181,8 +2181,15 @@ async function vReklam() {
     return { r, v, roas, be, net, st };
   });
   const sp = rows.reduce((a, x) => a + +x.r.spend, 0), rv = rows.reduce((a, x) => a + +x.r.revenue, 0), nk = rows.filter((x) => x.net != null), nt = nk.reduce((a, x) => a + x.net, 0);
+  const validAds=rows.filter(({r})=>+r.spend>0&&r.period_start<=r.period_end&&r.period_end<=today&&Number.isFinite(Date.parse(r.period_start))&&Number.isFinite(Date.parse(r.period_end)));
+  const lastAd=validAds[0]?.r;
+  const periodRows=validAds.filter(({r})=>r.period_start===lastAd.period_start&&r.period_end===lastAd.period_end);
+  const budgetPlan=(window.calfaAdPlan||(()=>''))(periodRows.map(({r,net})=>({
+    name:r.name||r.barcode,spend:+r.spend,revenue:+r.revenue,orders:+r.orders,clicks:+r.clicks,net,
+    days:1+Math.round((Date.parse(r.period_end)-Date.parse(r.period_start))/DAYMS)
+  })),lim,lastAd?'Son rapor dönemi · '+lastAd.period_start+' – '+lastAd.period_end+' · '+periodRows.length+' satır. Aynı tarih aralığındaki harcamalar dahil':'');
   box.innerHTML = `${rows.length ? `<div class="pn-kpis">${kpi('Reklam harcaması', tl0(sp))}${kpi('Reklam cirosu', tl0(rv))}${kpi('ROAS', sp ? fmtIn((rv / sp).toFixed(2)) + 'x' : '-', 'harcanan 1 TL için ciro')}${kpi('Reklam sonrası net kâr', nk.length ? tl0(nt) : '-', nk.length < rows.length ? `${rows.length - nk.length} satırda maliyet yok` : '', nt < 0 ? 'warn' : '')}</div>` : ''}
-  ${budHtml}${canWrite() ? `<section class="pn-card"><h2>Rapor satırı ekle</h2><form class="pn-form pn-calc" id="f-rl"><div class="pn-grid">
+  ${budgetPlan}${budHtml}${canWrite() ? `<section class="pn-card"><h2>Rapor satırı ekle</h2><form class="pn-form pn-calc" id="f-rl"><div class="pn-grid">
     <label>Başlangıç<input type="date" name="ps" value="${wkAgo}" required></label><label>Bitiş<input type="date" name="pe" value="${today}" required></label>
     <label>Ürün<select name="b"><option value="">Ürün dışı (kampanya adı yaz)</option>${vs.map((v) => `<option value="${esc(v.barcode)}">${esc(vName(v))}</option>`).join('')}</select></label>
     <label>Kampanya ya da ürün adı<input name="n" maxlength="120" placeholder="Ürün seçtiysen boş bırak"></label>

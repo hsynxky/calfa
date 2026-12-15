@@ -59,7 +59,7 @@ window.CALFA_CATALOG = [
   { n: 'Anahtar kelime', v: 'kelime', p: 'anahtar-kelime.html', g: 'Satış araçları', d: 'Müşterinin aradığı ifadeleri bulur, ilanına taşır.', k: 'anahtar kelime arama ifadesi seo' },
   { n: 'Stüdyo', v: 'studyo', p: 'studyo.html', g: 'Satış araçları', d: 'Telefon fotoğrafından beyaz fon, stüdyo zemini, gölge, ölçü ve AI sahne.', k: 'fotoğraf görsel arka plan beyaz fon sahne ölçü görseli' },
   { n: 'Stüdyo video', v: 'video', p: 'studyo-video.html', g: 'Satış araçları', d: 'Ürün fotoğraflarından kısa video ve story.', k: 'video story reels tanıtım' },
-  { n: 'Reklam yöneticisi', v: 'reklam', p: 'reklam-yoneticisi.html', g: 'Satış araçları', d: 'Reklam raporundan ROAS ve maliyet sonrası net kâr; bütçe uyarısı.', k: 'reklam roas bütçe sponsorlu ürün' },
+  { n: 'Reklam yöneticisi', v: 'reklam', p: 'reklam-yoneticisi.html', g: 'Satış araçları', d: 'Reklam Bütçe Optimizasyonu ile dönüşümü, kârı ve günlük bütçe dağılımını incele.', k: 'reklam bütçe optimizasyonu reklam bütçesi roas günlük limit kampanya dönüşüm sponsorlu ürün' },
   { n: 'Mağaza puanı koçu', v: 'puan', p: 'magaza-puani.html', g: 'Büyüme ve ekip', d: 'Puanı düşüren ölçütler ve yapılacaklar; haftalık karşılaştırma.', k: 'mağaza puanı satıcı puanı kargoya veriş ceza' },
   { n: 'Yorum ve iade analizi', v: 'yorum', p: 'yorum-iade.html', g: 'Büyüme ve ekip', d: 'Yorumlardaki şikâyetleri temalara ayırır, düzeltme önerir.', k: 'yorum şikayet değerlendirme tema' },
   { n: 'Otomatik kurallar', v: 'kurallar', p: 'otomatik-kurallar.html', g: 'Büyüme ve ekip', d: 'Stok, buybox, zarar, iade, bekleyen soru ve reklam bütçesi kuralları.', k: 'kural otomasyon eğer uyar otomatik fiyat alt sınır' },
@@ -143,7 +143,7 @@ window.CALFA_CATALOG = [
     kalite:'Kraft kutu · S-26|40 kontrol|2 kusurlu · %5|120 TL hata maliyeti',
     depo:'Çam levha · Merkez A1|50 adet|15 minimum stok|7.500 TL stok değeri',
     atolye:'Çam levha|42 gerekli|30 stokta|12 eksik',vardiya:'Cumartesi akşamı|3 gerekli|2 görevli|1 açık',sadakat:'Kuzey Tasarım|VIP|83 gündür satış yok|Geri bildirim iste',tahmin:'Kraft kutu · 30 gün|90 adet|9.000 TL ciro|50 adet eksik',satinal:'Kraft kutu|38 adet|85 TL / adet|3.230 TL',mudur:'Bugünün öncelikleri|09.00 Tahsilat|10.00 Teslimat|11.00 Giderler',gider:'Haftalık gider|4.000 TL ödendi|1.250 TL bekliyor|5.250 TL toplam',crm:'Satış süreci|12 talep|7 teklif|3 kazanıldı',teslimtakip:'Kraft kutu|500 sipariş|320 teslim|180 bekliyor',tahsilat:'Fatura F-41|18.500 TL|8.000 TL ödendi|10.500 TL bakiye','rapor-arsivi':'Haftalık sonuç|80 sipariş|48.000 TL satış|9.600 TL tahmini kâr',
-    ozet:'Bugün|24 sipariş|3 açık soru',onay:'Bekleyenler|2 cevap|1 fiyat önerisi',kacak:'Kontrol listesi|3 kesinti|420 TL fark',sorular:'Müşteri sorusu|Ürün kaç cm?|Yanıt taslağı hazır',sss:'Kargo süresi|2 iş günü|Onaylı yanıt',doktor:'Beden soruları|14 tekrar|İlanda eksik',satislar:'Satış özeti|30 sipariş|12.500 TL ciro',yeni:'Keten gömlek|Başlık taslağı|Özellik kontrolü',urunler:'Seramik kupa|90 TL maliyet|180 TL satış',kar:'Birim hesap|300 TL satış|60 TL kâr',simule:'3 senaryo|%10 indirim|Reklam ve kâr',hakedis:'Ekstre kontrolü|4.500 TL beklenen|100 TL fark',stok:'Lacivert havlu|24 adet|6 gün kaldı',nakit:'Haftalık kasa|12.000 TL giriş|8.000 TL çıkış',desi:'Kargo kutusu|5 desi|3 desi alternatif',olustok:'Yavaş stok|48 adet|60 gündür satış yok',iade:'İade nedenleri|6 beden|2 hasar',kalkan:'Paket kaydı|Sipariş 104|Video kanıtı',toplu:'Seçili ürünler|24 kayıt|Fiyat önizlemesi',muhasebe:'Aylık özet|Satış KDV|CSV dökümü',rapor:'Bu hafta|42 sipariş|18.000 TL satış',sor:'Mağazana sor|Stok ne zaman biter?|Ürün bazında özet',fiyat:'Fiyat alarmı|399 TL fiyat|385 TL rakip',rakip:'Buybox geçmişi|7 günlük izleme|4 fiyat değişimi',kampanya:'Kampanya|%10 indirim|270 TL satış',setoner:'Birlikte alınanlar|Kupa ve tabak|16 ortak sipariş',lansman:'İlk hafta|İlanı hazırla|Sonuçları izle',fiyatdeney:'İki seçenek|A · 290 TL|B · 315 TL',arastirma:'Haftalık rekabet|2 rakip|1 fiyat düşüşü|1 kampanya',ilan:'Başlık önerisi|Pamuklu havlu|50 × 90 cm',vitrin:'İlan kontrolü|82 / 100|Ölçü bilgisi eksik',kelime:'Arama ifadeleri|keten çanta|yıkanabilir çanta',studyo:'Ürün çekimi|Arka plan temizliği|Kare çıktı',video:'Ürün videosu|4 görsel|12 saniye',reklam:'Reklam getirisi|500 TL harcama|2.000 TL satış',puan:'Mağaza puanı|9,3 / 10|Kargo süresini incele',yorum:'Yorum temaları|12 kalite|4 paketleme',kurallar:'Stok uyarısı|10 adedin altında|Bildirim oluştur',bildirim:'Yeni uyarı|3 açık soru|1 kritik stok',takvim:'Sezon hazırlığı|14 gün kaldı|Stok kontrolü',ihracat:'İhracat hazırlığı|İngilizce ilan|Kur hesabı',ekip:'Mağaza ekibi|1 yönetici|2 izleyici',mobil:'Telefon kurulumu|Ana ekrana ekle|Paneli aç',
+    ozet:'Bugün|24 sipariş|3 açık soru',onay:'Bekleyenler|2 cevap|1 fiyat önerisi',kacak:'Kontrol listesi|3 kesinti|420 TL fark',sorular:'Müşteri sorusu|Ürün kaç cm?|Yanıt taslağı hazır',sss:'Kargo süresi|2 iş günü|Onaylı yanıt',doktor:'Beden soruları|14 tekrar|İlanda eksik',satislar:'Satış özeti|30 sipariş|12.500 TL ciro',yeni:'Keten gömlek|Başlık taslağı|Özellik kontrolü',urunler:'Seramik kupa|90 TL maliyet|180 TL satış',kar:'Birim hesap|300 TL satış|60 TL kâr',simule:'3 senaryo|%10 indirim|Reklam ve kâr',hakedis:'Ekstre kontrolü|4.500 TL beklenen|100 TL fark',stok:'Lacivert havlu|24 adet|6 gün kaldı',nakit:'Haftalık kasa|12.000 TL giriş|8.000 TL çıkış',desi:'Kargo kutusu|5 desi|3 desi alternatif',olustok:'Yavaş stok|48 adet|60 gündür satış yok',iade:'İade nedenleri|6 beden|2 hasar',kalkan:'Paket kaydı|Sipariş 104|Video kanıtı',toplu:'Seçili ürünler|24 kayıt|Fiyat önizlemesi',muhasebe:'Aylık özet|Satış KDV|CSV dökümü',rapor:'Bu hafta|42 sipariş|18.000 TL satış',sor:'Mağazana sor|Stok ne zaman biter?|Ürün bazında özet',fiyat:'Fiyat alarmı|399 TL fiyat|385 TL rakip',rakip:'Buybox geçmişi|7 günlük izleme|4 fiyat değişimi',kampanya:'Kampanya|%10 indirim|270 TL satış',setoner:'Birlikte alınanlar|Kupa ve tabak|16 ortak sipariş',lansman:'İlk hafta|İlanı hazırla|Sonuçları izle',fiyatdeney:'İki seçenek|A · 290 TL|B · 315 TL',arastirma:'Haftalık rekabet|2 rakip|1 fiyat düşüşü|1 kampanya',ilan:'Başlık önerisi|Pamuklu havlu|50 × 90 cm',vitrin:'İlan kontrolü|82 / 100|Ölçü bilgisi eksik',kelime:'Arama ifadeleri|keten çanta|yıkanabilir çanta',studyo:'Ürün çekimi|Arka plan temizliği|Kare çıktı',video:'Ürün videosu|4 görsel|12 saniye',reklam:'Bütçe dağılımı|500 TL harcama|2.000 TL satış',puan:'Mağaza puanı|9,3 / 10|Kargo süresini incele',yorum:'Yorum temaları|12 kalite|4 paketleme',kurallar:'Stok uyarısı|10 adedin altında|Bildirim oluştur',bildirim:'Yeni uyarı|3 açık soru|1 kritik stok',takvim:'Sezon hazırlığı|14 gün kaldı|Stok kontrolü',ihracat:'İhracat hazırlığı|İngilizce ilan|Kur hesabı',ekip:'Mağaza ekibi|1 yönetici|2 izleyici',mobil:'Telefon kurulumu|Ana ekrana ekle|Paneli aç',
     teklif:'Teklif T-21|3 seçenek|Onay bekliyor',uretim:'Ölçü kontrolü|120 × 80 cm|Onay bekliyor',iskari:'İş sonucu|8.000 TL gelir|2.000 TL kâr',kacan:'Kaybedilen fırsatlar|3 fiyat|2 teslim süresi',tedarik:'Fiyat listesi|8 değişiklik|2 etkilenen teklif',teslimat:'Teslimat öncesi|Kapı 90 cm|Paket 84 cm',talepler:'Yeni talep|Özel ölçü|Teklif bekliyor',site:'İşletme sayfası|Ürünler|İletişim formu',referans:'Tamamlanan işler|6 proje|Önizleme',secki:'Müşteri seçkisi|5 ürün|2 favori',evimde:'Oda seçimi|Salon fotoğrafı|Ürün notu',emlak:'Portföy|2+1 daire|Gösterim planı',oto:'Araç kartı|2023 model|Fotoğraf listesi',kesif:'Yerinde keşif|3 ölçü|2 fotoğraf',davet:'Randevu|Salı 14.00|Onay bekliyor',kirala:'Kiralama|2 gün|Uygunluk kontrolü',bossaat:'Boş randevu|15.30|2 kişi bekliyor',bakim:'Bakım kartı|Son servis 12 Mayıs|Kontrol zamanı',bayi:'Bayi talebi|12 koli|Sipariş özeti',magaza:'Mağaza ayarı|İşletme türü|Bağlantılar',siparis:'Excel aktarımı|24 satır|2 satırı kontrol et',mesaj:'Gelen mesaj|10 adet raf|Cuma teslim',soz:'Teslim sözü|Cuma 16.00|Takip bekliyor',kiyas:'100 adet|A · 7 gün · 95 puan|B · 10 gün · 85 puan',uclu:'Satın alma|20 sipariş|18 teslim',katalog:'Katalog kontrolü|3 eksik ölçü|2 eksik görsel',sartname:'İş koşulları|4 gereksinim|1 eksik belge',menu:'Menü maliyeti|65 TL maliyet|150 TL satış',misafir:'Konaklama|2 gece|Özel talep',servis:'Servis kaydı|Cihaz teslim alındı|Kontrol bekliyor',reklamkar:'Kampanya sonucu|3.000 TL gelir|620 TL kâr',yenileme:'Sözleşme|12 gün kaldı|Teklif hazırla',rehber:'Ekip notu|Açılış adımları|Kontrol listesi',sube:'Şube kontrolü|8 adım|6 tamamlandı',parti:'Parti P-42|120 adet|Tarih kontrolü',tur:'Tur programı|3 gün|12 katılımcı'
   };
   for(const x of window.CALFA_CATALOG){
@@ -252,3 +252,48 @@ if(typeof document!=='undefined'){
     const css=document.createElement('style');css.textContent='@media(min-width:901px){.mg2:has(#mgp-7){grid-template-rows:repeat(8,auto) 1fr}}';document.head.append(css);
   }
 }
+
+// Reklam yöneticisi ve demo için ortak günlük bütçe senaryosu.
+(()=>{
+  const tl=c=>(c/100).toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
+  const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  function plan(rows,limit){
+    const desired=rows.reduce((sum,r)=>sum+r.target,0);
+    const scale=desired>limit?limit/desired:1;
+    const allocated=rows.map(r=>Math.floor(r.target*scale));
+    const used=allocated.reduce((a,b)=>a+b,0);
+    return '<p><b>Planlanan '+tl(used)+' / gün</b> · Ayrılmayan '+tl(limit-used)+(desired>limit?' · Öneriler sınıra göre orantılı azaltıldı.':'')+'</p>'+
+      '<div style="overflow:auto"><table style="width:100%;text-align:left;white-space:nowrap;border-spacing:14px 9px"><thead><tr>'+
+      ['Kampanya / ürün','Dönüşüm','Sipariş maliyeti','Günlük harcama','Günlük öneri','Fark','Gerekçe'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
+      rows.map((r,i)=>'<tr><td>'+esc(r.name)+'</td><td>'+r.rate+'</td><td>'+r.cpa+'</td><td>'+tl(r.base)+'</td><td><b>'+tl(allocated[i])+'</b></td><td>'+(allocated[i]>r.base?'+':'')+tl(allocated[i]-r.base)+'</td><td>'+r.reason+'</td></tr>').join('')+'</tbody></table></div>';
+  }
+  window.calfaAdPlan=(inputs,limit,period)=>{
+    if(!inputs.length)return '<section class="pn-card"><h2>Reklam Bütçe Optimizasyonu</h2><p>Plan için geçerli tarih ve harcama içeren bir rapor ekle.</p></section>';
+    const rows=inputs.map(x=>{
+      const base=Math.round(x.spend*100/x.days);
+      const valid=x.clicks>0&&x.orders>=0&&x.orders<=x.clicks;
+      const rate=valid?(100*x.orders/x.clicks).toLocaleString('tr-TR',{maximumFractionDigits:2})+'%':'—';
+      const cpa=x.orders>0?tl(Math.round(100*x.spend/x.orders)):'—';
+      let factor=1,reason='Koru · artış için sınırlı getiri';
+      if(!Number.isFinite(x.net))reason='Maliyet eksik · kontrol et';
+      else if(!valid||x.clicks<100||(!x.orders&&x.revenue>0))reason='Dönüşüm verisi yetersiz';
+      else if(x.net<0){factor=.7;reason='Reklam sonrası zarar · %30 azalt';}
+      else if(x.orders>=5&&x.net>=x.spend*.4){factor=1.2;reason='Kârlı · %20 artış dene';}
+      else if(x.orders<5)reason='5 siparişten az · izle';
+      return {base,target:Math.round(base*factor),reason,rate,cpa,name:x.name};
+    });
+    const cap=limit==null?rows.reduce((s,r)=>s+r.base,0):Math.max(0,Math.round(limit*100));
+    return '<section class="pn-card box" style="padding:20px;margin:16px 0"><h2>Reklam Bütçe Optimizasyonu</h2><p>'+esc(period)+' · Günlük tutarlar gerçekleşen harcama ortalamasına dayanır.</p>'+
+      '<label>Deneme limiti (TL/gün) <input style="max-width:145px;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit" type="number" min="0" max="100000000" step="0.01" required value="'+cap/100+'" data-ad-limit></label>'+
+      '<div data-ad-output aria-live="polite">'+plan(rows,cap)+'</div>'+
+      '<details><summary style="cursor:pointer">Öneriler nasıl hesaplanıyor?</summary><p>Dönüşüm, sipariş sayısının tıklamalara oranıdır. Sipariş maliyeti yalnızca reklam harcamasını içerir. En az 100 tıklamada zarar varsa %30 azaltma, en az 5 siparişte reklam sonrası kâr harcamanın en az %40’ıysa %20 artış denenir. Diğer satırlarda ortalama korunur. Bunlar deneme eşikleridir.</p><p>Gerekçe sütunu limit öncesi öneriyi gösterir. Limit düşükse tüm tutarlar orantılı azalır. Fazla bütçe dağıtılmaz. Bu deneme kayıtlı sınırı ve reklam hesabını değiştirmez.</p></details>'+
+      '<template data-ad-plan>'+esc(JSON.stringify(rows))+'</template></section>';
+  };
+  document.addEventListener('input',e=>{
+    const input=e.target;
+    if(!input.matches('[data-ad-limit]'))return;
+    const box=input.closest('section');
+    const rows=JSON.parse(box.querySelector('template[data-ad-plan]').content.textContent);
+    box.querySelector('[data-ad-output]').innerHTML=input.validity.valid?plan(rows,Math.round(input.valueAsNumber*100)):'0 ile 100 milyon TL arasında geçerli bir tutar gir.';
+  });
+})();
