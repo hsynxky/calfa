@@ -22,14 +22,30 @@
     return Math.floor(stock/speed+1e-9)-lead;
   }
   const when=n=>n==null?'Satış hızı yok':n<0?'Bugün · '+(-n)+' gün gecikme riski':n===0?'Bugün':dateAt(n);
-  function queue(products){
+  function priorities(products){
     const rows=products.map((p,i)=>{
       const speed=(p.week/7+p.month/30)/2,lead=Number(p.supplier?.lead_days)||7;
       return {p,i,lead,d:deadline(speed,p.stock,lead),need:Math.max(0,Math.ceil(speed*(lead+14)-1e-9)-p.stock)};
     }).filter(x=>x.d!=null&&!x.p.fixed).sort((a,b)=>a.d-b.d);
+    return rows;
+  }
+  function allocate(products,budget){
+    let left=cents(budget);
+    const list=priorities(products).filter(x=>x.need>0).map(x=>{
+      const price=cents(x.p.cost),valid=Number.isSafeInteger(price)&&price>0;
+      const qty=valid?Math.min(x.need,Math.floor(left/price)):0;
+      const cost=valid?price*qty:0;
+      left-=cost;
+      return {...x,qty,cost,valid};
+    });
+    return {list,left,spent:cents(budget)-left};
+  }
+  function queue(products,limit){
+    const rows=priorities(products);
     if(!rows.length)return '';
     return '<section class="box"><h2>Akıllı Satın Alma Planı</h2><p><b>'+rows.filter(x=>x.d<=0).length+' ürün bugün kontrol edilmeli</b> · Satışı olan '+rows.length+' ürün. İlk tahmin yoldaki stok hariç, teslim sonrası 14 gün içindir. Tedarik süresi eksikse 7 gün varsayılır.</p><details><summary style="cursor:pointer">Sipariş takvimini aç</summary>'+
-      rows.map(({p,i,lead,d,need})=>'<p><button type="button" class="btn" data-plan-item="'+i+'">'+esc(p.title)+' · '+esc(p.barcode)+'</button> <b>'+when(d)+'</b> · '+esc(p.supplier?.name||'Tedarikçi seç')+' · '+lead+' gün · Bugünkü ihtiyaç '+need+' adet</p>').join('')+'</details></section>';
+      rows.map(({p,i,lead,d,need})=>'<p><button type="button" class="btn" data-plan-item="'+i+'">'+esc(p.title)+' · '+esc(p.barcode)+'</button> <b>'+when(d)+'</b> · '+esc(p.supplier?.name||'Tedarikçi seç')+' · '+lead+' gün · Bugünkü ihtiyaç '+need+' adet</p>').join('')+'</details>'+
+      '<form data-share><h2>Ortak alım bütçesi</h2><div class="buygrid"><label>Toplam bütçe (TL)<input name="pool" type="number" required min="0" max="1000000000" step="0.01" value="'+esc(limit)+'"></label><button class="btn" type="submit">Bütçeyi dağıt</button></div></form><p>En erken sipariş gününden başlayarak kayıtlı birim maliyetle hesaplanır. Yoldaki ürünler, indirimler ve aşağıdaki tek ürün senaryosu bu dağılıma dahil değildir.</p><div data-split aria-live="polite"></div></section>';
   }
   function rank(offers,db,f){
     const reports=new Map(window.CALFA_BIZ2.supplierReport(db.orders,db.checks,today()).map(g=>[normName(g.name),g]));
@@ -180,7 +196,7 @@
       db.limit=limit;
       return '<div data-buy><style>[data-buy] .box{padding:20px;margin:16px 0}[data-buy] h2{font-size:17px;margin-bottom:12px}.buygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px}.buygrid label{display:grid;gap:6px;font-size:13px}.buygrid input,.buygrid select,[data-buy] textarea{width:100%;min-width:0;border:1px solid var(--line,#ddd);border-radius:9px;padding:10px;font:inherit;background:transparent;color:inherit}[data-buy] p{margin:10px 0;line-height:1.55}</style>'+
         '<h1>Satın Alma Asistanı</h1><p>'+(demo?'Örnek mağaza · ':'')+'Stok hızını ve bütçeni karşılaştır, tedarikçiye ileteceğin siparişi hazırla.</p>'+
-        queue(db.products)+'<form data-buy-form><section class="box"><h2>Stok ve bütçe</h2><div class="buygrid"><label>Ürün seç<select name="product">'+db.products.map((v,i)=>'<option value="'+i+'">'+esc(v.title)+' · '+esc(v.barcode)+'</option>').join('')+'<option value="">Elle gir</option></select></label>'+
+        queue(db.products,demo?4000:limit)+'<form data-buy-form><section class="box"><h2>Stok ve bütçe</h2><div class="buygrid"><label>Ürün seç<select name="product">'+db.products.map((v,i)=>'<option value="'+i+'">'+esc(v.title)+' · '+esc(v.barcode)+'</option>').join('')+'<option value="">Elle gir</option></select></label>'+
         '<p data-source>'+(p.fixed?'Atölyeden aktarılan net ihtiyaç · '+p.fixed+' adet. Stok alanına yalnızca ek bulunan miktarı gir.':'')+'</p>'+input('Ürün adı','title',p.title,'text')+input('Mevcut stok','stock',p.stock)+input('Son 7 gün satışı','week',p.week)+input('Son 30 gün satışı','month',p.month)+input('Yoldaki adet','transit',0)+input('Teslim sonrası hedef (gün)','cover',14,'number',1,180)+input('Alım bütçesi (TL)','budget',demo?4000:limit,'number',0,1000000000)+'</div>'+
         '<p>'+(demo?'Deneme bütçesi 4.000 TL. ':'')+(db.cash?'Bugünkü kasadan 30 günlük planlı çıkışlar düşüldü. Beklenen girişler hariç. Önerilen sınır '+money(cents(limit))+'.':'Kayıtlı nakit planı yok. Bütçeyi elle gir.')+' <a href="#nakit">Nakit Takvimi →</a></p><p>Yalnızca zamanında ulaşacak adetleri gir. <a href="#teslimtakip">Açık siparişleri kontrol et →</a></p></section>'+
         '<datalist id="buyvendors">'+db.suppliers.map(o=>'<option value="'+esc(o.name)+'"></option>').join('')+'</datalist>'+offer(0,s,p.cost??'')+
@@ -189,7 +205,7 @@
     }
     if(demo)app.V.satinal=()=>{
       const x=app.DS.bz3||{},suppliers=[{name:'Örnek Ambalaj',lead_days:4},{name:'Örnek Tekstil',lead_days:8}];
-      db={products:[{title:'Kraft kutu',barcode:'K-26',stock:16,week:21,month:90,cost:85},{title:'Lacivert havlu',barcode:'H-27',stock:95,week:7,month:30,cost:125,supplier:suppliers[1]}],
+      db={products:[{title:'Kraft kutu',barcode:'K-26',stock:16,week:21,month:90,cost:85},{title:'Lacivert havlu',barcode:'H-27',stock:12,week:7,month:30,cost:125,supplier:suppliers[1]}],
         suppliers,orders:app.DS.supply_order||[{title:suppliers[0].name,data:{total:500,due:window.CALFA_BIZ3.addDays(today(),-2),events:[{amount:320,day:window.CALFA_BIZ3.addDays(today(),-5)}]}}],cash:{cash:x.cash??10000,outflows:String(x.out||'').split('\n').map(l=>{const [date,amount,label,repeat]=l.split(/[;\t]/).map(v=>v.trim());return {date,amount,label,repeat}})}};
       [db.orders,db.checks]=window.CALFA_BIZ2.demoSupply(app.DS);
       db.products[0].supplier=suppliers[0];
@@ -232,6 +248,29 @@
       if(t.name.startsWith('vendor')){
         const s=db.suppliers.find(x=>x.name===t.value);
         if(s)a['days'+t.name.slice(-1)].value=s.lead_days||7;
+      }
+    });
+    view.addEventListener('input',e=>{
+      if(e.target.closest('[data-share]'))view.querySelector('[data-split]').replaceChildren();
+    });
+    view.addEventListener('submit',e=>{
+      if(!e.target.matches('[data-share]'))return;
+      e.preventDefault();
+      const box=view.querySelector('[data-split]');
+      if(!demo&&app.S.store?.id!==store){box.textContent='Mağaza değişti. Sayfayı yenile.';return}
+      const budget=Number(e.target.elements.pool.value);
+      const {list,left,spent}=allocate(db.products,budget);
+      box.innerHTML=(db.limit!==''&&budget>db.limit?'<p role="alert">Girilen bütçe nakit sınırını aşıyor.</p>':'')+
+        '<p><b>Planlanan '+money(spent)+' · Kalan '+money(left)+'</b> · '+list.filter(x=>x.qty<x.need).length+' üründe açık var.</p>'+
+        (list.map(x=>'<p><b>'+esc(x.p.title)+' · '+esc(x.p.barcode)+'</b> · '+(x.valid?x.qty+' / '+x.need+' adet · '+money(x.cost)+' · Eksik '+(x.need-x.qty):'Birim maliyet eksik · '+x.need+' adet dağıtım dışında')+'</p>').join('')||'<p>Yeni alım gerekmiyor.</p>');
+      if(list.length){
+        const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Planı CSV indir';
+        b.onclick=()=>{
+          const table=[['Ürün','Kod','Tedarikçi','Sipariş günü','İhtiyaç','Planlanan','Eksik','Tutar TL','Durum'],...list.map(x=>[x.p.title,x.p.barcode,x.p.supplier?.name,when(x.d),x.need,x.qty,x.need-x.qty,(x.cost/100).toFixed(2).replace('.',','),x.valid?'Tahmin':'Maliyet eksik'])];
+          const cell=v=>'"'+String(v??'').replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"';
+          const url=URL.createObjectURL(new Blob(['\uFEFF',table.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+          const a=document.createElement('a');a.href=url;a.download='calfa-alim-'+today()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        };box.append(b);
       }
     });
     view.addEventListener('submit',e=>{
