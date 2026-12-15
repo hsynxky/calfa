@@ -17,7 +17,7 @@
     ['claims', 'claim_date', ['item_id'], 'item_id,claim_id,reason'],
     ['settlements', 'tx_date', ['tx_type', 'tx_id'], 'tx_id,tx_type,tx_date,kind,credit,debt,description,seller_revenue,commission_amount'],
     ['questions', 'asked_at', ['id'], 'id,asked_at,drafts(sent_at)'],
-    ['variants', null, ['barcode'], 'barcode,title,cost,commission,vat_rate,cargo_cost,other_cost'],
+    ['variants', null, ['barcode'], 'barcode,title,stock,cost,commission,vat_rate,cargo_cost,other_cost'],
   ];
   const PAGE = 500;
   let chosenWeek = '', chosenStore = '';
@@ -79,6 +79,20 @@
     const report = W.summarize({ id: store.id, name: store.name, lines, claims, finance, questions, variants: products,
       financeSynced: covers(finance, store.finance_synced_at, week), ordersSynced: covers(lines, store.orders_synced_at, week) }, profit, finSigned);
     report.expenses = window.CalfaExpenses.totals(await window.CalfaExpenses.fetchRows(P,store.id,week));
+    if(week===W.step(W.monday(Date.now()),-1)){
+      const stock=new Map(products.map(p=>[p.barcode,p.stock]));
+      if(report.products.every(p=>Number.isFinite(stock.get(p.code)))){
+        report.stockCount=report.products.length;
+        report.stockReady=report.products.filter(p=>stock.get(p.code)>=p.qty).length;
+      }
+    }
+    try{
+      const answers=await page(()=>sb.from('biz_records').select('id,data').eq('store_id',store.id).eq('kind','nps_reply')
+        .gte('created_at',W.iso(W.start(week))).lt('created_at',W.iso(W.start(W.step(week,1)))).order('id'));
+      const scores=answers.map(r=>r.data?.score).filter(v=>Number.isInteger(v)&&v>=0&&v<=10);
+      report.surveyCount=scores.length;
+      report.surveySum=scores.reduce((sum,v)=>sum+v,0);
+    }catch{report.surveyCount=null;report.surveySum=null}
     return report;
   }
   function options(values, selected) {
@@ -150,6 +164,10 @@
           const [current, prior] = await Promise.all([fetchWeek(week, list), fetchWeek(W.step(week, -1), list)]);
           if (!root.isConnected || turn !== request) return;
           const fresh = current.filter((s) => !s.archivedAt);
+          for(const s of fresh){
+            const baseline=prior.find(p=>p.id===s.id&&p.ordersSynced);
+            s.healthBaseline=baseline?.revenue??null;
+          }
           info.textContent = !current.length ? 'Bu hafta için kayıt bulunamadı.' :
             fresh.length ? 'Taslak · ' + fresh.length + ' mağazanın raporu henüz arşivlenmedi. Arşivlenen hesap sonuçları sabit kalır.' :
               'Arşiv · ' + current.length + ' mağazanın kayıtlı haftalık raporu.';

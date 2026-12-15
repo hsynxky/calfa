@@ -166,9 +166,10 @@
       finance.push(tx('DeductionInvoices', count * 5.75, 0, 'Pazaryeri hizmet bedeli', at));
       finance.push(tx('Stoppage', count * 4.1, 0, 'Stopaj', at));
       finance.push(tx('PaymentOrder', 0, count * 341, 'Ödeme emri', at));
-      return summarize({ id: String(index), name, lines, claims, finance, questions, variants,
+      const sampleReport=summarize({ id: String(index), name, lines, claims, finance, questions, variants,
         financeSynced: iso(start(step(day, 1)) + 9 * 3600000),
         ordersSynced: iso(start(step(day, 1)) + 9 * 3600000) }, sampleProfit, sampleSigned);
+      return {...sampleReport,stockCount:sampleReport.products.length,stockReady:[4,3,5][index],surveyCount:10,surveySum:[86,72,91][index]};
     });
   }
 
@@ -178,6 +179,43 @@
   const fmt = (v, digits = 0) => v == null ? 'Veri yok' : v.toLocaleString('tr-TR', { maximumFractionDigits: digits, minimumFractionDigits: digits });
   const tl = (v) => v == null ? 'Veri yok' : fmt(v, 2) + ' TL';
   const ratio = (a, b) => b ? '%' + fmt(a / b * 100, 1) : '–';
+  function health(stores,previous,kit,comparable){
+    const total=k=>aggregate(stores,k), known=k=>stores.every(s=>Number.isFinite(s[k]));
+    const orders=stores.every(s=>s.ordersSynced), finance=stores.every(s=>s.financeSynced);
+    const items=[];
+    const add=(name,max,value,label,action)=>{
+      const score=Number.isFinite(value)?Math.round(max*Math.max(0,Math.min(1,value))):null;
+      items.push({name,max,score,label:score==null?'Veri yetersiz':label,action});
+    };
+    const sales=total('revenue'),covered=total('coveredRevenue'),profit=total('netProfit');
+    add('Satış kârlılığı',25,orders&&covered>0&&sales>0&&covered>=sales*.6?profit/covered/.2:null,
+      ratio(profit,covered)+' marj · '+ratio(covered,sales)+' ciro kapsamı','Katkısı düşük ürünlerin maliyet, komisyon ve kargo tutarlarını kontrol et.');
+    const expenses=sum(stores,s=>n(s.expenses?.paid))/100;
+    add('Ödeme karşılama',15,finance&&stores.every(s=>Number.isFinite(s.expenses?.paid))&&expenses>0?total('paid')/expenses:null,
+      tl(total('paid'))+' ödeme emri / '+tl(expenses)+' ödenen gider','Gelecek ödeme tarihlerini ve kayıtlı giderleri Nakit Takvimi’nde karşılaştır.');
+    add('Stok yeterliliği',15,orders&&known('stockReady')&&known('stockCount')&&total('stockCount')>0?total('stockReady')/total('stockCount'):null,
+      total('stockReady')+' / '+total('stockCount')+' satılan ürün yeterli','Bir haftalık satışı karşılamayan stoklar için tedarik süresini kontrol et.');
+    const votes=total('surveyCount');
+    add('Tavsiye eğilimi',15,known('surveyCount')&&known('surveySum')&&votes>=3?total('surveySum')/votes/10:null,
+      fmt(total('surveySum')/(votes||1),1)+' / 10 · '+votes+' yanıt','Düşük puanlı anketlerde ortak teslimat veya ürün sorununu incele.');
+    const returns=total('statementReturns'),sold=total('statementSales');
+    add('İade yükü',15,finance&&sold>0?1-returns/sold/.2:null,ratio(returns,sold)+' ekstre iade / satış tutarı','İade Önleme Merkezi’nde en sık görülen nedeni ve ilgili varyantları incele.');
+    if(stores.some(s=>s.healthBaseline!==undefined)){
+      comparable=orders&&known('healthBaseline');
+      previous=stores.map(s=>({revenue:s.healthBaseline}));
+    }
+    const last=aggregate(previous,'revenue'),growth=last>0?sales/last-1:null;
+    add('Satış büyümesi',15,comparable&&last>0?(growth+.2)/.4:null,(sales<last?'−':sales>last?'+':'')+ratio(Math.abs(sales-last),last)+' haftalık değişim','Cirosu düşen mağazalarda sipariş sayısını ve sepet ortalamasını karşılaştır.');
+    const available=items.filter(i=>i.score!=null);
+    const weight=sum(available,i=>i.max);
+    const score=weight>=60?Math.round(100*sum(available,i=>i.score)/weight):null;
+    const priorities=available.filter(i=>i.score<i.max).sort((a,b)=>(b.max-b.score)-(a.max-a.score)).slice(0,3);
+    return kit.section('İşletme Sağlık Skoru',
+      '<p style="font-size:24px"><b>'+(score==null?'Puan için veri yetersiz':score+' / 100')+'</b></p><p>'+available.length+' / 6 gösterge · Ağırlık kapsamı %'+weight+'. Eksik göstergeler puana katılmaz. En az 60 puanlık veri varsa sonuç 100 üzerinden hesaplanır.</p>'+
+      kit.table(['Gösterge','Ölçüm','Puan'],items.map(i=>[i.name,i.label,(i.score??'—')+' / '+i.max]))+
+      (priorities.length?'<h3>Öncelikli iyileştirmeler</h3><ol>'+priorities.map(i=>'<li><b>'+i.name+' · '+(i.max-i.score)+' puan fark</b><p>'+i.action+'</p></li>').join('')+'</ol>':'')+
+      '<details><summary style="cursor:pointer">Puanlama ve veri sınırları</summary><p>Bu eşikler Calfa’nın örnek değerlendirme ölçütleridir. Her gösterge kendi sınırları arasında doğrusal puanlanır. Kârlılık için cironun en az %60’ının maliyeti bilinmeli. Bu satışlarda %20 tahmini marj tam puandır.</p><p>Ödeme emirlerinin kayıtlı ödenen giderleri karşılaması tam puandır. Bu ölçüm banka bakiyesini veya tüm nakit akışını göstermez. Stok, rapor hazırlanırken son tamamlanan hafta için görülen miktarın o haftaki satış adedine yettiği ürün oranıdır.</p><p>Tavsiye eğilimi için en az üç anketin 0–10 puan ortalaması kullanılır. Ekstrede iade tutarının satış tutarına oranı %0’dan %20’ye çıktıkça puan düşer. İadeler önceki satışlara ait olabilir. Aynı mağazalarda haftalık ciro değişimi −%20 ile +%20 arasında puanlanır. Kapsamı farklı haftaları doğrudan kıyaslama.</p></details>');
+  }
   function sections(stores, previous, kit) {
     const { section, table, kpis } = kit;
     if (!stores.length) return section('Bu hafta için kayıt yok', '<p>Veri bulunan başka bir hafta seç.</p>');
@@ -226,6 +264,7 @@
       ['Kargo kesintisi', tl(covering('actualCargo', (s) => s.actualCargo != null)), 'Ekstrede tanınan kargo faturaları'],
       ['Tahmini net KDV', metric('measured') ? tl(metric('netVat')) : 'Veri yok', 'Maliyeti bilinen satışlardan'],
     ]) +
+    health(stores,previous,kit,comparable)+
     section('Mağaza performansı', table(['Mağaza', 'Sipariş', 'Net satış cirosu', 'Paket', 'Kargoya verildi', 'Kargo kesintisi', 'Net hakediş', 'Ödeme emri', 'Tahmini kâr', 'Kâr kapsamı'], rows)) +
     section('Günlük satış ve hafta karşılaştırması',
       table(['Gösterge', 'Bu hafta', 'Önceki hafta', 'Değişim'], comparison) +
