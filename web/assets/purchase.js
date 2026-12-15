@@ -16,6 +16,36 @@
       idle:f.fixed?Math.max(0,f.stock+f.transit-f.fixed)*price:Math.max(0,f.stock+f.transit-Math.ceil(speed*(offer.days+f.cover)-1e-9))*price,
       gap:f.fixed?0:Math.max(0,Math.ceil(speed*offer.days-1e-9)-f.stock)};
   }
+  const normName=x=>x.trim().toLocaleLowerCase('tr').replace(/\s+/g,' ');
+  function deadline(speed,stock,lead){
+    if(!speed)return null;
+    return Math.floor(stock/speed+1e-9)-lead;
+  }
+  const when=n=>n==null?'Satış hızı yok':n<0?'Bugün · '+(-n)+' gün gecikme riski':n===0?'Bugün':dateAt(n);
+  function queue(products){
+    const rows=products.map((p,i)=>{
+      const speed=(p.week/7+p.month/30)/2,lead=Number(p.supplier?.lead_days)||7;
+      return {p,i,lead,d:deadline(speed,p.stock,lead),need:Math.max(0,Math.ceil(speed*(lead+14)-1e-9)-p.stock)};
+    }).filter(x=>x.d!=null&&!x.p.fixed).sort((a,b)=>a.d-b.d);
+    if(!rows.length)return '';
+    return '<section class="box"><h2>Akıllı Satın Alma Planı</h2><p><b>'+rows.filter(x=>x.d<=0).length+' ürün bugün kontrol edilmeli</b> · Satışı olan '+rows.length+' ürün. İlk tahmin yoldaki stok hariç, teslim sonrası 14 gün içindir. Tedarik süresi eksikse 7 gün varsayılır.</p><details><summary style="cursor:pointer">Sipariş takvimini aç</summary>'+
+      rows.map(({p,i,lead,d,need})=>'<p><button type="button" class="btn" data-plan-item="'+i+'">'+esc(p.title)+' · '+esc(p.barcode)+'</button> <b>'+when(d)+'</b> · '+esc(p.supplier?.name||'Tedarikçi seç')+' · '+lead+' gün · Bugünkü ihtiyaç '+need+' adet</p>').join('')+'</details></section>';
+  }
+  function rank(offers,db,f){
+    const reports=new Map(window.CALFA_BIZ2.supplierReport(db.orders,db.checks,today()).map(g=>[normName(g.name),g]));
+    for(const r of offers){
+      r.card=reports.get(normName(r.name));
+      r.deadline=f.fixed?null:deadline(r.speed,f.stock+f.transit,r.days);
+      r.short=Math.max(0,r.gap-f.transit);
+    }
+    const candidates=offers.filter(r=>r.qty>0);
+    const reliable=candidates.length>1&&candidates.every(r=>r.card?.n>=3&&r.card.coverage===candidates[0].card.coverage&&r.card.points.every((x,i)=>(x[2]==null)===(candidates[0].card.points[i][2]==null)));
+    const best=candidates.sort((a,b)=>a.short-b.short||(a.need-a.qty)-(b.need-b.qty)||(reliable?b.card.score-a.card.score:0)||a.cost/a.qty-b.cost/b.qty||a.days-b.days)[0];
+    let advice=!offers.some(r=>r.need)?'Bugün alım gerekmiyor.':offers.some(r=>!r.need)?'Bir teklifin teslim süresine göre stok yeterli. Önce o teklifin sipariş tarihini kontrol et.':!best?'Bütçe yetersiz.':esc(best.name)+' · '+best.qty+' adet · '+money(best.cost);
+    return '<section class="box"><h2>'+esc(f.title)+' · '+advice+'</h2><p>Öncelik sırası teslimata kadar açık, bütçeden dolayı eksik kalan adet, '+(reliable?'karne puanı, ':'')+'birim maliyet ve teslim süresi.</p>'+
+      (!reliable?'<p>Karne ile sıralama için iki tedarikçide de en az üç değerlendirilmiş sipariş ve aynı göstergeler gerekir.</p>':'')+
+      '<a href="#kiyas">Tedarikçi Performans Karnesi →</a></section>';
+  }
   function history(orders,name){
     const list=orders.filter(o=>o.title.trim().toLocaleLowerCase('tr')===name.trim().toLocaleLowerCase('tr'));
     let n=0,ok=0;
@@ -40,7 +70,7 @@
       all('order_lines','barcode,qty,status,order_date','line_key',q=>q.gte('order_date',new Date(now-30*day).toISOString())),
       all('suppliers','id,name,lead_days','id'),
       all('supplier_items','supplier_id,barcode','barcode'),
-      all('biz_records','title,kind,data','id',q=>q.in('kind',['cash_plan','supply_order']))]);
+      all('biz_records','id,title,kind,data','id',q=>q.in('kind',['cash_plan','supply_order','production_plan']))]);
     const sales=new Map();
     for(const l of lines){
       if(['Cancelled','UnSupplied','Returned','UnDelivered'].includes(l.status))continue;
@@ -50,7 +80,7 @@
     }
     const byCode=new Map(links.map(x=>[x.barcode,x.supplier_id]));
     for(const p of products)Object.assign(p,sales.get(p.barcode)||{week:0,month:0},{supplier:suppliers.find(s=>s.id===byCode.get(p.barcode))});
-    return {products,suppliers,orders:records.filter(r=>r.kind==='supply_order'),cash:records.find(r=>r.kind==='cash_plan')?.data};
+    return {products,suppliers,checks:records.find(r=>r.kind==='production_plan')?.data?.warehouse?.qc||[],orders:records.filter(r=>r.kind==='supply_order'),cash:records.find(r=>r.kind==='cash_plan')?.data};
   }
   const dateAt=n=>new Date(Date.parse(today())+86400000*n).toISOString().slice(0,10);
   function project(p,h){
@@ -150,7 +180,7 @@
       db.limit=limit;
       return '<div data-buy><style>[data-buy] .box{padding:20px;margin:16px 0}[data-buy] h2{font-size:17px;margin-bottom:12px}.buygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px}.buygrid label{display:grid;gap:6px;font-size:13px}.buygrid input,.buygrid select,[data-buy] textarea{width:100%;min-width:0;border:1px solid var(--line,#ddd);border-radius:9px;padding:10px;font:inherit;background:transparent;color:inherit}[data-buy] p{margin:10px 0;line-height:1.55}</style>'+
         '<h1>Satın Alma Asistanı</h1><p>'+(demo?'Örnek mağaza · ':'')+'Stok hızını ve bütçeni karşılaştır, tedarikçiye ileteceğin siparişi hazırla.</p>'+
-        '<form data-buy-form><section class="box"><h2>Stok ve bütçe</h2><div class="buygrid"><label>Ürün seç<select name="product">'+db.products.map((v,i)=>'<option value="'+i+'">'+esc(v.title)+' · '+esc(v.barcode)+'</option>').join('')+'<option value="">Elle gir</option></select></label>'+
+        queue(db.products)+'<form data-buy-form><section class="box"><h2>Stok ve bütçe</h2><div class="buygrid"><label>Ürün seç<select name="product">'+db.products.map((v,i)=>'<option value="'+i+'">'+esc(v.title)+' · '+esc(v.barcode)+'</option>').join('')+'<option value="">Elle gir</option></select></label>'+
         '<p data-source>'+(p.fixed?'Atölyeden aktarılan net ihtiyaç · '+p.fixed+' adet. Stok alanına yalnızca ek bulunan miktarı gir.':'')+'</p>'+input('Ürün adı','title',p.title,'text')+input('Mevcut stok','stock',p.stock)+input('Son 7 gün satışı','week',p.week)+input('Son 30 gün satışı','month',p.month)+input('Yoldaki adet','transit',0)+input('Teslim sonrası hedef (gün)','cover',14,'number',1,180)+input('Alım bütçesi (TL)','budget',demo?4000:limit,'number',0,1000000000)+'</div>'+
         '<p>'+(demo?'Deneme bütçesi 4.000 TL. ':'')+(db.cash?'Bugünkü kasadan 30 günlük planlı çıkışlar düşüldü. Beklenen girişler hariç. Önerilen sınır '+money(cents(limit))+'.':'Kayıtlı nakit planı yok. Bütçeyi elle gir.')+' <a href="#nakit">Nakit Takvimi →</a></p><p>Yalnızca zamanında ulaşacak adetleri gir. <a href="#teslimtakip">Açık siparişleri kontrol et →</a></p></section>'+
         '<datalist id="buyvendors">'+db.suppliers.map(o=>'<option value="'+esc(o.name)+'"></option>').join('')+'</datalist>'+offer(0,s,p.cost??'')+
@@ -161,6 +191,8 @@
       const x=app.DS.bz3||{},suppliers=[{name:'Örnek Ambalaj',lead_days:4},{name:'Örnek Tekstil',lead_days:8}];
       db={products:[{title:'Kraft kutu',barcode:'K-26',stock:16,week:21,month:90,cost:85},{title:'Lacivert havlu',barcode:'H-27',stock:95,week:7,month:30,cost:125,supplier:suppliers[1]}],
         suppliers,orders:app.DS.supply_order||[{title:suppliers[0].name,data:{total:500,due:window.CALFA_BIZ3.addDays(today(),-2),events:[{amount:320,day:window.CALFA_BIZ3.addDays(today(),-5)}]}}],cash:{cash:x.cash??10000,outflows:String(x.out||'').split('\n').map(l=>{const [date,amount,label,repeat]=l.split(/[;\t]/).map(v=>v.trim());return {date,amount,label,repeat}})}};
+      [db.orders,db.checks]=window.CALFA_BIZ2.demoSupply(app.DS);
+      db.products[0].supplier=suppliers[0];
       return draw();
     };
     else app.VIEWS.satinal=async()=>{
@@ -172,6 +204,14 @@
         if(loading.isConnected&&store===id&&app.S.store?.id===id){db=data;view.innerHTML=draw()}
       }catch{loading.textContent='Veriler alınamadı. Mağaza erişimini kontrol edip sayfayı yenile.'}
     };
+    view.addEventListener('click',e=>{
+      const b=e.target.closest('[data-plan-item]');if(!b)return;
+      const select=view.querySelector('[data-buy-form] select');
+      select.value=b.dataset.planItem;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      view.querySelector('[data-results]').replaceChildren();
+      select.focus();select.scrollIntoView({block:'center'});
+    });
     view.addEventListener('input',e=>{
       const f=e.target.closest('[data-buy-form]');if(f)view.querySelector('[data-results]').replaceChildren();
     });
@@ -214,11 +254,13 @@
       out.innerHTML=(db.limit!==''&&f.budget>db.limit?'<p role="alert"><b>Planlanan bütçe, nakit sınırını '+money(cents(f.budget)-cents(db.limit))+' aşıyor.</b> Ödeme gününü kontrol et.</p>':'')+
         (f.fixed?'<p>Üretim emrindeki eksik miktardan ek stok ve yoldaki adetler düşüldü.</p>':'<p>Günlük satış hızı '+offers[0].speed.toFixed(2).replace('.',',')+' adet · 7 ve 30 günün günlük ortalamaları eşit ağırlıklı. Hedef, teslim süresi ve sonraki '+f.cover+' günü kapsar.</p>')+
         (offers.length===2?'<p>En kısa süre '+faster.days+' gün.'+(cheap.qty?' En düşük uygulanabilir birim maliyet '+money(unit(cheap))+'.':'')+' Teslim süreleri farklıysa ihtiyaç adetleri değişir.</p>':'')+
+        rank(offers,db,{...f,title:values.title})+
         offers.map((r,i)=>{
           const cards=[['İhtiyaç',r.need+' adet','Stok ve yoldakiler düşüldü'],['Bütçeye uygun',r.qty+' adet','Kalan ihtiyaç '+(r.need-r.qty)],['Alım tutarı',money(r.cost),'Kalan bütçe '+money(cents(f.budget)-r.cost)],['Hedef üstü stok',money(r.idle),'Teklif fiyatıyla tahmini değer']];
           const extra=r.bulkQty-r.need;
           const draft='Merhaba '+r.name+', '+values.title.trim()+' için '+r.qty+' adet, birim '+money(unit(r))+', toplam '+money(r.cost)+' tutarında sipariş planlıyoruz. '+window.CALFA_BIZ3.addDays(today(),r.days)+' tarihinde teslimatı ve fiyatı teyit edebilir misiniz?';
-          return '<section class="box"><h2>'+esc(r.name)+' · '+r.days+' gün</h2><p>'+history(db.orders,r.name)+'</p>'+
+          return '<section class="box"><h2>'+esc(r.name)+' · '+r.days+' gün</h2><p>'+history(db.orders,r.name)+' · Karne '+(r.card?.score!=null?r.card.score+'/100 · kapsam %'+r.card.coverage:'henüz oluşmadı')+'</p>'+
+            (!f.fixed&&r.speed?'<p>Mevcut stokla tahmini tükenme '+dateAt(Math.floor(f.stock/r.speed))+' · Zamanında gelecek stok dahil son sipariş günü <b>'+when(r.deadline)+'</b></p>':'')+
             (demo?app.cards(cards):'<div class="pn-kpis">'+cards.map(c=>app.kpi(...c)).join('')+'</div>')+
             (r.gap?'<p>Yoldaki ürünler ulaşmazsa teslimata kadar '+r.gap+' adet açık oluşabilir.</p>':'')+
             (r.need&&r.discount?'<p>Toplu alım · '+r.bulkQty+' adet için '+money(r.bulkCost)+'. '+(extra?'İhtiyacın '+extra+' adet üzerinde. ':'')+

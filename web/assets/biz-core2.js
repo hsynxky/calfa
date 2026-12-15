@@ -412,5 +412,9 @@
        '<details><summary style="cursor:pointer">Karne nasıl hesaplanıyor?</summary><p>Tamamlanan veya teslim günü geçmiş siparişler puanlanır. Eksik teslimatlarda gecikme bugüne kadar sayılır. Ortalama yalnız geciken siparişler içindir. Zamanında teslim 35, karşılanan adet oranı 30, kusursuz kontrol oranı 25, fiyat istikrarı 10 puandır. Tekrar kontroller ayrı sayılır.</p><p>Her ürünün son iki sipariş günündeki ortalama birim fiyatları karşılaştırılır. Artış %0 ile %20 arasında puanı doğrusal olarak azaltır. Düşüş tam puandır. Ürünler eşit ağırlıklıdır. Eksik göstergeler hariç tutularak puan 100’e ölçeklenir. Kapsamı ve sipariş sayısını birlikte değerlendir.</p></details></section></section>';
   }
 
-  g.CALFA_BIZ2 = { supplierReport, supplierCards, num, r2, norm, docHash, parseOrderText, findItem, readOrder, parseWhen, extractMessage, matchJob, classifyPromise, promiseCheck, landed, threeWay, catalogDiff, splitRfp, recipeCost, menuItem, menuMatrix, costShift, guestSplit, adProfit, renewals, guideSearch, guideConflicts, guideTest, branchStatus, lotTrace, tourQuote };
+  function demoSupply(DS){const addD=n=>new Date(Date.now()+10800000+n*864e5).toISOString().slice(0,10);return [[
+      ...(DS.supply_order??[['Örnek Ambalaj',500,320,-2],['Örnek Tekstil',120,0,3],['Örnek Cam',60,60,-4]].map(([title,total,amount,due],id)=>({id,title,data:{total,due:addD(due),events:[{amount,day:addD(-5)}]}}))),
+      ...[-45,-20].map((day,i)=>({id:'old'+i,title:'Örnek Ambalaj',data:{total:100,due:addD(day+6),ordered:addD(day),sku:'K-26',unitCents:i?8800:8000,events:[{amount:100,day:addD(day+5+i*3)}]}}))
+    ],DS.warehouse?.qc??[{key:'s:0',qty:40,bad:2}]]}
+  g.CALFA_BIZ2 = { demoSupply, supplierReport, supplierCards, num, r2, norm, docHash, parseOrderText, findItem, readOrder, parseWhen, extractMessage, matchJob, classifyPromise, promiseCheck, landed, threeWay, catalogDiff, splitRfp, recipeCost, menuItem, menuMatrix, costShift, guestSplit, adProfit, renewals, guideSearch, guideConflicts, guideTest, branchStatus, lotTrace, tourQuote };
 })(typeof window !== 'undefined' ? window : globalThis);
