@@ -82,18 +82,17 @@
   };
   // Set Önerici
   V.setoner = () => {
+    S.smargin??=10; S.sextra??=0;
     const items = rows(S.sp).map(([code, name, price, cost]) => ({ code, name, price: B.num(price), cost: B.num(cost) }));
     const lines = rows(S.so).flatMap(([order, codes]) => String(codes || '').split(',').map((c) => ({ order, code: c.trim() })));
-    const r = B.bundlePairs(lines, items, { min: B.num(S.sm) || 3, disc: B.num(S.sd), comm: B.num(S.scomm) });
-    return vh('Set Önerici', 'Aynı siparişte birlikte alınan ürünleri bulur; zarar etmeyen set fiyatını ve set başı kârı hesaplar.') +
+    const r = B.bundlePairs(lines, items, { min: B.num(S.sm) || 3, disc: B.num(S.sd), comm: B.num(S.scomm),margin:B.num(S.smargin),extra:B.num(S.sextra),invalid:[S.sd,S.scomm,S.smargin,S.sextra].some(v=>!/^\d+([.,]\d{1,2})?$/.test(String(v).trim())) });
+    return vh('Set Önerici', 'Akıllı Paket Oluşturucu · Birlikte satılanları bul, hedef marjını koruyan bir paket hazırla.') +
       cards([['Sipariş', r.orders, 'Son 90 gün'], ['Çok ürünlü', r.multi, 'Birden fazla ürün içeren'], ['Set adayı', r.pairs.length, `En az ${B.num(S.sm) || 3} kez birlikte`], ['En güçlü çift', r.pairs[0] ? r.pairs[0].together + ' sipariş' : '-', r.pairs[0] ? esc(r.pairs[0].a.name + ' + ' + r.pairs[0].b.name) : '']]) +
-      tbl(['Çift', '>Birlikte', '>Oran', '>Ayrı ayrı', '>Set fiyatı', '>Set başı kâr', ''], r.pairs.map((x) => `<tr><td>${esc(x.a.name)} + ${esc(x.b.name)}${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td class="r">${x.together}</td><td class="r">%${x.share_a.toLocaleString('tr-TR')} / %${x.share_b.toLocaleString('tr-TR')}</td><td class="r">${tl(x.sum)}</td><td class="r">${tl(x.price)}</td><td class="r">${x.profit != null ? tl(x.profit) : '-'}</td><td><button class="btn sm" type="button" data-act="b3Set">Set taslağı</button></td></tr>`)) +
-      note('Nasıl okunur', 'Oran: A alanların yüzde kaçı B de almış / B alanların yüzde kaçı A da almış. Set fiyatı, komisyon sonrası iki ürünün maliyetinin altına inmez.') +
-      `<div style="margin:14px 0">Set indirimi %${inp('sd', 50)} · Komisyon %${inp('scomm', 50)} · En az ${inp('sm', 50)} kez birlikte</div>` +
+      tbl(['Çift', '>Birlikte', '>Oran', '>Ayrı ayrı', '>Set fiyatı', '>Set katkısı', ''], r.pairs.map((x) => `<tr><td>${esc(x.a.name)} + ${esc(x.b.name)}${x.note ? `<br><span class="muted">${esc(x.note)}</span>` : ''}</td><td class="r">${x.together}</td><td class="r">%${x.share_a.toLocaleString('tr-TR')} / %${x.share_b.toLocaleString('tr-TR')}</td><td class="r">${tl(x.sum)}</td><td class="r">${x.price==null?'—':tl(x.price)}</td><td class="r">${x.profit != null ? tl(x.profit) : '-'}</td><td>${B.bundlePreview(x,esc,tl)}</td></tr>`)) +
+      note('Nasıl okunur', 'Oran: A alanların yüzde kaçı B de almış / B alanların yüzde kaçı A da almış. Katkı, fiyat üzerinden komisyon, ürün maliyetleri ve paket ek gideri düşülerek hesaplanır. Hedef marj katkının fiyata oranıdır. 1× üzeri, ürünlerin bağımsız alımlara göre daha sık eşleştiğini gösterir.') +
+      `<div style="margin:14px 0"><label>Hedef marj %${inp('smargin',50)}</label> · <label>Ek gider (TL) ${inp('sextra',65)}</label> · Set indirimi %${inp('sd', 50)} · Komisyon %${inp('scomm', 50)} · En az ${inp('sm', 50)} kez birlikte</div>` +
       two(box('Ürünler (kod;ad;fiyat;maliyet)', ta('sp', 4)), box('Siparişler (sipariş;kodlar virgülle)', ta('so', 4) + run())) + demoNote;
   };
-  ACT.b3Set = () => toast('Önizleme: panelde set ilanı için başlık, açıklama ve fiyat taslağı hazırlanır; ilanı sen açarsın.');
-
   // Lansman Planı
   V.lansman = () => {
     const r = B.launchPlan({ cost: S.lc, comm: S.lcomm, margin: S.lm, comp: String(S.lcomp || '').split(/[,;\s]+/), budget: S.lb, start: today });

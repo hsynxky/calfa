@@ -109,22 +109,59 @@
   // Set fiyatı: iki fiyatın toplamından indirim; komisyon sonrası iki maliyetin altına inmez.
   function bundlePairs(lines, items, o = {}) {
     const minN = num(o.min) || 3, disc = o.disc == null ? 10 : num(o.disc), comm = o.comm == null ? 15 : num(o.comm);
-    const byOrder = {}; for (const l of lines || []) { if (!l.order || !l.code) continue; (byOrder[l.order] = byOrder[l.order] || new Set()).add(l.code); }
-    const orders = Object.values(byOrder); const N = orders.length; const cnt = {}, pair = {};
-    for (const set of orders) { const a = [...set].sort(); a.forEach((c) => cnt[c] = (cnt[c] || 0) + 1);
-      for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const k = a[i] + '|' + a[j]; pair[k] = (pair[k] || 0) + 1; } }
-    const I = Object.fromEntries((items || []).map((x) => [x.code, x]));
+    const margin=num(o.margin), extra=num(o.extra);
+    const byOrder=new Map();
+    for(const l of lines||[]){
+      if(!l.order||!l.code)continue;
+      if(!byOrder.has(l.order))byOrder.set(l.order,new Set());
+      byOrder.get(l.order).add(l.code);
+    }
+    const orders=[...byOrder.values()], N=orders.length,cnt=Object.create(null),pair=Object.create(null);
+    for(const set of orders){
+      const a=[...set].sort();
+      a.forEach(c=>cnt[c]=(cnt[c]||0)+1);
+      for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){
+        const key=JSON.stringify([a[i],a[j]]);
+        pair[key]=(pair[key]||0)+1;
+      }
+    }
+    const I = Object.fromEntries((items || []).map((x) => [x.code, {...x,name:x.name||x.code}]));
     const out = [];
-    for (const [k, n] of Object.entries(pair)) { if (n < minN) continue; const [a, b] = k.split('|'); const A = I[a] || { code: a, name: a }, Bx = I[b] || { code: b, name: b };
+    for (const [k, n] of Object.entries(pair)) { if (n < minN) continue; const [a, b] = JSON.parse(k); const A = I[a] || { code: a, name: a }, Bx = I[b] || { code: b, name: b };
       const lift = N ? r2((n / N) / ((cnt[a] / N) * (cnt[b] / N))) : 0; const pa = num(A.price), pb = num(Bx.price), ca = num(A.cost), cb = num(Bx.cost);
-      const sum = pa + pb; const floor = ca + cb > 0 && comm < 100 ? r2((ca + cb) / (1 - comm / 100)) : 0;
-      let price = sum ? Math.floor(sum * (1 - disc / 100)) : 0; let note = '';
-      if (floor && price < floor) { price = Math.ceil(floor); note = 'İndirim taban fiyatta durduruldu.'; }
-      const unit = price && comm < 100 ? r2(price * (1 - comm / 100) - ca - cb) : null;
-      out.push({ a: A, b: Bx, together: n, share_a: r2(n / cnt[a] * 100), share_b: r2(n / cnt[b] * 100), lift, sum: r2(sum), price, floor, profit: ca + cb > 0 ? unit : null, note,
+      const sum=r2(pa+pb),cost=r2(ca+cb+extra);
+      let note='';
+      if(!(pa>0&&pb>0&&ca>0&&cb>0))note='İki ürünün de fiyat ve maliyeti gerekli.';
+      else if(minN<1||disc<0||disc>=100||comm<0||margin<0||extra<0||comm+margin>=100||o.invalid)
+        note='Tutarları kontrol et. Komisyon ve marj toplamı %100 altında olmalı.';
+      const floor=note?null:Math.ceil(cost*100/(1-(comm+margin)/100)-1e-7)/100;
+      if(floor>sum)note='Ayrı satış toplamında bile hedef marj sağlanmıyor.';
+      const canSell=!note;
+      const calc=d=>{
+        const price=r2(sum*(1-d/100)),profit=r2(price*(1-comm/100)-cost);
+        return {d,price,profit,ok:price>=floor};
+      };
+      const scenarios=floor==null?[]:[...new Set([0,5,10,15,disc])].sort((a,b)=>a-b).map(calc);
+      const price=canSell?Math.max(floor,calc(disc).price):null;
+      const profit=canSell?r2(price*(1-comm/100)-cost):null;
+      if(canSell&&price>calc(disc).price)note='İndirim hedef marja göre sınırlandı.';
+      const actual=canSell?r2(100*(sum-price)/sum):null;
+      const pitch=price==null?'':price<sum?
+        A.name+' ve '+Bx.name+' birlikte '+price.toLocaleString('tr-TR')+' TL. Ayrı alıma göre '+r2(sum-price).toLocaleString('tr-TR')+' TL avantaj.':
+        A.name+' ve '+Bx.name+' tek pakette '+price.toLocaleString('tr-TR')+' TL.';
+      out.push({a:A,b:Bx,together:n,share_a:r2(n/cnt[a]*100),share_b:r2(n/cnt[b]*100),lift,sum,price,floor,profit,note,actual,scenarios,pitch,
         title: `${A.name} + ${Bx.name} seti` }); }
     out.sort((x, y) => y.together - x.together || y.lift - x.lift);
     return { orders: N, multi: orders.filter((s) => s.size > 1).length, pairs: out };
+  }
+
+  function bundlePreview(x,esc,tl){
+    if(!x.scenarios.length)return '—';
+    return `<details><summary style="cursor:pointer">İndirimleri karşılaştır</summary>
+      <div style="min-width:215px;white-space:normal;padding:10px 0;line-height:1.6">
+      <b>En düşük fiyat ${tl(x.floor)}</b><br>Birlikte alınma gücü ${x.lift}×
+      ${x.scenarios.map(v=>`<p>%${v.d} · ${tl(v.price)}<br>Katkı ${tl(v.profit)} · ${v.ok?'Hedefe uygun':'Hedefin altında'}</p>`).join('')}
+      ${x.pitch?'<b>Kampanya taslağı · %'+x.actual+'</b><p>'+esc(x.pitch)+'</p>':''}</div></details>`;
   }
 
   // ---------- Lansman Planı ----------
@@ -172,5 +209,5 @@
     for (const s of sched) { if (s.from > today) continue; const to = s.to < today ? s.to : today; r[s.arm].days += Math.round((new Date(to + 'T12:00:00') - new Date(s.from + 'T12:00:00')) / DAY) + 1;
       for (const l of lines || []) { const d = iso(l.order_date || l.date); if (l.barcode === code && d >= s.from && d <= to) r[s.arm].units += num(l.qty) || 1; } }
     return r; }
-  g.CALFA_BIZ3 = { num, r2, iso, addDays, addMonths, gun, cashCalendar, payoutsFromSettlements, desiOf, billable, priceFor, fits, boxFit, deadStock, bundlePairs, launchPlan, priceTest, testSchedule, armUnits };
+  g.CALFA_BIZ3 = { num, r2, iso, addDays, addMonths, gun, cashCalendar, payoutsFromSettlements, desiOf, billable, priceFor, fits, boxFit, deadStock, bundlePairs, bundlePreview, launchPlan, priceTest, testSchedule, armUnits };
 })(typeof window !== 'undefined' ? window : globalThis);

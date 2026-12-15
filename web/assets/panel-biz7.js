@@ -88,23 +88,24 @@ async function vOluStok() {
 // ---------- Set Önerici ----------
 async function vSetOner() {
   if (needStore()) return;
-  S.soD = S.soD ?? 10; S.soM = S.soM ?? 3;
-  view.innerHTML = head('Set önerici', 'Son 90 günün siparişlerinde aynı sepete giren ürün çiftlerini bulur. Her çift için set fiyatını ve set başı net kârı hesaplar; indirim, komisyon sonrası iki ürünün maliyetinin altına inmez. Set ilanını sen açarsın.', `<label class="pn-inl">İndirim % <input id="so-d" class="pn-num" inputmode="decimal" value="${S.soD}"></label><label class="pn-inl">En az <input id="so-m" class="pn-num" inputmode="numeric" value="${S.soM}"> kez</label>`) + '<div id="so"><p class="pn-p">Yükleniyor…</p></div>';
+  S.soD = S.soD ?? 10; S.soMargin??=10; S.soExtra??=0; S.soM = S.soM ?? 3;
+  view.innerHTML = head('Set önerici', 'Son 90 günün siparişlerinde aynı sepete giren ürün çiftlerini bulur. Akıllı Paket Oluşturucu ile hedef marjını ve paket başına ek gideri gir, indirimleri karşılaştır. Set ilanını sen açarsın.', `<label class="pn-inl">Hedef marj % <input id="so-margin" class="pn-num" inputmode="decimal" value="${S.soMargin}"></label><label class="pn-inl">Ek gider (TL) <input id="so-extra" class="pn-num" inputmode="decimal" value="${S.soExtra}"></label><label class="pn-inl">İndirim % <input id="so-d" class="pn-num" inputmode="decimal" value="${S.soD}"></label><label class="pn-inl">En az <input id="so-m" class="pn-num" inputmode="numeric" value="${S.soM}"> kez</label>`) + '<div id="so"><p class="pn-p">Yükleniyor…</p></div>';
   bindSync(['products', 'orders']);
   if (!S.store.connected_at) { $('#so').innerHTML = noConn(); return; }
   const [vs, lines] = await Promise.all([loadVariants(), loadLines(90)]); const box = $('#so'); if (!box) return;
   const L = lines.filter((l) => !CANCEL.includes(l.status)).map((l) => ({ order: l.order_number, code: l.barcode }));
   const items = vs.map((v) => ({ code: v.barcode, name: v.title, price: n(v.sale_price), cost: n(v.cost) + n(v.other_cost), comm: v.commission }));
-  const draw = () => { S.soD = n($('#so-d').value); S.soM = Math.max(2, parseInt($('#so-m').value, 10) || 3);
-    const comm = items.length ? items.reduce((a, x) => a + (x.comm ?? 15), 0) / items.length : 15;
-    const r = B3.bundlePairs(L, items, { min: S.soM, disc: S.soD, comm });
+  const draw = () => { if(['#so-d','#so-margin','#so-extra'].some(k=>!/^\d+([.,]\d{1,2})?$/.test($(k).value.trim()))){box.textContent='Tutar ve oranları en fazla iki ondalık basamakla gir.';return}
+    S.soMargin=n($('#so-margin').value); S.soExtra=n($('#so-extra').value); S.soD = n($('#so-d').value); S.soM = Math.max(2, parseInt($('#so-m').value, 10) || 3);
+    const comm = items.length ? items.reduce((a, x) => a + (x.comm==null||x.comm===''?15:n(x.comm)), 0) / items.length : 15;
+    const r = B3.bundlePairs(L, items, { min: S.soM, disc: S.soD, margin:S.soMargin,extra:S.soExtra, comm });
     box.innerHTML = `<div class="pn-kpis">${kpi('Sipariş', r.orders, 'Son 90 gün')}${kpi('Çok ürünlü sipariş', r.multi)}${kpi('Set adayı', r.pairs.length, `En az ${S.soM} kez birlikte`)}</div>` +
-      (r.pairs.length ? tbl(['Çift', '>Birlikte', '>Oran', '>Ayrı ayrı', '>Set fiyatı', '>Set başı kâr', ''], r.pairs.slice(0, 100).map((x, i) => `<tr><td>${esc(x.a.name)} + ${esc(x.b.name)}${x.note ? `<br><span class="pn-sm">${esc(x.note)}</span>` : ''}</td><td class="r">${x.together}</td><td class="r">%${x.share_a} / %${x.share_b}</td><td class="r">${tl(x.sum)}</td><td class="r">${tl(x.price)}</td><td class="r">${x.profit != null ? tl(x.profit) : 'Maliyet yok'}</td><td><button class="btn sm" type="button" data-cp="${i}">Set metnini kopyala</button></td></tr>`)) : `<div class="pn-empty"><b>Henüz set adayı yok.</b><span>Son 90 günde en az ${S.soM} kez aynı siparişte geçen ürün çifti bulunamadı. Eşiği düşürebilirsin.</span></div>`) +
-      `<p class="pn-sm">Oran: birinci ürünü alanların yüzde kaçı ikinciyi de almış / ikinciyi alanların yüzde kaçı birinciyi de almış. Komisyon ortalaması: %${Math.round(comm)}. Maliyet "Ürünler ve maliyet" ekranından gelir.</p>`;
+      (r.pairs.length ? tbl(['Çift', '>Birlikte', '>Oran', '>Ayrı ayrı', '>Set fiyatı', '>Set katkısı', ''], r.pairs.slice(0, 100).map((x, i) => `<tr><td>${esc(x.a.name)} + ${esc(x.b.name)}${x.note ? `<br><span class="pn-sm">${esc(x.note)}</span>` : ''}</td><td class="r">${x.together}</td><td class="r">%${x.share_a} / %${x.share_b}</td><td class="r">${tl(x.sum)}</td><td class="r">${x.price==null?'—':tl(x.price)}</td><td class="r">${x.profit != null ? tl(x.profit) : '—'}</td><td>${B3.bundlePreview(x,esc,tl)}${x.pitch?`<button class="btn sm" type="button" data-cp="${i}">Taslağı kopyala</button>`:''}</td></tr>`)) : `<div class="pn-empty"><b>Henüz set adayı yok.</b><span>Son 90 günde en az ${S.soM} kez aynı siparişte geçen ürün çifti bulunamadı. Eşiği düşürebilirsin.</span></div>`) +
+      `<p class="pn-sm">Oran: birinci ürünü alanların yüzde kaçı ikinciyi de almış / ikinciyi alanların yüzde kaçı birinciyi de almış. Katkı, fiyattan komisyon, maliyetler ve ek gider düşünce kalan tutardır. Hedef marj katkının fiyata oranıdır. 1× üzeri, bağımsız alımlardan daha sık eşleşme gösterir. Tahmini komisyon ortalaması: %${Math.round(comm)}. Maliyet "Ürünler ve maliyet" ekranından gelir.</p>`;
     box.onclick = (e) => { const b = e.target.closest('[data-cp]'); if (!b) return; const x = r.pairs[+b.dataset.cp];
-      navigator.clipboard?.writeText(`${x.title}\nİçerik: 1 adet ${x.a.name}, 1 adet ${x.b.name}\nSet fiyatı: ${x.price} TL (ayrı ayrı ${x.sum} TL)`); toast('Set metni kopyalandı'); };
+      navigator.clipboard?.writeText(x.pitch).then(()=>toast('Taslak kopyalandı'),()=>toast('Taslağı seçerek kopyala')); };
   };
-  draw(); for (const id of ['#so-d', '#so-m']) $(id)?.addEventListener('change', draw);
+  draw(); for (const id of ['#so-d', '#so-m','#so-margin','#so-extra']) $(id)?.addEventListener('change', draw);
 }
 
 // ---------- Lansman Planı ----------
@@ -161,3 +162,4 @@ Object.assign(VIEWS, { nakit: vNakit, desi: vDesi, olustok: vOluStok, setoner: v
 const v0 = location.hash.slice(1); if (P.S.user && ['nakit', 'desi', 'olustok', 'setoner', 'lansman', 'fiyatdeney'].includes(v0)) setTimeout(() => P.route(), 0);
 }
 }
+
