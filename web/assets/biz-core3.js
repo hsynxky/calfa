@@ -16,6 +16,73 @@
   // ---------- Nakit Takvimi ----------
   // Girişler (hakediş ödemeleri) ve çıkışlar (tedarikçi, reklam, kira; tekrarlı olabilir) gün gün işlenir.
   // Sonuç: her günün kapanış bakiyesi, ilk eksiye düştüğü gün, en düşük bakiye ve o güne kadar bulunması gereken tutar.
+  function cashCompare(plan,settings){
+    const {sales,change,expense,delay,staff,first,exclude}=settings;
+    const original=cashCalendar({...plan,days:90});
+    const simulate=stress=>{
+      const monthly=Math.round(sales*100*(stress?1+change/100:1));
+      const inflows=[],outflows=[];
+      let late=0,skipped=0;
+      const receive=(date,amount)=>{
+        if(!amount)return;
+        const due=stress?addDays(date,delay):date;
+        if(due>original.end)late+=amount;
+        else inflows.push({date:due,amount});
+      };
+      for(const e of original.events){
+        if(e.amount<0)outflows.push({date:e.date,amount:r2(-e.amount*(stress?1+expense/100:1))});
+        else if(stress&&exclude&&!e.sure)skipped+=e.amount;
+        else receive(e.date,e.amount);
+      }
+      original.days.forEach((d,i)=>receive(d.date,(Math.round(monthly*(i+1)/30)-Math.round(monthly*i/30))/100));
+      if(stress&&staff>0)outflows.push({date:addDays(plan.start,first-1),amount:staff,repeat:'aylik'});
+      const result=cashCalendar({cash:plan.cash,start:plan.start,days:90,inflows,outflows});
+      return {...result,late:r2(late),skipped:r2(skipped)};
+    };
+    return {original,base:simulate(false),test:simulate(true)};
+  }
+  function cashSimulator(plan,demo=false){
+    const id='cash-'+crypto.randomUUID();
+    const money=n=>n.toLocaleString('tr-TR',{style:'currency',currency:'TRY'});
+    const date=d=>d?d.split('-').reverse().join('.'):'Yok';
+    const definitions=[
+      ['sales','Ek satışlardan 30 günlük net tahsilat (TL)',0,100000000,demo?15000:0],
+      ['change','Ek satış değişimi (%)',-100,500,demo?-20:0],
+      ['expense','Planlı gider değişimi (%)',-100,500,demo?10:0],
+      ['delay','Tahsilat gecikmesi (gün)',0,90,demo?7:0],
+      ['staff','Yeni personel aylık toplam maliyeti (TL)',0,100000000,0],
+      ['first','İlk personel ödemesi (1–90. gün)',1,90,30]
+    ];
+    queueMicrotask(()=>{
+      const root=document.getElementById(id);if(!root)return;
+      const inputs=[...root.querySelectorAll('input')],out=root.querySelector('[data-cash-result]');
+      function draw(){
+        if(inputs.some(x=>!x.validity.valid)){out.textContent='Girişleri kontrol et. Tüm sayısal alanları doldur ve günleri tam sayı olarak gir.';return}
+        const v=Object.fromEntries(definitions.map(([k],i)=>[k,inputs[i].valueAsNumber]));
+        v.exclude=inputs.at(-1).checked;
+        const {original,base,test}=cashCompare(plan,v);
+        const table=(labels,rows)=>'<div style="overflow:auto"><table style="width:100%;white-space:nowrap;text-align:left;border-spacing:12px 8px"><thead><tr>'+labels.map(l=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+        const series=[base,test],balances=series.flatMap(r=>r.days.map(d=>d.bal));
+        const low=Math.min(0,...balances),high=Math.max(0,...balances),y=n=>Math.round(8+115*(high-n)/(high-low||1));
+        const graph='<svg viewBox="0 0 540 135" role="img" aria-label="90 günlük gün sonu bakiyesi. Kesikli çizgi baz plan, düz çizgi senaryo." style="width:100%;max-height:220px"><path d="M3 '+y(0)+'H537" stroke="currentColor" opacity=".3"/>'+
+          series.map((r,i)=>'<polyline fill="none" stroke="'+(i?'#16936d':'#9384cc')+'" stroke-width="2.5" '+(i?'':'stroke-dasharray="6 4"')+' points="'+r.days.map((d,j)=>(3+j*6)+','+y(d.bal)).join(' ')+'"/>').join('')+'</svg>';
+        out.innerHTML='<div class="call"><b>90. gün kasa · '+money(test.end_bal)+'</b><p>Baz plana göre fark '+money(r2(test.end_bal-base.end_bal))+' · En yüksek açık '+money(test.need)+(test.need?' ('+date(test.min.date)+')':'')+'</p></div>'+
+          (v.change&&!v.sales?'<p>Satış değişimini görmek için ek tahsilat gir.</p>':'')+
+          table(['Plan','30. gün','60. gün','90. gün','İlk eksi gün','En yüksek açık'],[original,base,test].map((r,i)=>[['Mevcut takvim','Baz plan','Senaryo'][i],...[29,59,89].map(j=>money(r.days[j].bal)),date(r.first_negative),money(r.need)]))+
+          '<p>Kesikli mor çizgi baz planı, yeşil çizgi senaryoyu gösterir. Yatay çizgi sıfır bakiyedir.</p>'+graph+
+          '<p>'+date(original.start)+' – '+date(original.end)+' · Dönem dışına sarkan tahsilat '+money(test.late)+' · Hariç tutulan belirsiz giriş '+money(test.skipped)+'</p>'+
+          '<details><summary style="cursor:pointer">90 günlük döküm</summary>'+table(['Tarih','Baz kasa','Senaryo girişi','Senaryo çıkışı','Senaryo kasası'],test.days.map((d,i)=>[date(d.date),money(base.days[i].bal),money(d.in),money(d.out),money(d.bal)]))+'</details>';
+      }
+      root.oninput=draw;
+      root.querySelector('button').onclick=()=>{definitions.forEach(([k],i)=>inputs[i].value=k==='first'?30:0);inputs.at(-1).checked=false;draw()};
+      draw();
+    });
+    return '<section class="pn-card box" style="padding:20px;margin:18px 0" id="'+id+'"><h2>Finansal Senaryo Simülatörü</h2>'+
+      '<p>Mevcut planı 90 güne uzatır. Baz plan, takvime ek satış tahsilatını 30 güne eşit yayarak ekler. Yalnızca takvimde olmayan net tutarı gir. Denemeler kaydedilmez.</p>'+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;margin:16px 0">'+definitions.map(([k,label,min,max,val])=>'<label style="display:grid;gap:6px">'+label+'<input style="width:100%;padding:9px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px" type="number" required min="'+min+'" max="'+max+'" step="'+(['first','delay'].includes(k)?1:0.01)+'" value="'+val+'"></label>').join('')+'</div>'+
+      '<label><input type="checkbox"> Belirsiz girişleri senaryodan çıkar</label> <button type="button" class="btn sm" style="cursor:pointer">Senaryoyu sıfırla</button>'+
+      '<p>Satış yüzdesi yalnız ek tahsilatı, gecikme tüm girişleri etkiler. Gider değişimi mevcut çıkışlara uygulanır. Yeni personel maliyeti seçilen günden itibaren her ay ayrıca düşülür. Bugün 1. gündür.</p><div data-cash-result></div></section>';
+  }
   function cashCalendar(o) {
     const start = o.start || iso(Date.now()), days = Math.max(7, Math.min(180, num(o.days) || 60)), end = addDays(start, days - 1);
     const ev = [];
@@ -209,5 +276,5 @@
     for (const s of sched) { if (s.from > today) continue; const to = s.to < today ? s.to : today; r[s.arm].days += Math.round((new Date(to + 'T12:00:00') - new Date(s.from + 'T12:00:00')) / DAY) + 1;
       for (const l of lines || []) { const d = iso(l.order_date || l.date); if (l.barcode === code && d >= s.from && d <= to) r[s.arm].units += num(l.qty) || 1; } }
     return r; }
-  g.CALFA_BIZ3 = { num, r2, iso, addDays, addMonths, gun, cashCalendar, payoutsFromSettlements, desiOf, billable, priceFor, fits, boxFit, deadStock, bundlePairs, bundlePreview, launchPlan, priceTest, testSchedule, armUnits };
+  g.CALFA_BIZ3 = { num, r2, iso, addDays, addMonths, gun, cashCalendar, cashCompare, cashSimulator, payoutsFromSettlements, desiOf, billable, priceFor, fits, boxFit, deadStock, bundlePairs, bundlePreview, launchPlan, priceTest, testSchedule, armUnits };
 })(typeof window !== 'undefined' ? window : globalThis);

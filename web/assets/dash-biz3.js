@@ -48,6 +48,7 @@
     return vh('Nakit Takvimi', 'Hakediş ödemeleri, tedarikçi, kira ve reklam tek takvimde. Kasanın eksiye düşeceği günü önceden gösterir.') +
       cards([['Bugünkü kasa', tl(B.num(S.cash)), 'Senin girdiğin'], ['İlk eksi gün', r.first_negative ? dd(r.first_negative) : 'Yok', r.first_negative ? 'Önlem al' : `${r.days.length} gün içinde`, !!r.first_negative], ['Gereken tutar', tl(r.need), 'En düşük noktada', r.need > 0], [`${r.days.length}. gün kasa`, tl(r.end_bal), `Giriş ${tl(r.total_in)} · çıkış ${tl(r.total_out)}`]]) +
       `<div class="box" style="margin:14px 0"><div class="box-h"><h2>Günlük kasa</h2><span class="muted">${dd(r.start)} - ${dd(r.end)}</span></div>${chart(r.days, r.min.bal)}</div>` +
+      (B.cashSimulator?.({start:today,cash:S.cash,inflows,outflows},true)||'') +
       note('Calfa notu', r.tips.map(esc).join('<br>')) +
       tbl(['Gün', 'Hareket', '>Giriş', '>Çıkış', '>Kasa'], evDays.map((d) => `<tr><td>${dd(d.date)}</td><td>${d.events.map((e) => esc(e.label) + (e.sure ? '' : ' <span class="muted">(kesin değil)</span>')).join('<br>')}</td><td class="r">${d.in ? tl(d.in) : ''}</td><td class="r">${d.out ? tl(d.out) : ''}</td><td class="r">${d.bal < 0 ? bd('bad', tl(d.bal)) : tl(d.bal)}</td></tr>`)) +
       `<div style="margin:14px 0">Bugünkü kasa ${inp('cash', 110)} TL · ${inp('days', 60)} gün</div>` +
