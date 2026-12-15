@@ -21,7 +21,9 @@
    let rows=[],week=monday(today()),edit='',busy=false,serial=0;
    const jump=document.createElement('button');jump.type='button';jump.className='btn pri';jump.textContent='Haftalık rekabet raporu ↓';
    jump.onclick=()=>root.scrollIntoView({block:'start'});root.style.scrollMarginTop='90px';
-   app.view.querySelector('h1')?.parentElement.append(jump);
+   const radar=jump.cloneNode(false);radar.textContent='Rakip Fiyat Radarı ↓';
+   radar.onclick=()=>root.querySelector('[data-radar]')?.scrollIntoView({block:'start'});
+   app.view.querySelector('h1')?.parentElement.append(jump,radar);
    root.className='crm';root.innerHTML='<section><h2>Haftalık rekabet raporu</h2><p>Yükleniyor…</p></section>';
    if(demo)rows=app.DS.marketNotes||=sample();
    else{
@@ -58,13 +60,69 @@
        out.innerHTML=(!pairs.length?'İki haftada da fiyat kaydı bulunan ürün yok.':'<p>'+pairs.length+' karşılaştırılabilir ürün · En büyük 10 değişim</p>'+pairs.slice(0,10).map(([code,v])=>'<p>'+esc(code)+' · '+money(v.a)+' → '+money(v.b)+' · '+diff(v.b,v.a)+'</p>').join(''));
      }catch{out.textContent='Buybox fiyat geçmişi alınamadı.'}
    }
+   let chosen='',channel='';
+   const scenarios=new Map();
+   function mountRadar(el,items){
+     const products=[...new Map(items.map(x=>[norm(x.product),x.product])).values()];
+     if(!products.length){
+       el.innerHTML='<h2>Rakip Fiyat Radarı</h2><p>Bu hafta için Yeni gözlem bölümünden ürün, kanal ve rakip fiyatı ekle veya kayıt olan bir hafta seç.</p>';
+       return;
+     }
+     if(!products.includes(chosen))chosen=products[0];
+     const options=(list,current)=>list.map(v=>'<option '+(v===current?'selected':'')+' value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+     el.innerHTML='<h2>Rakip Fiyat Radarı</h2><p>Seçilen haftanın son gözlemleri · Fiyatlar elle kaydedilir. Kampanyalı fiyatı indirim sonrası tutarla gir.</p><div class="grid"><label>Ürün ve varyant<select data-product>'+options(products,chosen)+'</select></label><label>Kanal<select data-channel></select></label></div><div data-quotes></div>';
+     const product=el.querySelector('[data-product]'),market=el.querySelector('[data-channel]'),out=el.querySelector('[data-quotes]');
+     function refresh(){
+       const set=items.filter(t=>norm(t.product)===norm(chosen));
+       const channels=[...new Map(set.map(t=>[norm(t.channel),t.channel])).values()];
+       if(!channels.includes(channel))channel='';
+       market.innerHTML='<option value="">Tüm kanallar</option>'+options(channels,channel);
+       const group=set.filter(t=>!channel||norm(t.channel)===norm(channel)).sort((a,b)=>a.price-b.price);
+       const n=group.length,low=group[0].price,median=(group[Math.floor(n/2)].price+group[Math.floor((n-1)/2)].price)/2;
+       const id=JSON.stringify([norm(chosen),norm(channel)]);
+       const values=scenarios.get(id)||(demo&&norm(chosen)==='500 ml termos'?['320','180','25','15','15','5']:['','','0','','10','5']);
+       const input=(label,i,max)=>'<label>'+label+'<input required type="number" min="'+(i===0?'0.01':'0')+'" max="'+max+'" step="0.01" value="'+esc(values[i])+'"></label>';
+       out.innerHTML='<div class="metrics">'+[['En düşük',money(low)],['Ortanca',money(median)],['En yüksek',money(group[n-1].price)],['Kampanyalı kayıt',group.filter(t=>t.promo).length]].map(([k,v])=>'<article><small>'+k+'</small><b>'+v+'</b></article>').join('')+'</div>'+
+       '<h3>Fiyat senaryosu</h3><div class="grid" data-params>'+['Fiyatım (TL)','Ürün maliyeti (TL)','Kargo ve ek gider (TL)','Komisyon (%)','Hedef katkı marjı (%)','Düşüş uyarısı (%)'].map((l,i)=>input(l,i,i<3?999999999:100)).join('')+'</div><div data-advice aria-live="polite"></div>'+
+       '<small>Taban fiyat = (maliyet + ek gider) / (1 − komisyon oranı − hedef marj). Yalnızca girilen giderleri kapsar. Senaryo geçicidir, fiyat değiştirmez.</small><h3>Son 8 hafta · Rakip ve kanal bazında</h3><p>Fiyat değişimi bir önceki haftanın son kaydıyla karşılaştırılır. Uyarılar yalnızca bu ekranda görünür.</p><div data-series></div>';
+       const fields=[...out.querySelectorAll('[data-params] input')];
+       const histories=new Map(group.map(t=>[key(t),[]]));
+       for(const t of rows){
+         if(t.date>=add(week,-49)&&t.date<add(week,7))histories.get(key(t))?.push(t);
+       }
+       histories.forEach(xs=>xs.sort((a,b)=>b.date.localeCompare(a.date)));
+       function calculate(){
+         scenarios.set(id,fields.map(f=>f.value));
+         const [own,cost,extra,comm,margin,alert]=fields.map(f=>f.valueAsNumber);
+         const target=out.querySelector('[data-advice]');
+         if(fields.slice(0,5).some(f=>!f.validity.valid))target.textContent='Öneri için fiyatını, maliyetlerini ve oranları gir.';
+         else if(comm+margin>=100||cost+extra<=0)target.textContent='Maliyet ve ek gider toplamı pozitif, komisyon ve marj toplamı %100 altında olmalı.';
+         else{
+           const floor=Math.ceil((cost+extra)*100/(1-(comm+margin)/100)-1e-7)/100;
+           const price=Math.max(floor,Math.min(own,low));
+           const gain=price*(1-comm/100)-cost-extra;
+           const why=low<floor?'En düşük rakip fiyatı hedef marjını karşılamıyor.':own<floor?'Mevcut fiyatın hedef marjın altında.':own<=low?'Fiyatın zaten en düşük seviyede veya altında.':'En düşük fiyatı eşleştirebilirsin.';
+           target.innerHTML='<div class="call"><b>Önerilen fiyat '+money(price)+'</b><p>'+why+'</p><p>Taban '+money(floor)+' · Birim katkı '+money(gain)+' · Fiyatının en düşük rakibe göre farkı '+diff(own,low)+'</p></div>';
+         }
+         out.querySelector('[data-series]').innerHTML=group.map(t=>{
+           const xs=histories.get(key(t)),old=xs.find(y=>y.date<week&&y.date>=add(week,-7));
+           const down=old&&t.price<old.price&&fields[5].validity.valid&&(old.price-t.price)*100>=old.price*alert-1e-7;
+           return '<article><b>'+esc(t.rival)+' · '+esc(t.channel)+' · '+money(t.price)+'</b><p>'+(old?diff(t.price,old.price):'Önceki hafta veri yok')+(down?' · Düşüş eşiğine ulaşıldı':'')+(t.promo?' · '+esc(t.promo):'')+'</p><details><summary style="cursor:pointer">Fiyat geçmişi ('+xs.length+')</summary>'+xs.map(y=>'<p>'+date(y.date)+' · '+money(y.price)+' '+esc(y.promo)+'</p>').join('')+'</details></article>';
+         }).join('');
+       }
+       out.oninput=calculate;calculate();
+     }
+     product.onchange=()=>{chosen=product.value;channel='';refresh()};
+     market.onchange=()=>{channel=market.value;refresh()};
+     refresh();
+   }
    function draw(msg=''){
      const prev=latest(rows,add(week,-7)),cur=latest(rows,week),items=[...cur.values()],x=rows.find(t=>t.id===edit)||{};
      const all=rows.filter(t=>t.date>=week&&t.date<add(week,7)).sort((a,b)=>b.date.localeCompare(a.date));
      const field=(k,l,attr='',req=false)=>'<label>'+l+'<input name="'+k+'" maxlength="150" '+attr+(req?' required':'')+' value="'+esc(x[k]??(k==='date'?(week===monday(today())?today():week):''))+'"></label>';
      const delta=(a,b)=>a==null||b==null?'':(a>b?' +':' ')+(a-b).toLocaleString('tr-TR',{maximumFractionDigits:2});
      const figures=[['Rakip',new Set(items.map(t=>norm(t.rival))).size],['Kampanyalı kayıt',items.filter(t=>t.promo).length],['Fiyatı düşen',items.filter(t=>prev.get(key(t))?.price>t.price).length],['Fiyatı artan',items.filter(t=>prev.get(key(t))?.price<t.price).length]];
-     root.innerHTML='<section><h2>Haftalık rekabet raporu</h2><div class="row"><button data-shift="-7">← Önceki hafta</button><b>'+date(week)+' – '+date(add(week,6))+'</b><button data-shift="7" '+(week>=monday(today())?'disabled':'')+'>Sonraki hafta →</button><a href="#rakip">Rakip takibi →</a></div><p>'+(demo?'Örnek veriler. ':'')+'Rakip, ürün ve kanal bazında her haftanın son gözlemi karşılaştırılır. Fiyat dışındaki bilgiler elle girilir.</p><div class="metrics">'+figures.map(([l,v])=>'<article><small>'+l+'</small><b>'+v+'</b></article>').join('')+'</div><p role="status">'+esc(msg)+'</p></section><div class="grid"><section><h2>Rakip gözlemleri</h2>'+
+     root.innerHTML='<section><h2>Haftalık rekabet raporu</h2><div class="row"><button data-shift="-7">← Önceki hafta</button><b>'+date(week)+' – '+date(add(week,6))+'</b><button data-shift="7" '+(week>=monday(today())?'disabled':'')+'>Sonraki hafta →</button><a href="#rakip">Rakip takibi →</a></div><p>'+(demo?'Örnek veriler. ':'')+'Rakip, ürün ve kanal bazında her haftanın son gözlemi karşılaştırılır. Gözlemler elle girilir. Bağlı mağazanın Buybox geçmişi ayrı gösterilir.</p><div class="metrics">'+figures.map(([l,v])=>'<article><small>'+l+'</small><b>'+v+'</b></article>').join('')+'</div><p role="status">'+esc(msg)+'</p></section><section data-radar style="scroll-margin-top:90px"></section><div class="grid"><section><h2>Rakip gözlemleri</h2>'+
      (items.map(t=>{
        const p=prev.get(key(t));
        return '<article><b>'+esc(t.rival)+' · '+esc(t.product)+'</b><p>'+esc(t.channel)+' · '+date(t.date)+'</p><p>'+(p?money(p.price)+' → '+money(t.price)+' · '+diff(t.price,p.price):money(t.price)+' · Önceki hafta veri yok')+'</p>'+
@@ -74,6 +132,7 @@
      '<h2>Buybox fiyat hareketleri</h2><small>Her iki haftada da kaydedilmiş son fiyatlar kullanılır. Satıcı kimliği değişebilir.</small><div data-history>Yükleniyor…</div></section><section>'+
      (write?'<h2>'+(edit?'Gözlemi düzenle':'Yeni gözlem')+'</h2><form class="pn-form">'+field('rival','Rakip','',true)+field('product','Ürün ve varyant','',true)+field('channel','Pazaryeri veya kanal','',true)+field('date','Gözlem tarihi','type="date" max="'+today()+'"',true)+field('price','Satış fiyatı (TL)','type="number" min="0.01" max="999999999" step="0.01"',true)+field('range','Mağazadaki ürün çeşidi','type="number" min="0"')+field('rating','Puan (0–5)','type="number" min="0" max="5" step="0.01"')+field('reviews','Toplam yorum sayısı','type="number" min="0"')+field('promo','Kampanya')+field('feedback','Yorumların özeti')+field('marketing','Pazarlama faaliyeti')+'<button class="primary">Gözlemi kaydet</button>'+(edit?'<button type="button" data-cancel>Vazgeç</button>':'')+'</form>':'')+
      '<h2>Haftanın kayıtları</h2>'+all.map(t=>'<p>'+date(t.date)+' · '+esc(t.rival)+' · '+esc(t.product)+' · '+money(t.price)+(write?' <button data-edit="'+esc(t.id)+'">Düzenle</button>':'')+'</p>').join('')+'</section></div>';
+     mountRadar(root.querySelector('[data-radar]'),items);
      history(root.querySelector('[data-history]'),week);
    }
    root.onclick=e=>{
