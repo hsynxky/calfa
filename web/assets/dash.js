@@ -440,7 +440,7 @@
   V.stok = () => {
     const out = P.filter(p => p.stock === 0), soon = P.filter(p => p.stock && stk(p).left <= 7), need = P.filter(p => stk(p).need);
     return `
-    <div class="vh"><div><h1>Stok ve sipariş tahmini</h1><p>Son 30 günün satış hızına göre kalan gün. Tedarik sürelerini tablodan değiştirebilirsin.</p></div></div>
+    <div class="vh"><div><h1>Stok ve sipariş tahmini</h1><p>Son 30 günün satış hızına göre kalan gün. Tedarik sürelerini tablodan değiştirebilirsin.</p></div><a class="btn" href="#depo">Akıllı Stok Dağıtımı →</a></div>
     ${cards([['Stoğu biten', out.length, out.map(p => p.n).join(', ') || 'Yok', out.length], ['7 gün içinde bitecek', soon.length, soon.map(p => p.n).join(', ') || 'Yok', soon.length], ['Sipariş verilmeli', need.length + ' ürün', 'Tedarik süresine göre'], ['Stok değeri', tl0(P.reduce((a, p) => a + p.stock * p.cost, 0)), 'Maliyet fiyatıyla']])}
     <div class="tbl-wrap"><table><thead><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Günlük satış</th><th class="r">Kalan</th><th class="r">Tedarik</th><th>Öneri</th><th></th></tr></thead><tbody id="st-rows">${stRows()}</tbody></table></div>
     <div id="st-ord">${ordBox()}</div>

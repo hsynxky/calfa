@@ -11,7 +11,7 @@ window.CALFA_CATALOG = [
   {n:'Sözleşme Merkezi',v:'sozlesme',p:'sozlesme.html',g:'İşletme yönetimi',d:'Sözleşmeleri hazırla, ödeme ve yenileme tarihlerini takip et.',k:'sözleşme kontrat yenileme yükümlülük PDF'},
   {n:'Lojistik Merkezi',v:'lojistik',p:'lojistik.html',g:'İşletme yönetimi',d:'Sevkiyatları sırala, yakıt maliyetini hesapla ve teslimatları takip et.',k:'araç sürücü sevkiyat teslimat lojistik durak yakıt rota'},
   {n:'Kalite Kontrol',v:'kalite',p:'kalite.html',g:'İşletme yönetimi',d:'Kusurlu ürünleri ayır, kontrol sonuçlarını ve hata maliyetlerini izle.',k:'kalite karantina kusur defolu hatalı ürün denetim'},
-  {n:'Depo Yönetimi',v:'depo',p:'depo.html',g:'İşletme yönetimi',d:'Rafları, stok hareketlerini ve depolar arası transferleri yönet.',k:'şube barkod qr sayım stok giriş çıkış malzeme'},
+  {n:'Depo Yönetimi',v:'depo',p:'depo.html',g:'İşletme yönetimi',d:'Akıllı Stok Dağıtımı ile satış hızına göre depolar arası transfer planla.',k:'akıllı stok dağıtımı şube transferi stok dengeleme depo barkod qr sayım stok giriş çıkış malzeme'},
   {n:'Üretim Atölyesi',v:'atolye',p:'atolye.html',g:'Genel',d:'Reçete, maliyet, fire ve üretim emirlerini takip et.',k:'imalat hammadde atölye kapasite'},
   {n:'Personel ve Vardiya',v:'vardiya',p:'vardiya.html',g:'Genel',d:'Vardiya planla, izin ve görevleri izle.',k:'personel ekip mesai maliyet çalışma'},
   {n:'Müşteri Sadakat Merkezi',v:'sadakat',p:'sadakat.html',g:'Genel',d:'Müşterileri alışveriş sıklığı, son satış ve harcamaya göre grupla. Kayıp riskini ve 30 günlük geri kazanımı izle.',k:'müşteri segmentasyonu RFM müşteri kaybı analizi churn geri kazanım müşteri grupları CRM sadakat LTV müşteri geri kazanım kampanya'},
@@ -125,7 +125,7 @@ window.CALFA_CATALOG = [
     sozlesme:'sözleşme merkezi|sözleşme|kontrat|yenileme tarihi|yükümlülük',
     lojistik:'lojistik|sevkiyat|yakıt maliyeti|teslimat sırası|araç planı',
     kalite:'kalite kontrolü|kalite|kusurlu ürün|karantina|hata maliyeti|defolu ürün',
-    depo:'depo|stok sayımı|raf takibi|stok transferi|depolar arası transfer|barkod okuyucu',
+    depo:'akıllı stok dağıtımı|stok dengeleme|depo transferi|depo|stok sayımı|raf takibi|stok transferi|depolar arası transfer|barkod okuyucu',
     atolye:'üretim emri|malzeme reçetesi|ham madde|fire hesabı',vardiya:'vardiya|personel planı|mesai takibi|izin takibi',sadakat:'müşteri segmentasyonu|rfm|müşteri grupları|sadakat|müşteri kaybı analizi|geri kazanım|churn|müşteri kaybı|vip müşteriler|ltv',tahmin:'satış tahmini|satış tahmin merkezi|talep planlama|ciro tahmini|forecast',satinal:'satın alma|toplu alım|sipariş miktarı',mudur:'genel müdür|günlük plan|bugün ne yapmalıyım',gider:'giderler|masraf|gider ekle',crm:'crm|akıllı satış asistanı|satış önerileri|müşteri 360|müşteri profili|tahsilat geçmişi|müşteri takibi|satış hunisi',teslimtakip:'tedarikçi siparişi|tedarikçi sipariş|kısmi teslimat',tahsilat:'tahsilat|alacak takibi|vadesi geçen', 'rapor-arsivi':'işletme sağlık skoru|sağlık puanı|mağaza sağlığı|rapor arşivi|detaylı rapor|geçmiş raporlar|haftalık işletme raporu',siparis:'excel|xlsx|sipariş aktarımı',sorular:'soru cevap',onay:'onay kutusu'
   };
   const samples={

@@ -1298,7 +1298,7 @@ async function manualSales(el, per) {
 async function vStok() {
   if (needStore()) return;
   S.lead = S.lead || 7;
-  view.innerHTML = head('Stok tahmini', 'Son satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button><button class="btn" type="button" id="b-ordmsg">Tedarikçiye mesaj</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div><div id="sk-slow"></div>`;
+  view.innerHTML = head('Stok tahmini', 'Son satış hızına göre her ürünün kaç gün yeteceği ve ne zaman sipariş vermen gerektiği.') + `<div class="pn-row"><label class="pn-inl">Tedarik süresi <input id="lead" class="pn-num" inputmode="numeric" value="${S.lead}"> gün</label><a class="btn sm" href="#depo">Akıllı Stok Dağıtımı →</a><button class="btn sm" type="button" id="b-ord">Sipariş listesini indir</button><button class="btn" type="button" id="b-ordmsg">Tedarikçiye mesaj</button></div><div id="sk"><p class="pn-p">Yükleniyor…</p></div><div id="sk-slow"></div>`;
   bindSync(['products', 'orders']);
   if (!S.store.connected_at) { $('#sk').innerHTML = noConn(); return; }
   const [vs, lines, sups, sit] = await Promise.all([loadVariants(), loadLines(30), q('suppliers', 'id, name, phone, email, lead_days, note', (x) => x.order('name'), 200), q('supplier_items', 'barcode, supplier_id', undefined, 5000)]);

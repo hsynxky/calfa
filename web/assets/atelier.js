@@ -12,6 +12,32 @@
     const cost=sum(m=>m.gross*m.price)+o.labor+o.other;
     return {parts,cost,waste:sum(m=>m.scrap),buy:sum(m=>m.short*m.price),profit:o.sale-cost,days:Math.ceil(o.qty/o.capacity)};
   }
+  function distribution(groups,days){
+    const plans=[],supply=[];
+    for(const g of groups){
+      if(g.sales==null)continue;
+      g.target=Math.max(g.min,Math.ceil(g.sales*days/30));
+      g.missing=Math.max(0,g.target-g.qty);
+      let spare=g.qty-g.target;
+      for(const bin of [...g.bins].sort((a,b)=>(b.qty-b.min)-(a.qty-a.min))){
+        const available=Math.min(spare,bin.qty-bin.min);
+        if(available>0){supply.push({bin,available});spare-=available}
+      }
+    }
+    supply.sort((a,b)=>b.available-a.available);
+    const priority=g=>g.sales?g.qty*30/g.sales:Infinity;
+    for(const g of groups.filter(g=>g.sales!=null&&g.missing).sort((a,b)=>priority(a)-priority(b)||b.missing-a.missing)){
+      const shelf=[...g.bins].sort((a,b)=>(a.qty-a.min)-(b.qty-b.min))[0]?.shelf||'';
+      for(const src of supply){
+        if(!g.missing)break;
+        const qty=Math.min(g.missing,src.available);
+        if(!qty)continue;
+        plans.push({bin:src.bin,dest:g.site,shelf,qty});
+        src.available-=qty;g.missing-=qty;
+      }
+    }
+    return plans;
+  }
   function install(app,demo){
     const ref=document.querySelector('.sb-nav a[data-v="nakit"]');
     if(ref){
@@ -126,6 +152,43 @@
       const desc=b=>b.site+' / '+b.shelf+' · '+b.code+' · '+b.name;
       const norm=s=>s.trim().toLocaleLowerCase('tr');
       const valid=()=>root.isConnected&&(demo||app.S.store===store);
+      let code='',days='14',proposals=[],draft=null;
+      const speeds=new Map();
+      function allocator(){
+        const el=root.querySelector('[data-distribution]');
+        const products=new Map(),sites=new Map();
+        for(const b of db.bins){products.set(norm(b.code),b);sites.set(norm(b.site),b.site)}
+        if(!products.size){el.innerHTML='<h2>Akıllı Stok Dağıtımı</h2><p>İlk stok kartını ekleyerek başla.</p>';return}
+        if(!products.has(code))code=products.keys().next().value;
+        el.innerHTML='<h2>Akıllı Stok Dağıtımı</h2><p>Tüm depolar için aynı ürün kodu kullanılır. Son 30 günün satışını depo bazında gir. Bilinmeyen satışları boş bırak. Değerler geçicidir.</p><div class="grid"><label>Dağıtılacak ürün<select data-sku>'+[...products].map(([k,b])=>'<option value="'+esc(k)+'" '+(k===code?'selected':'')+'>'+esc(b.name+' · '+b.code)+'</option>').join('')+'</select></label><label>Hedef stok süresi (gün)<input required data-days type="number" min="1" max="180" step="1" value="'+esc(days)+'"></label></div><div data-sites></div><div data-plan aria-live="polite"></div>';
+        const product=el.querySelector('[data-sku]'),period=el.querySelector('[data-days]'),target=el.querySelector('[data-plan]');
+        function load(){
+          const groups=[...sites].map(([k,site])=>{
+            const bins=db.bins.filter(b=>norm(b.site)===k&&norm(b.code)===code);
+            const id=JSON.stringify([code,k]);
+            const value=speeds.get(id)??(demo&&code==='cl-42'?(k==='merkez'?30:k==='şube'?45:''):'');
+            return {site,bins,id,value,qty:bins.reduce((s,b)=>s+b.qty,0),min:bins.reduce((s,b)=>s+b.min,0)};
+          });
+          el.querySelector('[data-sites]').innerHTML='<div class="grid">'+groups.map(g=>'<label>'+esc(g.site)+' · 30 günlük satış (adet)<input data-speed type="number" min="0" max="1000000" step="1" value="'+esc(g.value)+'"><small>Stok '+g.qty+' · Raf alt sınırları '+g.min+(g.bins.length?'':' · Kart yok, stok 0 varsayılır')+'</small></label>').join('')+'</div>';
+          const inputs=[...el.querySelectorAll('[data-speed]')];
+          function recalc(){
+            days=period.value;proposals=[];
+            inputs.forEach((x,i)=>{speeds.set(groups[i].id,x.value);groups[i].sales=x.value===''?null:x.valueAsNumber});
+            if(!period.validity.valid||inputs.some(x=>!x.validity.valid)){target.textContent='1–180 gün ve geçerli tam satış adetleri gir.';return}
+            const known=groups.filter(g=>g.sales!=null);
+            if(known.length<2){target.textContent='En az iki farklı depo için satış adedi gerekli. Satış yoksa 0 gir.';return}
+            proposals=distribution(known,+days);
+            target.innerHTML='<p>Hedef, satış hızına göre gereken stok ile raf alt sınırları toplamından büyük olanıdır. Önce stoğu daha erken bitecek depoya aktarım önerilir.</p>'+
+              (proposals.map((p,i)=>'<article><b>'+esc(p.bin.site+' / '+p.bin.shelf+' → '+p.dest+(p.shelf?' / '+p.shelf:''))+' · '+p.qty+' adet</b> '+(write?'<button type="button" data-prepare="'+i+'">Transferi hazırla</button>':'')+'</article>').join('')||'<p>Uygun transfer yok.</p>')+
+              '<div class="scroll"><table><thead><tr><th>Depo</th><th>Hedef</th><th>Plan sonrası stok</th><th>Kalan açık</th></tr></thead><tbody>'+known.map(g=>{
+                const after=proposals.reduce((n,p)=>n+(p.dest===g.site?p.qty:norm(p.bin.site)===norm(g.site)?-p.qty:0),g.qty);
+                return '<tr><td>'+esc(g.site)+'</td><td>'+g.target+'</td><td>'+after+'</td><td>'+g.missing+'</td></tr>';
+              }).join('')+'</tbody></table></div><small>Satış bilgisi eksik '+(groups.length-known.length)+' depo hariç. Yoldaki ürünler ve transfer süresi hesaba katılmaz. Öneriler stok değiştirmez.</small>';
+          }
+          el.oninput=e=>{if(e.target!==product)recalc()};recalc();
+        }
+        product.onchange=()=>{code=product.value;load()};load();
+      }
       function draw(msg=''){
         const sites=[...new Set(db.bins.map(b=>b.site))],list=db.bins.filter(b=>(!site||b.site===site)&&norm(desc(b)).includes(norm(filter)));
         const b=list.find(x=>x.id===selected)||list[0];
@@ -133,14 +196,23 @@
         const money=list.reduce((n,x)=>n+x.qty*x.price,0);
         root.innerHTML='<div class="row"><h1>Depo Yönetimi</h1><a href="#kalite">Kalite Kontrol →</a><a href="#atolye">Üretim Atölyesi →</a></div><p>'+(demo?'Örnek kayıtlar · ':'')+'Raf bazında işletme stoğu. Pazaryerine stok gönderilmez.</p><div role="status">'+esc(msg)+'</div>'+
         '<div class="metrics">'+[['Depo / şube',sites.length],['Listelenen stok',list.reduce((n,x)=>n+x.qty,0)],['Minimumda veya altında',list.filter(x=>x.qty<=x.min).length],['Listelenen değer',tl(money)]].map(([l,v])=>'<article><small>'+l+'</small><b>'+v+'</b></article>').join('')+'</div>'+
+        '<section data-distribution></section>'+
         '<section><form data-find class="grid"><label>Depo / şube<select name="site"><option value="">Tümü</option>'+sites.map(s=>'<option '+(s===site?'selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><label>Ürün, barkod veya QR kod<input name="filter" value="'+esc(filter)+'" placeholder="Kodu yaz veya okut"></label><button>Ara</button><button type="button" data-clear>Tüm stoklar</button></form><small>Klavye gibi çalışan barkod veya QR okuyucu kullanabilirsin.</small>'+
         '<div class="scroll"><table><thead><tr><th>Depo / raf · Kod · Ürün</th><th>Stok</th><th>Alt sınır</th><th>Birim</th><th>Değer</th></tr></thead><tbody>'+list.map(x=>'<tr><td><button data-pick="'+x.id+'" aria-current="'+(b===x)+'">'+esc(desc(x))+'</button></td><td class="'+(x.qty<=x.min?'late':'')+'">'+x.qty+(x.qty<=x.min?' · Kritik':'')+'</td><td>'+x.min+'</td><td>'+tl(x.price)+'</td><td>'+tl(x.qty*x.price)+'</td></tr>').join('')+'</tbody></table></div>'+(list.length?'':'<p>Kayıt yok.</p>')+'</section>'+
-        (write&&b?'<section><h2>'+esc(desc(b))+'</h2><form data-move class="grid"><label>Hareket<select name="action"><option>Giriş</option><option>Çıkış</option><option>Sayım</option><option>Transfer</option></select></label>'+field('qty','Adet','','number')+'<label hidden>Hedef depo<input disabled required maxlength="80" name="dest"></label><label hidden>Hedef raf<input disabled required maxlength="80" name="shelf"></label><button class="primary">Hareketi kaydet</button></form><p>Sayımda fiziksel toplamı gir. Fark hareket geçmişine kaydedilir.</p></section>':'')+
+        (write&&b?'<section><h2>'+esc(desc(b))+'</h2><form data-move class="grid"><label>Hareket<select name="action"><option>Giriş</option><option>Çıkış</option><option>Sayım</option><option '+(draft?'selected':'')+'>Transfer</option></select></label>'+field('qty','Adet',draft?.qty??'','number')+'<label '+(draft?'':'hidden')+'>Hedef depo<input '+(draft?'':'disabled')+' required maxlength="80" name="dest" value="'+esc(draft?.dest||'')+'"></label><label '+(draft?'':'hidden')+'>Hedef raf<input '+(draft?'':'disabled')+' required maxlength="80" name="shelf" value="'+esc(draft?.shelf||'')+'"></label><button class="primary">Hareketi kaydet</button></form><p>Sayımda fiziksel toplamı gir. Fark hareket geçmişine kaydedilir.</p></section>':'')+
         (write?'<section><h2>Yeni stok kartı</h2><form data-create class="grid">'+field('site','Depo / şube')+field('shelf','Raf')+field('name','Ürün adı')+field('code','Barkod / QR içeriği')+field('qty','Başlangıç stoğu',0,'number')+field('min','Minimum stok',0,'number')+field('price','Birim maliyet (TL)',0,'number')+'<button>Kartı ekle</button></form></section>':'')+
         '<section><h2>Hareket geçmişi · Tüm depolar</h2>'+db.logs.map(l=>'<p>'+esc(l.date)+' · '+esc(l.text)+'</p>').join('')+'</section>';
+        allocator();
       }
       root.onclick=e=>{
         const b=e.target.closest('button');if(!b||busy)return;
+        if(b.hasAttribute('data-prepare')&&write){
+          const p=proposals[Number(b.dataset.prepare)];if(!p)return;
+          selected=p.bin.id;site=filter='';draft=p;
+          draw('Transfer taslağı hazır. Hedef rafı ve adedi kontrol edip kaydet. Yeni rafın alt sınırı 0 olur.');
+          root.querySelector('[data-move]').scrollIntoView({block:'center'});return;
+        }
+        if(b.dataset.pick||b.hasAttribute('data-clear'))draft=null;
         if(b.dataset.pick){selected=b.dataset.pick;draw()}
         if(b.hasAttribute('data-clear')){filter=site='';draw()}
       };
@@ -150,7 +222,7 @@
       root.onsubmit=async e=>{
         e.preventDefault();if(busy||!valid())return;
         const f=e.target,v=Object.fromEntries([...new FormData(f)].map(([k,x])=>[k,x.trim()]));
-        if(f.hasAttribute('data-find')){site=v.site;filter=v.filter;return draw()}
+        if(f.hasAttribute('data-find')){draft=null;site=v.site;filter=v.filter;return draw()}
         if(!write)return;
         const next=structuredClone(db),n=+v.qty;
         const fail=t=>root.querySelector('[role=status]').textContent=t;
@@ -167,18 +239,19 @@
           if(!b||(!n&&v.action!=='Sayım'))return fail('Pozitif adet gir.');
           const delta=v.action==='Giriş'?n:v.action==='Sayım'?n-b.qty:-n;
           if(b.qty+delta<0)return fail('Yetersiz stok.');
+          if(draft&&v.action==='Transfer'&&n>draft.qty)return fail('Taslak adedini aşamazsın. Farklı bir transfer için rafı yeniden seç.');
           text=desc(b)+' · '+v.action+' '+(delta>=0?'+':'')+delta;
           if(v.action==='Transfer'){
             let target=find(v.dest,v.shelf,b.code);
             if(target===b)return fail('Farklı bir hedef seç.');
-            if(!target){target={...b,id:crypto.randomUUID(),site:v.dest,shelf:v.shelf,qty:0};next.bins.push(target)}
+            if(!target){target={...b,id:crypto.randomUUID(),site:v.dest,shelf:v.shelf,qty:0,min:draft?0:b.min};next.bins.push(target)}
             target.price=(target.qty*target.price+n*b.price)/(target.qty+n);target.qty+=n;
             text+=' → '+desc(target)+' +'+n;
           }
           b.qty+=delta;
         }
         next.logs.unshift({date:iso(),text});busy=true;root.inert=true;
-        try{version=await persist(store,version,orders,next);db=next;draw('Kaydedildi. '+text)}
+        try{version=await persist(store,version,orders,next);db=next;draft=null;draw('Kaydedildi. '+text)}
         catch(err){fail(err.message)}finally{busy=false;root.inert=false}
       };
       draw();
